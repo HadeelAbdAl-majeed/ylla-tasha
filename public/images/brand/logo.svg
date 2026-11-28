@@ -1,0 +1,99 @@
+<svg xmlns="http://www.w3.org/2000/svg"
+     viewBox="0 0 360 190">
+
+    <!-- Mountains -->
+    <path
+        d="M32 119 L120 40 L159 76 L207 24 L322 119 Z"
+        fill="#197653"
+    />
+
+    <!-- Mountain Details -->
+    <path
+        d="M99 59 L120 40 L159 76 L136 66 L121 77 Z
+           M183 50 L207 24 L243 60 L210 47 L198 60 Z"
+        fill="#F7F4ED"
+    />
+
+    <!-- Historical Columns -->
+    <path
+        d="M53 83 L100 65 L147 83 Z
+           M57 86 H143 V92 H57 Z
+           M62 95 H74 V135 H62 Z
+           M94 95 H106 V135 H94 Z
+           M126 95 H138 V135 H126 Z
+           M53 136 H147 V143 H53 Z"
+        fill="#D9A441"
+    />
+
+    <!-- Camping -->
+    <path
+        d="M236 136 L279 82 L323 136 Z"
+        fill="#D9A441"
+    />
+
+    <path
+        d="M279 82 L279 136 H301 Z"
+        fill="#0B392D"
+    />
+
+    <!-- Coffee Cup -->
+    <path
+        d="M155 105 H210 V120
+           Q210 143 182 143
+           Q155 143 155 120 Z"
+        fill="#D9A441"
+    />
+
+    <!-- Coffee Cup Handle -->
+    <path
+        d="M210 110 Q239 106 231 124
+           Q225 134 208 130"
+        stroke="#D9A441"
+        stroke-width="7"
+        fill="none"
+    />
+
+    <!-- Coffee Steam -->
+    <path
+        d="M173 97 Q160 86 175 77
+           M187 97 Q174 86 189 77"
+        stroke="#0B392D"
+        stroke-width="3"
+        stroke-linecap="round"
+        fill="none"
+    />
+
+    <!-- Location Pin -->
+    <path
+        d="M294 12
+           C267 12 267 40 294 67
+           C321 40 321 12 294 12 Z"
+        fill="#D9A441"
+    />
+
+    <circle
+        cx="294"
+        cy="30"
+        r="9"
+        fill="#F7F4ED"
+    />
+
+    <!-- Green Landscape -->
+    <path
+        d="M12 157
+           Q90 121 174 155
+           T348 151
+           Q270 190 178 169
+           T12 157"
+        fill="#0B392D"
+    />
+
+    <!-- Golden Path -->
+    <path
+        d="M30 177 Q100 145 178 179 T332 171"
+        stroke="#D9A441"
+        stroke-width="5"
+        fill="none"
+    />
+
+</svg>
