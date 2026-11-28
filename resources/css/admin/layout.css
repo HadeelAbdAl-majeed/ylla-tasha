@@ -45,12 +45,10 @@
 
     width: var(--sidebar-width);
 
-    background: linear-gradient(
-        180deg,
-        #0B392D 0%,
-        #082F25 60%,
-        #06291F 100%
-    );
+    background: linear-gradient(180deg,
+            #0B392D 0%,
+            #082F25 60%,
+            #06291F 100%);
 
     color: #FFFFFF;
 
@@ -85,12 +83,13 @@
 
 .sidebar-transparent-logo {
     display: block;
+    object-fit: contain;
 
-    width: 238px;
+    width: 180px;
     max-width: 100%;
     height: auto;
-
-    object-fit: contain;
+    display: block;
+    margin: 0 auto;
 
     background: transparent;
     border: none;
@@ -184,11 +183,9 @@
 }
 
 .sidebar-link.active {
-    background: linear-gradient(
-        90deg,
-        #197653,
-        #17694B
-    );
+    background: linear-gradient(90deg,
+            #197653,
+            #17694B);
 
     color: #FFFFFF;
     font-weight: 600;
@@ -403,7 +400,7 @@
     font-size: 11px;
 }
 
-.admin-profile > [data-lucide] {
+.admin-profile>[data-lucide] {
     color: #77847D;
     font-size: 15px;
 }
