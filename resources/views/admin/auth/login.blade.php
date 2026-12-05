@@ -32,8 +32,8 @@
 
         <section
             class="login-visual"
-            style="background-image: url('{{ asset('images/auth/jordan-landscape.png') }}');"
-        >
+            style="background-image: url('/images/auth/jordan-landscape.png');"
+>
 
             <div class="login-visual-overlay"></div>
 

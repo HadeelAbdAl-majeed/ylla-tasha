@@ -63,7 +63,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Loading State
 
-    form.addEventListener('submit', () => {
+    form.addEventListener('submit',
+         () => {
 
         loginButton.disabled = true;
 
