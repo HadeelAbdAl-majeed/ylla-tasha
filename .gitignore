@@ -37,3 +37,4 @@ YLLA_MEGA*_SOURCE.txt
 YLLA_API_ROUTES.json
 
 YLLA_MEGA*.txt
+/backend/public/storage/
