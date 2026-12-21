@@ -1,0 +1,293 @@
+.yt-public .yt-events-community {
+    display: grid;
+    grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
+    align-items: start;
+    gap: clamp(20px, 3vw, 42px);
+    margin-block: 24px;
+}
+
+.yt-public .yt-events-panel {
+    min-width: 0;
+}
+
+.yt-public .yt-events-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 16px;
+    margin-bottom: 24px;
+}
+
+.yt-public .yt-events-eyebrow {
+    display: block;
+    margin-bottom: 8px;
+    color: var(--yt-primary);
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: 1.6px;
+}
+
+.yt-public .yt-events-heading h2,
+.yt-public .yt-people-panel h2 {
+    margin: 0 0 10px;
+    color: var(--yt-dark);
+    font-size: clamp(24px, 2.6vw, 36px);
+    font-weight: 800;
+    line-height: 1.2;
+}
+
+.yt-public .yt-events-heading p {
+    margin: 0;
+    color: var(--yt-muted);
+    font-size: 14px;
+    line-height: 1.6;
+}
+
+.yt-public .yt-events-view-all {
+    flex-shrink: 0;
+    min-height: 44px;
+    padding: 8px 0;
+    border: 0;
+    background: transparent;
+    color: var(--yt-primary);
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.yt-public .yt-events-list {
+    display: grid;
+    gap: 14px;
+}
+
+.yt-public .yt-event-card {
+    display: grid;
+    grid-template-columns: 140px minmax(0, 1fr);
+    gap: 18px;
+    padding: 12px;
+    border: 1px solid var(--yt-border);
+    border-radius: 18px;
+    background: var(--yt-surface);
+    box-shadow: var(--yt-shadow-sm);
+}
+
+.yt-public .yt-event-visual {
+    display: grid;
+    place-items: center;
+    min-height: 140px;
+    border-radius: 12px;
+    background: var(--yt-soft-green);
+    color: var(--yt-primary);
+}
+
+.yt-public .yt-event-content {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+    min-width: 0;
+    padding-block: 6px;
+    overflow-wrap: anywhere;
+}
+
+.yt-public .yt-event-date,
+.yt-public .yt-event-meta {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 13px;
+    color: var(--yt-muted);
+}
+
+.yt-public .yt-event-date {
+    color: var(--yt-primary);
+    font-weight: 700;
+}
+
+.yt-public .yt-event-content h3 {
+    margin: 0;
+    color: var(--yt-dark);
+    font-size: 18px;
+    font-weight: 800;
+    line-height: 1.4;
+}
+
+.yt-public .yt-event-details {
+    width: 100%;
+    font-size: 13px;
+}
+
+.yt-public .yt-event-details summary {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    color: var(--yt-primary);
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.yt-public .yt-event-details p {
+    margin: 8px 0;
+    color: var(--yt-muted);
+    line-height: 1.7;
+    white-space: pre-wrap;
+}
+
+.yt-public .yt-people-panel {
+    padding: clamp(24px, 3vw, 36px);
+    border: 1px solid var(--yt-border);
+    border-radius: 24px;
+    background: var(--yt-soft-green);
+}
+
+.yt-public .yt-people-icon {
+    display: grid;
+    place-items: center;
+    width: 60px;
+    height: 60px;
+    margin-bottom: 20px;
+    border-radius: 18px;
+    background: var(--yt-surface);
+    color: var(--yt-primary);
+}
+
+.yt-public .yt-people-description {
+    margin: 0 0 24px;
+    color: var(--yt-dark);
+    font-size: 14px;
+    line-height: 1.8;
+}
+
+.yt-public .yt-people-list {
+    display: grid;
+    gap: 12px;
+    margin-bottom: 24px;
+}
+
+.yt-public .yt-person-card {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 12px;
+    border-radius: 14px;
+    background: var(--yt-surface);
+    overflow-wrap: anywhere;
+}
+
+.yt-public .yt-person-avatar {
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    background: var(--yt-primary);
+    color: var(--yt-surface);
+    font-size: 15px;
+    font-weight: 800;
+}
+
+.yt-public .yt-person-card h3 {
+    margin: 0 0 4px;
+    color: var(--yt-dark);
+    font-size: 15px;
+}
+
+.yt-public .yt-person-card p {
+    margin: 0;
+    color: var(--yt-muted);
+    font-size: 12px;
+}
+
+.yt-public .yt-people-button {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 48px;
+    padding: 14px 20px;
+    border-radius: 12px;
+    background: var(--yt-primary);
+    color: var(--yt-surface);
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.yt-public .yt-people-button:hover {
+    background: var(--yt-primary-hover);
+    color: var(--yt-surface);
+    text-decoration: none;
+}
+
+.yt-public .yt-events-state {
+    display: grid;
+    justify-items: center;
+    align-content: center;
+    gap: 12px;
+    min-height: 230px;
+    padding: 24px;
+    border: 1px dashed var(--yt-border);
+    border-radius: 18px;
+    background: var(--yt-surface);
+    color: var(--yt-muted);
+    text-align: center;
+}
+
+.yt-public .yt-events-state h3 {
+    color: var(--yt-dark);
+    font-size: 18px;
+}
+
+.yt-public .yt-events-state p {
+    margin: 0;
+}
+
+.yt-public .yt-people-empty {
+    padding: 18px;
+    margin-bottom: 20px;
+    border-radius: 12px;
+    background: var(--yt-surface);
+    color: var(--yt-muted);
+    font-size: 14px;
+    line-height: 1.7;
+}
+
+.yt-public[dir="rtl"] .yt-events-eyebrow {
+    letter-spacing: 0;
+}
+
+.yt-public[dir="rtl"] .yt-people-button svg,
+.yt-public[dir="rtl"] .yt-event-details svg {
+    transform: scaleX(-1);
+}
+
+@media (max-width: 900px) {
+    .yt-public .yt-events-community {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 600px) {
+    .yt-public .yt-event-card {
+        grid-template-columns: 84px minmax(0, 1fr);
+        gap: 12px;
+        padding: 10px;
+    }
+
+    .yt-public .yt-event-visual {
+        min-height: 110px;
+    }
+
+    .yt-public .yt-event-content h3 {
+        font-size: 16px;
+    }
+
+    .yt-public .yt-events-heading {
+        align-items: flex-start;
+    }
+
+    .yt-public .yt-people-panel {
+        padding: 22px;
+        border-radius: 18px;
+    }
+}

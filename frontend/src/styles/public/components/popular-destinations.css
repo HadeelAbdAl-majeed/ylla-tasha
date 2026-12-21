@@ -1,0 +1,367 @@
+.yt-public .yt-popular-destinations {
+    margin-block: clamp(40px, 6vw, 90px);
+    min-width: 0;
+}
+
+.yt-public .yt-popular-header {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 20px;
+    margin-bottom: 28px;
+}
+
+.yt-public .yt-popular-eyebrow {
+    display: block;
+    margin-bottom: 12px;
+    color: var(--yt-primary, #176b3a);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 2px;
+}
+
+.yt-public .yt-popular-header h2 {
+    margin: 0;
+    color: var(--yt-dark, #0b392d);
+    font-family: var(--yt-font-heading, Georgia, serif);
+    font-size: clamp(28px, 3.2vw, 48px);
+    font-weight: 700;
+    line-height: 1.2;
+}
+
+.yt-public .yt-popular-filters {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 28px;
+    padding-block: 4px 8px;
+    overflow-x: auto;
+    scrollbar-width: thin;
+}
+
+.yt-public .yt-popular-filter {
+    flex-shrink: 0;
+    min-height: 44px;
+    padding: 10px 22px;
+    border: 1px solid transparent;
+    border-radius: 30px;
+    background: transparent;
+    color: var(--yt-muted, #626b63);
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.yt-public .yt-popular-filter.is-active {
+    background: var(--yt-primary, #176b3a);
+    color: var(--yt-surface, #ffffff);
+}
+
+.yt-public .yt-popular-filter:not(.is-active):hover {
+    background: var(--yt-soft-green, #dcead5);
+    color: var(--yt-dark, #0b392d);
+}
+
+.yt-public .yt-popular-featured {
+    display: grid;
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+    min-height: 490px;
+    overflow: hidden;
+    border-radius: 26px;
+    background: var(--yt-soft-green, #dcead5);
+    box-shadow: 0 12px 40px
+        color-mix(
+            in srgb,
+            var(--yt-dark, #0b392d) 9%,
+            transparent
+        );
+}
+
+.yt-public .yt-popular-image {
+    position: relative;
+    min-width: 0;
+    min-height: 490px;
+    overflow: hidden;
+    background: var(--yt-soft-green, #dcead5);
+}
+
+.yt-public .yt-popular-image img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center;
+}
+
+.yt-public .yt-popular-placeholder {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 18px;
+    padding: 24px;
+    color: var(--yt-primary, #176b3a);
+    text-align: center;
+}
+
+.yt-public .yt-popular-content {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    min-width: 0;
+    padding: clamp(28px, 4.5vw, 72px);
+    background: color-mix(
+        in srgb,
+        var(--yt-soft-green, #dcead5) 40%,
+        var(--yt-surface, #ffffff)
+    );
+}
+
+.yt-public .yt-popular-content h3 {
+    margin: 0 0 18px;
+    color: var(--yt-dark, #0b392d);
+    font-family: var(--yt-font-heading, Georgia, serif) !important;
+    font-size: clamp(38px, 4.2vw, 62px);
+    font-weight: 700;
+    line-height: 1.1;
+}
+
+.yt-public .yt-popular-location {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--yt-primary, #176b3a);
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.yt-public .yt-popular-description {
+    margin: 24px 0;
+    color: var(--yt-muted, #626b63);
+    font-size: clamp(15px, 1.3vw, 18px);
+    line-height: 1.9;
+}
+
+.yt-public .yt-popular-category {
+    margin-bottom: 26px;
+    color: var(--yt-primary, #176b3a);
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.yt-public .yt-popular-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+}
+
+.yt-public .yt-popular-primary,
+.yt-public .yt-popular-outline {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    min-height: 48px;
+    padding: 12px 22px;
+    border: 1px solid transparent;
+    border-radius: 12px;
+    color: var(--yt-dark, #0b392d);
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.yt-public .yt-popular-primary {
+    background: var(--yt-accent, #f4c344);
+}
+
+.yt-public .yt-popular-primary:hover {
+    background: var(--yt-soft-yellow, #fbefd0);
+    color: var(--yt-dark, #0b392d);
+}
+
+.yt-public .yt-popular-outline {
+    border-color: color-mix(
+        in srgb,
+        var(--yt-primary, #176b3a) 30%,
+        transparent
+    );
+    background: var(--yt-surface, #ffffff);
+}
+
+.yt-public .yt-popular-outline:hover {
+    background: var(--yt-soft-green, #dcead5);
+}
+
+.yt-public .yt-popular-navigation {
+    position: absolute;
+    inset-inline: 18px;
+    bottom: 18px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.yt-public .yt-popular-navigation button {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border: 0;
+    border-radius: 50%;
+    background: var(--yt-surface, #ffffff);
+    color: var(--yt-dark, #0b392d);
+    cursor: pointer;
+}
+
+.yt-public .yt-popular-navigation span {
+    padding: 8px 16px;
+    border-radius: 20px;
+    background: var(--yt-dark, #0b392d);
+    color: var(--yt-surface, #ffffff);
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.yt-public .yt-popular-notice {
+    margin: 18px 0 0;
+    color: var(--yt-primary, #176b3a);
+    font-size: 12px;
+    line-height: 1.7;
+}
+
+.yt-public .yt-popular-all {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 14px;
+    margin-top: 24px;
+}
+
+.yt-public .yt-popular-mini {
+    min-width: 0;
+    padding: 8px;
+    overflow: hidden;
+    border: 2px solid transparent;
+    border-radius: 16px;
+    background: var(--yt-surface, #ffffff);
+    text-align: start;
+    cursor: pointer;
+}
+
+.yt-public .yt-popular-mini.is-active {
+    border-color: var(--yt-primary, #176b3a);
+}
+
+.yt-public .yt-popular-mini img,
+.yt-public .yt-popular-mini-placeholder {
+    display: grid;
+    place-items: center;
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+    border-radius: 10px;
+    background: var(--yt-soft-green, #dcead5);
+    color: var(--yt-primary, #176b3a);
+}
+
+.yt-public .yt-popular-mini-title {
+    display: block;
+    padding: 12px 4px 4px;
+    color: var(--yt-dark, #0b392d);
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.yt-public .yt-popular-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 20px;
+    min-height: 300px;
+    padding: 24px;
+    border-radius: 24px;
+    background: var(--yt-soft-green, #dcead5);
+    color: var(--yt-dark, #0b392d);
+    text-align: center;
+}
+
+.yt-public .yt-popular-destinations :is(button, a):focus-visible {
+    outline: 3px solid var(--yt-primary, #176b3a);
+    outline-offset: 4px;
+}
+
+.yt-public[dir="rtl"] .yt-popular-eyebrow {
+    letter-spacing: 0;
+}
+
+.yt-public[dir="rtl"] .yt-popular-primary svg,
+.yt-public[dir="rtl"] .yt-popular-header button svg {
+    transform: scaleX(-1);
+}
+
+@media (max-width: 950px) {
+
+    .yt-public .yt-popular-featured {
+        grid-template-columns: 1fr;
+    }
+
+    .yt-public .yt-popular-image {
+        min-height: 420px;
+    }
+
+    .yt-public .yt-popular-content {
+        padding: 32px;
+    }
+
+    .yt-public .yt-popular-all {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 600px) {
+
+    .yt-public .yt-popular-header {
+        align-items: flex-start;
+        flex-wrap: wrap;
+    }
+
+    .yt-public .yt-popular-filters {
+        gap: 6px;
+    }
+
+    .yt-public .yt-popular-filter {
+        padding-inline: 16px;
+    }
+
+    .yt-public .yt-popular-featured {
+        border-radius: 18px;
+    }
+
+    .yt-public .yt-popular-image {
+        min-height: 320px;
+    }
+
+    .yt-public .yt-popular-content {
+        padding: 24px;
+    }
+
+    .yt-public .yt-popular-actions {
+        width: 100%;
+    }
+
+    .yt-public .yt-popular-actions > * {
+        flex: 1 1 150px;
+    }
+
+    .yt-public .yt-popular-all {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}

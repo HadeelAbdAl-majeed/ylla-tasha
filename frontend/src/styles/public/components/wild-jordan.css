@@ -1,0 +1,188 @@
+.yt-public .yt-wild-jordan {
+    --wild-background: var(--yt-primary);
+    --wild-frame: var(--yt-soft-green);
+    --wild-yellow: var(--yt-accent);
+
+    position: relative;
+    width: 100vw;
+    margin-inline: calc(50% - 50vw);
+    margin-block: 42px;
+    padding: clamp(48px, 4.4vw, 84px) 0;
+    background: var(--wild-background);
+    color: var(--yt-surface);
+}
+
+.yt-public .yt-wild-jordan-inner {
+    display: grid;
+    grid-template-columns: 46% 54%;
+    align-items: center;
+    width: min(1760px, calc(100% - 80px));
+    min-height: 430px;
+    margin-inline: auto;
+}
+
+.yt-public .yt-wild-jordan-visual {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding-inline: 24px;
+}
+
+.yt-public .yt-wild-jordan-frame {
+    width: min(100%, 496px);
+    aspect-ratio: 1.14;
+    overflow: hidden;
+    border: 15px solid var(--wild-frame);
+    border-radius: 49% 51% 47% 53% / 55% 48% 52% 45%;
+    background: var(--wild-frame);
+}
+
+.yt-public .yt-wild-jordan-frame img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center;
+}
+
+.yt-public .yt-wild-jordan-content {
+    min-width: 0;
+    padding-inline: 24px 0;
+}
+
+.yt-public .yt-wild-jordan-eyebrow {
+    display: block;
+    margin-bottom: 18px;
+    color: var(--yt-surface);
+    font-size: clamp(13px, 1.1vw, 19px);
+    font-weight: 800;
+    letter-spacing: 2.5px;
+    line-height: 1.5;
+}
+
+.yt-public .yt-wild-jordan-content h2 {
+    margin: 0 0 8px;
+    color: var(--yt-surface);
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: clamp(38px, 4vw, 76px);
+    font-weight: 700;
+    letter-spacing: -1px;
+    line-height: 1.15;
+}
+
+.yt-public .yt-wild-jordan-content p {
+    max-width: 860px;
+    margin: 0 0 4px;
+    color: var(--yt-surface);
+    font-size: clamp(16px, 1.4vw, 25px);
+    font-weight: 400;
+    line-height: 1.6;
+}
+
+.yt-public .yt-wild-jordan-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 56px;
+    padding: 16px 34px;
+    border: 0;
+    border-radius: 20px;
+    background: var(--wild-yellow);
+    color: var(--yt-dark);
+    font-size: clamp(16px, 1.4vw, 24px);
+    font-weight: 800;
+    line-height: 1.4;
+    text-decoration: none;
+    transition: background 180ms ease,
+                transform 180ms ease;
+}
+
+.yt-public .yt-wild-jordan-button:hover {
+    background: var(--yt-soft-yellow);
+    color: var(--yt-dark);
+    text-decoration: none;
+    transform: translateY(-2px);
+}
+
+.yt-public .yt-wild-jordan-button:focus-visible {
+    outline: 3px solid var(--yt-dark);
+    outline-offset: 5px;
+}
+
+.yt-public[dir="rtl"] .yt-wild-jordan-content h2 {
+    font-family: var(--yt-font-ar), Arial, sans-serif;
+    letter-spacing: 0;
+}
+
+.yt-public[dir="rtl"] .yt-wild-jordan-eyebrow {
+    letter-spacing: 0;
+}
+
+@media (max-width: 1100px) {
+    .yt-public .yt-wild-jordan-inner {
+        width: calc(100% - 48px);
+        min-height: 340px;
+    }
+
+    .yt-public .yt-wild-jordan-frame {
+        border-width: 12px;
+    }
+}
+
+@media (max-width: 760px) {
+    .yt-public .yt-wild-jordan {
+        margin-block: 28px;
+        padding-block: 40px;
+    }
+
+    .yt-public .yt-wild-jordan-inner {
+        grid-template-columns: 1fr;
+        width: calc(100% - 36px);
+        gap: 28px;
+    }
+
+    .yt-public .yt-wild-jordan-visual {
+        padding: 0;
+    }
+
+    .yt-public .yt-wild-jordan-frame {
+        width: min(86%, 360px);
+        border-width: 10px;
+    }
+
+    .yt-public .yt-wild-jordan-content {
+        padding: 0;
+        text-align: center;
+    }
+
+    .yt-public .yt-wild-jordan-content h2 {
+        font-size: clamp(32px, 7vw, 44px);
+        margin-bottom: 12px;
+    }
+
+    .yt-public .yt-wild-jordan-eyebrow {
+        margin-bottom: 10px;
+    }
+
+    .yt-public .yt-wild-jordan-content p {
+        margin: 0 auto 20px;
+        max-width: 540px;
+        font-size: 16px;
+    }
+
+    .yt-public .yt-wild-jordan-button {
+        min-height: 50px;
+        border-radius: 15px;
+        padding: 13px 26px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .yt-public .yt-wild-jordan-button {
+        transition: none;
+    }
+
+    .yt-public .yt-wild-jordan-button:hover {
+        transform: none;
+    }
+}

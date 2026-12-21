@@ -1,0 +1,945 @@
+/* Shared Admin Management Pages */
+
+.management-page {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    min-width: 0;
+}
+
+.management-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 16px;
+    padding: 16px 0;
+}
+
+.management-header h1 {
+    font-family: Georgia, serif;
+    font-size: 32px;
+    font-weight: 700;
+    color: #0B392D;
+    margin: 0 0 6px;
+}
+
+.management-header p,
+.management-card-header p {
+    color: #718078;
+    font-size: 13px;
+    margin: 0;
+}
+
+/* Buttons */
+
+.management-btn-primary,
+.management-btn-secondary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 40px;
+    padding: 9px 16px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    text-decoration: none;
+    transition: background 180ms ease;
+}
+
+.management-btn-primary {
+    border: 1px solid #197653;
+    background: #197653;
+    color: #FFFFFF;
+}
+
+.management-btn-primary:hover {
+    background: #0B392D;
+    color: #FFFFFF;
+}
+
+.management-btn-secondary {
+    border: 1px solid #DDE3DD;
+    background: #FFFFFF;
+    color: #0B392D;
+}
+
+.management-btn-secondary:hover {
+    background: #EDF5EF;
+}
+
+.management-btn-primary:disabled,
+.management-btn-secondary:disabled {
+    opacity: .5;
+    cursor: not-allowed;
+}
+
+/* Statistics */
+
+.management-stats {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 16px;
+}
+
+.management-stat {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    min-height: 112px;
+    padding: 18px;
+    border-radius: 14px;
+}
+
+.management-stat.green {
+    background: linear-gradient(135deg, #F5FBF7, #E5F2E9);
+    border: 1px solid #D3E6DA;
+}
+
+.management-stat.gold {
+    background: linear-gradient(135deg, #FFFCF5, #F9ECD6);
+    border: 1px solid #EEDDC3;
+}
+
+.management-stat-icon {
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    width: 48px;
+    height: 48px;
+    border-radius: 12px;
+    background: #D1E9D8;
+    color: #075331;
+    font-size: 25px;
+}
+
+.management-stat.gold .management-stat-icon {
+    background: #F2DDB7;
+    color: #805113;
+}
+
+.management-stat span {
+    font-size: 12px;
+    font-weight: 600;
+    color: #405149;
+}
+
+.management-stat h2 {
+    font-size: 30px;
+    font-weight: 800;
+    color: #102820;
+    margin: 4px 0 0;
+}
+
+/* Management Card */
+
+.management-card {
+    min-width: 0;
+    background: #FFFFFF;
+    border: 1px solid #E5E1D8;
+    border-radius: 14px;
+    padding: 20px;
+    box-shadow: 0 3px 10px rgba(11, 57, 45, .04);
+}
+
+.management-card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 20px;
+}
+
+.management-card-header h2 {
+    font-size: 19px;
+    font-weight: 700;
+    color: #0B392D;
+    margin: 0 0 5px;
+}
+
+/* Filters */
+
+.management-filters {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 20px;
+}
+
+.management-search {
+    position: relative;
+    flex: 1;
+    min-width: 220px;
+}
+
+.management-search>i {
+    position: absolute;
+    left: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: #718078;
+    pointer-events: none;
+}
+
+.management-search input {
+    padding-left: 36px;
+}
+
+.management-filters .form-select {
+    width: auto;
+    min-width: 130px;
+    flex: 0 1 auto;
+}
+
+.management-page .form-control,
+.management-page .form-select {
+    min-height: 40px;
+    border-color: #DDE3DD;
+    border-radius: 8px;
+    font-size: 13px;
+}
+
+.management-page .form-control:focus,
+.management-page .form-select:focus {
+    border-color: #197653;
+    box-shadow: 0 0 0 3px rgba(25, 118, 83, .10);
+}
+
+/* Table */
+
+.management-table {
+    margin-bottom: 0;
+    font-size: 12px;
+    white-space: nowrap;
+}
+
+.management-table thead th {
+    padding: 13px 12px;
+    background: #F3EBDD;
+    color: #0B392D;
+    font-size: 12px;
+    font-weight: 700;
+    border: 0;
+}
+
+.management-table thead th:first-child {
+    border-radius: 8px 0 0 8px;
+}
+
+.management-table thead th:last-child {
+    border-radius: 0 8px 8px 0;
+}
+
+.management-table tbody td {
+    padding: 12px;
+    border-color: #EDF0EC;
+    color: #263D34;
+}
+
+.management-table tbody tr:hover td {
+    background: #F7FAF7;
+}
+
+.management-user {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.management-avatar {
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    background: #E3F0E7;
+    color: #0B392D;
+    font-weight: 700;
+}
+
+.management-user-info {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+.management-user-info strong {
+    font-size: 12px;
+}
+
+.management-user-info small {
+    color: #718078;
+    font-size: 11px;
+}
+
+/* Badges */
+
+.management-badge {
+    display: inline-block;
+    padding: 6px 10px;
+    border-radius: 20px;
+    font-size: 10px;
+    font-weight: 600;
+}
+
+.management-badge.success {
+    background: #D5EEDD;
+    color: #075331;
+}
+
+.management-badge.warning {
+    background: #FCE6B8;
+    color: #805113;
+}
+
+.management-badge.danger {
+    background: #F9DDDD;
+    color: #A32B2B;
+}
+
+.management-badge.neutral {
+    background: #E9ECEF;
+    color: #495057;
+}
+
+/* Actions */
+
+.management-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.management-action {
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    border: 1px solid #DDE3DD;
+    border-radius: 7px;
+    background: #FFFFFF;
+    color: #197653;
+    font-size: 15px;
+    cursor: pointer;
+}
+
+.management-action:hover {
+    background: #EDF5EF;
+}
+
+.management-action.delete {
+    color: #B33A3A;
+    border-color: #F0D5D5;
+}
+
+.management-action.delete:hover {
+    background: #FCE9E9;
+}
+
+/* Pagination */
+
+.management-pagination {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding-top: 18px;
+    color: #718078;
+    font-size: 12px;
+}
+
+.pagination-buttons {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.pagination-buttons>span {
+    display: grid;
+    place-items: center;
+    min-width: 36px;
+    height: 36px;
+    border-radius: 7px;
+    background: #197653;
+    color: #FFFFFF;
+    font-weight: 700;
+}
+
+/* Modal */
+
+.management-modal {
+    border: 0;
+    border-radius: 16px;
+}
+
+.management-modal .modal-header {
+    background: #F7F4ED;
+    border-radius: 16px 16px 0 0;
+}
+
+.management-modal .modal-title {
+    color: #0B392D;
+    font-weight: 700;
+}
+
+.management-modal .form-label {
+    font-size: 13px;
+    font-weight: 600;
+    color: #263D34;
+}
+
+.management-detail-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 15px;
+    padding: 12px 0;
+    border-bottom: 1px solid #EDF0EC;
+    font-size: 13px;
+}
+
+.management-detail-row span {
+    color: #718078;
+}
+
+.management-detail-row strong {
+    text-align: right;
+    overflow-wrap: anywhere;
+}
+
+/* Responsive */
+
+@media (max-width: 1250px) {
+    .management-stats {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 576px) {
+    .management-stats {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .management-header h1 {
+        font-size: 26px;
+    }
+
+    .management-card {
+        padding: 14px;
+    }
+
+    .management-filters>* {
+        width: 100%;
+    }
+
+    .management-filters .form-select {
+        width: 100%;
+    }
+
+    .management-pagination {
+        justify-content: center;
+    }
+}
+
+/* Fix Scrollable Management Modals */
+
+.management-modal {
+    overflow: hidden;
+}
+
+.management-modal>form {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    max-height: 100%;
+    overflow: hidden;
+}
+
+.management-modal .modal-header {
+    flex-shrink: 0;
+}
+
+.management-modal .modal-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 20px;
+}
+
+.management-modal .modal-footer {
+    flex-shrink: 0;
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    padding: 16px 20px;
+    background: #FFFFFF;
+    border-top: 1px solid #E5E1D8;
+}
+
+.modal-dialog-scrollable .management-modal {
+    max-height: calc(100dvh - 60px);
+}
+
+.management-modal textarea {
+    min-height: 80px;
+    resize: vertical;
+}
+
+/* SweetAlert2 Above Bootstrap Modals */
+
+.swal2-container {
+    z-index: 20000 !important;
+}
+
+/* ==========================================
+   Management Secondary Buttons
+========================================== */
+
+.management-secondary-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 40px;
+    padding: 9px 16px;
+    border: 1px solid #dce5df;
+    border-radius: 8px;
+    background: #ffffff;
+    color: #0b392d;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.management-secondary-btn:hover:not(:disabled) {
+    background: #eaf3ed;
+    border-color: #197653;
+    color: #197653;
+}
+
+.management-secondary-btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+
+/* ==========================================
+   Management Action Buttons
+========================================== */
+
+.management-action-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    border: 1px solid #dce5df;
+    border-radius: 8px;
+    background: #ffffff;
+    color: #197653;
+    font-size: 15px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.management-action-btn:hover {
+    background: #197653;
+    border-color: #197653;
+    color: #ffffff;
+}
+
+.management-action-btn.danger {
+    color: #dc3545;
+    border-color: #f1d4d7;
+    background: #fff5f5;
+}
+
+.management-action-btn.danger:hover {
+    background: #dc3545;
+    border-color: #dc3545;
+    color: #ffffff;
+}
+
+
+/* ==========================================
+   Pagination
+========================================== */
+
+.management-current-page {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 36px;
+    height: 36px;
+    padding: 0 8px;
+    border-radius: 8px;
+    background: #197653;
+    color: #ffffff;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.management-pagination .management-secondary-btn {
+    width: 36px;
+    height: 36px;
+    min-height: 36px;
+    padding: 0;
+}
+
+
+/* ==========================================
+   Businesses Table
+========================================== */
+
+#businessesManagement .management-table {
+    width: 100%;
+    font-size: 12px;
+}
+
+#businessesManagement .management-table th,
+#businessesManagement .management-table td {
+    padding: 12px 10px;
+    vertical-align: middle;
+}
+
+#businessesManagement .table-responsive {
+    overflow-x: auto;
+    scrollbar-width: thin;
+    scrollbar-color: #b4c6ba #f1f4f2;
+}
+
+#businessesManagement .management-card {
+    min-width: 0;
+}
+
+/* ==========================================
+   Management Primary Buttons
+========================================== */
+
+.management-primary-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 40px;
+    padding: 10px 18px;
+    border: 1px solid #197653;
+    border-radius: 8px;
+    background: #197653;
+    color: #ffffff;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.management-primary-btn:hover:not(:disabled) {
+    background: #0b392d;
+    border-color: #0b392d;
+    color: #ffffff;
+}
+
+.management-primary-btn:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+.management-primary-btn:focus-visible {
+    outline: 3px solid #b8d8c5;
+    outline-offset: 2px;
+}
+
+/* ==========================================
+   Services Management
+========================================== */
+
+#servicesManagement .management-card {
+    min-width: 0;
+}
+
+#servicesManagement .management-table {
+    width: 100%;
+    font-size: 12px;
+}
+
+#servicesManagement .management-table th,
+#servicesManagement .management-table td {
+    padding: 12px 10px;
+    vertical-align: middle;
+}
+
+#servicesManagement .service-price-filter {
+    width: 130px;
+    min-width: 110px;
+}
+
+#servicesManagement .table-responsive {
+    overflow-x: auto;
+    scrollbar-width: thin;
+    scrollbar-color: #b4c6ba #f1f4f2;
+}
+
+#serviceModal h6 {
+    color: #0b392d;
+    font-size: 15px;
+}
+
+#serviceModal .form-control[readonly] {
+    background-color: #f1f4f2;
+}
+
+#serviceDetailsBody .management-detail-row span {
+    max-width: 65%;
+    text-align: end;
+    overflow-wrap: anywhere;
+}
+
+@media (max-width: 576px) {
+
+    #servicesManagement .service-price-filter {
+        width: 100%;
+    }
+
+}
+
+/* ==========================================
+   Verification Management
+========================================== */
+
+#verificationsManagement .management-card {
+    min-width: 0;
+}
+
+#verificationsManagement .management-table {
+    width: 100%;
+    font-size: 12px;
+}
+
+#verificationsManagement .management-table th,
+#verificationsManagement .management-table td {
+    padding: 12px 10px;
+    vertical-align: middle;
+}
+
+#verificationsManagement .table-responsive {
+    overflow-x: auto;
+    scrollbar-width: thin;
+    scrollbar-color: #b4c6ba #f1f4f2;
+}
+
+.verification-section-title {
+    color: #0b392d;
+    font-size: 15px;
+    font-weight: 700;
+    margin-bottom: 16px;
+}
+
+.verification-document {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding: 14px;
+    margin-bottom: 10px;
+    border: 1px solid #dce5df;
+    border-radius: 10px;
+    background: #f7f9f7;
+    color: #0b392d;
+    font-size: 13px;
+}
+
+.verification-document i {
+    color: #197653;
+    font-size: 18px;
+}
+
+.verification-reject-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 40px;
+    padding: 10px 18px;
+    border: 1px solid #dc3545;
+    border-radius: 8px;
+    background: #dc3545;
+    color: #ffffff;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.verification-reject-btn:hover:not(:disabled) {
+    background: #b02a37;
+    border-color: #b02a37;
+}
+
+.verification-reject-btn:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+#verificationDetailsBody .management-detail-row span {
+    max-width: 65%;
+    text-align: end;
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+}
+
+
+/* ==========================================
+   BOOKINGS MANAGEMENT
+========================================== */
+
+#bookingsManagement {
+    min-width: 0;
+}
+
+#bookingsManagement .management-table {
+    font-size: 12px;
+    white-space: nowrap;
+}
+
+#bookingsManagement .management-table th,
+#bookingsManagement .management-table td {
+    padding: 12px 10px;
+    vertical-align: middle;
+}
+
+#bookingsManagement .management-table td small {
+    font-size: 11px;
+}
+
+#bookingsManagement .table-responsive {
+    scrollbar-width: thin;
+}
+
+#bookingsManagement .management-filters {
+    align-items: flex-end;
+}
+
+.booking-date-filter {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.booking-date-filter label {
+    font-size: 11px;
+    font-weight: 600;
+    color: #64748b;
+}
+
+.booking-date-filter input {
+    min-height: 40px;
+    font-size: 12px;
+}
+
+#bookingsManagement .management-action-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+#bookingsManagement button:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+/* Booking Details Modal */
+
+#bookingDetailsModal .modal-content {
+    border: 0;
+    border-radius: 16px;
+    overflow: hidden;
+}
+
+#bookingDetailsModal .modal-header {
+    background: #f7f4ed;
+    padding: 18px 22px;
+}
+
+#bookingDetailsModal .modal-title {
+    color: #0b392d;
+    font-weight: 700;
+}
+
+#bookingDetailsModal .modal-body {
+    padding: 22px;
+    background: #ffffff;
+}
+
+.booking-details-section {
+    border: 1px solid #e5e7eb;
+    border-radius: 12px;
+    padding: 16px;
+    margin-bottom: 18px;
+}
+
+.booking-details-section:last-child {
+    margin-bottom: 0;
+}
+
+.booking-details-section h6 {
+    color: #197653;
+    font-size: 14px;
+    font-weight: 700;
+    margin-bottom: 12px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid #e5e7eb;
+}
+
+.booking-details-section .management-detail-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 20px;
+    padding: 10px 0;
+    font-size: 13px;
+    border-bottom: 1px solid #f0f0f0;
+}
+
+.booking-details-section .management-detail-row:last-child {
+    border-bottom: 0;
+}
+
+.booking-details-section .management-detail-row strong {
+    color: #475569;
+    font-weight: 600;
+}
+
+.booking-details-section .management-detail-row span {
+    color: #0b392d;
+    text-align: right;
+    max-width: 65%;
+    overflow-wrap: anywhere;
+}
+
+@media (max-width: 576px) {
+
+    .booking-date-filter {
+        width: 100%;
+    }
+
+    #bookingDetailsModal .modal-body {
+        padding: 12px;
+    }
+
+    .booking-details-section {
+        padding: 12px;
+    }
+
+    .booking-details-section .management-detail-row {
+        font-size: 12px;
+        gap: 10px;
+    }
+}

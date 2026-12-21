@@ -1,0 +1,282 @@
+.yt-public .yt-home-top {
+    position: relative;
+    padding-top: 8px;
+}
+
+/* Hero */
+
+.yt-public .yt-hero {
+    position: relative;
+    isolation: isolate;
+    display: flex;
+    align-items: center;
+
+    min-height: clamp(320px, 32vw, 460px);
+    padding: clamp(28px, 5vw, 72px);
+    padding-bottom: 90px;
+
+    overflow: hidden;
+    border-radius: 26px;
+
+    background-color: #624c39;
+    background-image: url("/images/home/hero/petra.webp");
+    background-size: cover;
+    background-position: center;
+
+    color: #ffffff;
+}
+
+.yt-public .yt-hero-shade {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+
+    background: linear-gradient(
+        90deg,
+        rgba(25, 21, 14, .72),
+        rgba(25, 21, 14, .34) 48%,
+        transparent 90%
+    );
+}
+
+.yt-public[dir="rtl"] .yt-hero-shade {
+    background: linear-gradient(
+        270deg,
+        rgba(25, 21, 14, .72),
+        rgba(25, 21, 14, .34) 48%,
+        transparent 90%
+    );
+}
+
+.yt-public .yt-hero-content {
+    position: relative;
+    width: min(100%, 650px);
+}
+
+.yt-public .yt-hero-location {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 12px;
+
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.yt-public .yt-hero h1 {
+    position: relative;
+    width: fit-content;
+
+    font-size: clamp(38px, 5.2vw, 76px);
+    font-style: italic;
+    font-weight: 800;
+    line-height: 1.12;
+    letter-spacing: -2px;
+    color: #ffffff;
+}
+
+.yt-public[dir="rtl"] .yt-hero h1 {
+    letter-spacing: normal;
+    font-style: normal;
+}
+
+.yt-public .yt-hero-underline {
+    position: absolute;
+    inset-inline-start: 0;
+    bottom: -17px;
+    width: 68%;
+    height: 24px;
+    color: var(--yt-accent);
+}
+
+.yt-public .yt-hero-content p {
+    max-width: 450px;
+    margin-top: 28px;
+    color: #ffffff;
+    font-size: clamp(14px, 1.4vw, 18px);
+}
+
+.yt-public .yt-hero-sparkle {
+    position: absolute;
+    top: 0;
+    inset-inline-end: 10%;
+    width: 42px;
+    height: 42px;
+    color: var(--yt-accent);
+    transform: rotate(12deg);
+}
+
+/* Search */
+
+.yt-public .yt-home-search {
+    position: relative;
+    z-index: 2;
+
+    display: grid;
+    grid-template-columns: 1.25fr 1fr 1fr 1fr auto;
+    align-items: center;
+
+    width: 92%;
+    margin: -43px auto 0;
+    padding: 12px;
+
+    border: 1px solid var(--yt-border);
+    border-radius: 20px;
+
+    background: #ffffff;
+    box-shadow: var(--yt-shadow-lg);
+}
+
+.yt-public .yt-search-field {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+
+    min-width: 0;
+    min-height: 58px;
+    padding: 6px 18px;
+
+    border-inline-end: 1px solid var(--yt-border);
+}
+
+.yt-public .yt-search-field > svg {
+    flex-shrink: 0;
+    color: var(--yt-primary);
+}
+
+.yt-public .yt-search-field-content {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    flex: 1;
+}
+
+.yt-public .yt-search-label {
+    font-size: 13px;
+    font-weight: 800;
+    color: var(--yt-text);
+}
+
+.yt-public .yt-search-field input,
+.yt-public .yt-search-field select {
+    width: 100%;
+    min-width: 0;
+    min-height: 30px;
+    padding: 2px 0;
+
+    border: 0;
+    background: transparent;
+
+    font-size: 13px;
+    color: var(--yt-muted);
+}
+
+.yt-public .yt-search-submit {
+    min-height: 54px;
+    margin-inline-start: 12px;
+    padding-inline: 28px;
+    border-radius: 13px;
+}
+
+.yt-public .yt-search-notice {
+    padding: 12px;
+    text-align: center;
+    color: var(--yt-muted);
+    font-size: 13px;
+}
+
+/* Activity chips */
+
+.yt-public .yt-activity-chips {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding-block: 24px 8px;
+}
+
+.yt-public .yt-activity-chips .yt-chip {
+    padding-inline: 20px;
+}
+
+.yt-public .yt-activity-chips svg {
+    color: var(--yt-primary);
+}
+
+/* Tablet */
+
+@media (max-width: 1050px) {
+
+    .yt-public .yt-home-search {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+    }
+
+    .yt-public .yt-search-field {
+        border: 0;
+    }
+
+    .yt-public .yt-search-submit {
+        grid-column: 1 / -1;
+        margin: 0;
+    }
+}
+
+/* Mobile */
+
+@media (max-width: 600px) {
+
+    .yt-public .yt-hero {
+        min-height: 340px;
+        align-items: flex-end;
+        padding: 28px 20px 68px;
+        border-radius: 18px;
+        background-position: 65% center;
+    }
+
+    .yt-public .yt-hero h1 {
+        font-size: clamp(34px, 9vw, 48px);
+        letter-spacing: -1px;
+    }
+
+    .yt-public .yt-hero-sparkle {
+        display: none;
+    }
+
+    .yt-public .yt-home-search {
+        width: calc(100% - 20px);
+        margin-top: -32px;
+        padding: 10px;
+        border-radius: 16px;
+    }
+
+    .yt-public .yt-search-field {
+        gap: 8px;
+        padding: 8px;
+        border-radius: 10px;
+        background: #f7f8f4;
+    }
+
+    .yt-public .yt-search-field > svg {
+        width: 18px;
+        height: 18px;
+    }
+
+    .yt-public .yt-search-field input,
+    .yt-public .yt-search-field select {
+        font-size: 12px;
+    }
+
+    .yt-public .yt-activity-chips {
+        justify-content: flex-start;
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        padding-block: 18px 12px;
+        scrollbar-width: thin;
+    }
+
+    .yt-public .yt-activity-chips .yt-chip {
+        flex-shrink: 0;
+        padding-inline: 14px;
+    }
+}

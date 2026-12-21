@@ -1,0 +1,78 @@
+@import "@fontsource/playfair-display/600.css";
+@import "@fontsource/playfair-display/700.css";
+
+@import "@fontsource/plus-jakarta-sans/400.css";
+@import "@fontsource/plus-jakarta-sans/500.css";
+@import "@fontsource/plus-jakarta-sans/600.css";
+@import "@fontsource/plus-jakarta-sans/700.css";
+@import "@fontsource/plus-jakarta-sans/800.css";
+
+@import "@fontsource/ibm-plex-sans-arabic/400.css";
+@import "@fontsource/ibm-plex-sans-arabic/500.css";
+@import "@fontsource/ibm-plex-sans-arabic/600.css";
+@import "@fontsource/ibm-plex-sans-arabic/700.css";
+
+.yt-public {
+    --yt-font-body: "Plus Jakarta Sans", sans-serif;
+    --yt-font-heading: "Playfair Display", Georgia, serif;
+
+    font-family: var(--yt-font-body);
+    font-weight: 400;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+}
+
+.yt-public :is(p, a, button, input, select, textarea, label, h3, h4, h5, h6) {
+    font-family: var(--yt-font-body) !important;
+}
+
+.yt-public :is(h1, h2) {
+    font-family: var(--yt-font-heading) !important;
+    font-weight: 700;
+    letter-spacing: -0.025em;
+    line-height: 1.2;
+}
+
+.yt-public :is(button, a) {
+    font-weight: 600;
+}
+
+.yt-public .yt-journey-caption h3 {
+    font-family: var(--yt-font-heading) !important;
+    font-weight: 700;
+}
+
+.yt-public .yt-journey-option-title {
+    font-family: var(--yt-font-body);
+    font-weight: 600;
+    letter-spacing: -0.02em;
+}
+
+.yt-public .yt-journey-option-description {
+    font-family: var(--yt-font-body);
+    font-weight: 400;
+    line-height: 1.75;
+}
+
+.yt-public .yt-journey-option-category {
+    font-weight: 600;
+}
+
+.yt-public .yt-journey-eyebrow {
+    font-weight: 700;
+    letter-spacing: 2px;
+}
+
+.yt-public[dir="rtl"],
+.yt-public[lang="ar"] {
+    --yt-font-body: "IBM Plex Sans Arabic", sans-serif;
+    --yt-font-heading: "IBM Plex Sans Arabic", sans-serif;
+}
+
+.yt-public[dir="rtl"] :is(h1, h2, h3, h4, p, button, a, span) {
+    letter-spacing: 0;
+}
+
+.yt-public[dir="rtl"] :is(h1, h2) {
+    line-height: 1.45;
+}

@@ -1,0 +1,245 @@
+.yt-public .yt-vibe-section,
+.yt-public .yt-trending-section {
+    padding-block: 26px;
+}
+
+.yt-public .yt-heading-spark {
+    display: inline-block;
+    margin-inline-start: 10px;
+    color: var(--yt-accent);
+    transform: rotate(-15deg);
+}
+
+.yt-public .yt-section-action {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 44px;
+    padding: 6px;
+    border: 0;
+    background: transparent;
+    color: var(--yt-primary);
+    font-size: 13px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.yt-public .yt-vibe-grid {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 16px;
+}
+
+.yt-public .yt-vibe-card {
+    min-width: 0;
+    padding: 0;
+    overflow: hidden;
+    border: 1px solid transparent;
+    border-radius: 16px;
+    background: transparent;
+    color: var(--yt-text);
+    text-align: center;
+    transition: transform var(--yt-transition);
+}
+
+.yt-public .yt-vibe-card:hover {
+    transform: translateY(-3px);
+}
+
+.yt-public .yt-vibe-card.is-selected {
+    border-color: var(--yt-primary);
+    background: var(--yt-soft-green);
+}
+
+.yt-public .yt-vibe-image {
+    position: relative;
+    display: grid;
+    place-items: center;
+    aspect-ratio: 1.4;
+    overflow: hidden;
+    border-radius: 14px;
+    background: var(--yt-soft-green);
+    color: var(--yt-primary);
+}
+
+.yt-public .yt-vibe-image img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.yt-public .yt-vibe-name {
+    display: block;
+    padding: 12px 6px;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.yt-public .yt-trending-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.yt-public .yt-experience-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 20px;
+}
+
+.yt-public .yt-experience-card {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    overflow: hidden;
+    border: 1px solid var(--yt-border);
+    border-radius: 18px;
+    background: var(--yt-surface);
+    box-shadow: var(--yt-shadow-sm);
+}
+
+.yt-public .yt-experience-media {
+    position: relative;
+    aspect-ratio: 1.65;
+    overflow: hidden;
+    background: var(--yt-soft-green);
+}
+
+.yt-public .yt-experience-media img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.yt-public .yt-discovery-image-fallback {
+    display: grid;
+    place-items: center;
+    width: 100%;
+    height: 100%;
+    color: var(--yt-primary);
+}
+
+.yt-public .yt-experience-favorite {
+    position: absolute;
+    top: 10px;
+    inset-inline-end: 10px;
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    border: 0;
+    border-radius: 50%;
+    background: white;
+    color: var(--yt-dark);
+}
+
+.yt-public .yt-experience-rating {
+    position: absolute;
+    bottom: 10px;
+    inset-inline-start: 10px;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    padding: 5px 9px;
+    border-radius: 8px;
+    background: white;
+    color: #946200;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.yt-public .yt-experience-rating small {
+    color: var(--yt-muted);
+}
+
+.yt-public .yt-experience-body {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    gap: 9px;
+    padding: 16px;
+}
+
+.yt-public .yt-experience-body h3 {
+    font-size: 16px;
+    font-weight: 800;
+    overflow-wrap: anywhere;
+}
+
+.yt-public .yt-experience-meta {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--yt-muted);
+    font-size: 12px;
+}
+
+.yt-public .yt-experience-price {
+    margin-top: auto;
+    padding-top: 6px;
+    color: var(--yt-primary);
+    font-size: 15px;
+}
+
+.yt-public .yt-experience-price small {
+    color: var(--yt-muted);
+    font-size: 11px;
+}
+
+.yt-public .yt-discovery-skeleton {
+    min-height: 150px;
+}
+
+@media (max-width: 1000px) {
+    .yt-public .yt-vibe-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .yt-public .yt-experience-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 600px) {
+    .yt-public .yt-vibe-grid,
+    .yt-public .yt-experience-grid {
+        display: grid;
+        grid-template-columns: none;
+        grid-auto-flow: column;
+        overflow-x: auto;
+        scroll-snap-type: x mandatory;
+        padding-bottom: 12px;
+        gap: 12px;
+    }
+
+    .yt-public .yt-vibe-grid {
+        grid-auto-columns: 42%;
+    }
+
+    .yt-public .yt-experience-grid {
+        grid-auto-columns: 78%;
+    }
+
+    .yt-public .yt-vibe-card,
+    .yt-public .yt-experience-card {
+        scroll-snap-align: start;
+    }
+
+    .yt-public .yt-vibe-section,
+    .yt-public .yt-trending-section {
+        padding-block: 20px;
+    }
+}
+.yt-public .yt-experience-image-link {
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+.yt-public .yt-experience-image-link:focus-visible {
+    outline-offset: -4px;
+}
+.yt-public .yt-experience-body h3 a:hover {
+    color: var(--yt-primary);
+}

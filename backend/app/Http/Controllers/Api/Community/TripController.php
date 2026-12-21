@@ -1,0 +1,60 @@
+<?php
+namespace App\Http\Controllers\Api\Community;
+use App\Http\Controllers\Controller;
+use App\Models\{Trip,TripParticipant,User,Business,Category,Location};
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
+
+class TripController extends Controller
+{
+    private function result($data, int $status=200) { return response()->json(['success'=>true,'data'=>$data],$status); }
+    private function visible() {
+        return Trip::discoverable()->whereHas('organizer',fn($q)=>$q->where('role','customer')->where('status','active'))->where(fn($q)=>$q->whereNull('category_id')->orWhereHas('category',fn($q)=>$q->where('is_active',true)))->where(fn($q)=>$q->whereNull('business_id')->orWhereHas('business',fn($q)=>$q->where('status','active')->whereHas('category',fn($q)=>$q->where('is_active',true))->where(fn($q)=>$q->where('type','public_place')->orWhere(fn($q)=>$q->where('type','commercial')->where('verification_status','approved')->whereHas('owner',fn($q)=>$q->where('role','customer')->where('status','active')->where('owner_status','approved'))))));
+    }
+    private function cards($q) { return $q->withCount('acceptedParticipants')->with(['organizer:id,first_name,last_name','location:id,name_en,name_ar','category:id,name_en,name_ar']); }
+    private function card(Trip $t) { return $t->toArray()+['remaining_seats'=>$t->remaining_seats]; }
+    public function index(Request $r) {
+        $f=$r->validate(['q'=>'sometimes|string|max:100','location_id'=>'sometimes|integer|min:1','category_id'=>'sometimes|integer|min:1','budget'=>'sometimes|numeric|min:0|max:999999999','per_page'=>'sometimes|integer|min:1|max:50','page'=>'sometimes|integer|min:1|max:10000']);
+        $q=$this->cards($this->visible());
+        foreach(['location_id','category_id'] as $k) if(isset($f[$k])) $q->where($k,$f[$k]);
+        if(isset($f['budget'])) $q->where('estimated_cost','<=',$f['budget']);
+        if(isset($f['q'])) $q->whereRaw("title LIKE ? ESCAPE '!'",['%'.str_replace(['!','%','_'],['!!','!%','!_'],$f['q']).'%']);
+        return $this->result($q->orderBy('starts_at')->orderBy('id')->paginate($f['per_page']??15)->through(fn($t)=>$this->card($t)));
+    }
+    public function show(int $trip) { return $this->result($this->card($this->cards($this->visible())->findOrFail($trip))); }
+    public function mine(Request $r) { return $this->result($this->cards(Trip::where('organizer_id',$r->user()->id))->latest('id')->paginate(15)->through(fn($t)=>$this->card($t))); }
+    public function joined(Request $r) { return $this->result(TripParticipant::where('user_id',$r->user()->id)->with('trip')->latest('id')->paginate(15)); }
+    private function actor(Request $r, string $role='customer') { $u=User::lockForUpdate()->findOrFail($r->user()->id); abort_unless($u->role===$role && $u->status==='active',403); return $u; }
+    private function fields(Request $r) {
+        return $r->validate(['title'=>'required|string|max:200','description'=>'required|string|max:5000','meeting_point'=>'required|string|max:255','location_id'=>'required|integer|exists:locations,id','category_id'=>['nullable','integer',Rule::exists('categories','id')->where('is_active',true)],'business_id'=>'prohibited','starts_at'=>'required|date|after:now|before:2038-01-01','ends_at'=>'required|date|after:starts_at|before:2038-01-01','max_participants'=>'required|integer|min:1|max:100','estimated_cost'=>'required|numeric|decimal:0,3|min:0|max:999999999.999','organizer_id'=>'prohibited','status'=>'prohibited']);
+    }
+    public function store(Request $r) {
+        $f=$this->fields($r);
+        return DB::transaction(function()use($r,$f){ $u=$this->actor($r); $t=new Trip; $t->forceFill($f+['organizer_id'=>$u->id,'status'=>'open','business_id'=>null])->save(); return $this->result($t,201); },3);
+    }
+    private function owned(User $u,int $id) { return Trip::where('organizer_id',$u->id)->lockForUpdate()->findOrFail($id); }
+    private function upcoming(Trip $t) { abort_unless(in_array($t->status,['open','full'],true)&&$t->starts_at->isFuture(),409,'Trip is not editable.'); }
+    public function update(Request $r,int $trip) {
+        $f=$this->fields($r);
+        return DB::transaction(function()use($r,$trip,$f){ $t=$this->owned($this->actor($r),$trip); $this->upcoming($t); abort_if($t->business_id!==null,409); abort_if($t->participants()->whereIn('status',['pending','accepted'])->exists(),409,'Active requests prevent changes.'); $t->fill($f)->save(); return $this->result($t); },3);
+    }
+    public function join(Request $r,int $trip) {
+        $f=$r->validate(['message'=>'nullable|string|max:1000']);
+        return DB::transaction(function()use($r,$trip,$f){ $u=$this->actor($r); $t=Trip::lockForUpdate()->findOrFail($trip); abort_if($t->organizer_id===$u->id,409); abort_unless($t->status==='open'&&$t->starts_at->isFuture(),409); $this->visible()->findOrFail($trip); abort_if($t->acceptedParticipants()->count()>=$t->max_participants,409); abort_if($t->participants()->where('user_id',$u->id)->exists(),409,'Request already exists.'); $m=new TripParticipant; $m->forceFill(['trip_id'=>$trip,'user_id'=>$u->id,'status'=>'pending','message'=>$f['message']??null])->save(); return $this->result($m,201); },3);
+    }
+    public function participants(Request $r,int $trip) { $t=Trip::where('organizer_id',$r->user()->id)->findOrFail($trip); return $this->result($t->participants()->with('user:id,first_name,last_name')->latest('id')->paginate(15)); }
+    private function sync(Trip $t) { $t->forceFill(['status'=>$t->acceptedParticipants()->count()>=$t->max_participants?'full':'open'])->save(); }
+    public function decide(Request $r,int $trip,int $participant) {
+        $f=$r->validate(['status'=>'required|in:accepted,rejected']);
+        return DB::transaction(function()use($r,$trip,$participant,$f){ $t=$this->owned($this->actor($r),$trip); $this->upcoming($t); $m=$t->participants()->lockForUpdate()->findOrFail($participant); abort_unless($m->status==='pending',409); if($f['status']==='accepted'){ abort_if($t->acceptedParticipants()->count()>=$t->max_participants,409,'Trip is full.'); abort_unless(User::where('role','customer')->where('status','active')->whereKey($m->user_id)->exists(),409); } $m->forceFill(['status'=>$f['status'],'responded_at'=>now()])->save(); $this->sync($t); return $this->result($m); },3);
+    }
+    public function withdraw(Request $r,int $trip) {
+        return DB::transaction(function()use($r,$trip){ $u=$this->actor($r); $t=Trip::lockForUpdate()->findOrFail($trip); $this->upcoming($t); $m=$t->participants()->where('user_id',$u->id)->lockForUpdate()->firstOrFail(); abort_unless($m->is_withdrawable,409); $m->forceFill(['status'=>'withdrawn','responded_at'=>now()])->save(); $this->sync($t); return $this->result($m); },3);
+    }
+    private function close(Trip $t,string $status) { abort_unless(in_array($t->status,['open','full'],true),409); $t->forceFill(['status'=>$status])->save(); $t->pendingParticipants()->update(['status'=>'rejected','responded_at'=>now()]); return $this->result($t); }
+    public function cancel(Request $r,int $trip) { return DB::transaction(function()use($r,$trip){ $t=$this->owned($this->actor($r),$trip); $this->upcoming($t); return $this->close($t,'cancelled'); },3); }
+    public function complete(Request $r,int $trip) { return DB::transaction(function()use($r,$trip){ $t=$this->owned($this->actor($r),$trip); abort_unless($t->ends_at && $t->ends_at->lte(now()),409); return $this->close($t,'completed'); },3); }
+    public function adminIndex(Request $r) { $f=$r->validate(['status'=>'sometimes|in:open,full,completed,cancelled']); $q=Trip::query(); if(isset($f['status'])) $q->where('status',$f['status']); return $this->result($this->cards($q)->latest('id')->paginate(15)); }
+    public function adminCancel(Request $r,int $trip) { return DB::transaction(function()use($r,$trip){ $this->actor($r,'admin'); return $this->close(Trip::lockForUpdate()->findOrFail($trip),'cancelled'); },3); }
+}

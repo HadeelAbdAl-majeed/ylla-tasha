@@ -1,0 +1,320 @@
+/* Why Ylla Tasha */
+
+.yt-public .yt-why-section {
+    padding-block: 32px 48px;
+}
+
+.yt-public .yt-why-heading {
+    margin-bottom: 32px;
+    text-align: center;
+}
+
+.yt-public .yt-why-heading p {
+    margin-top: 8px;
+    color: var(--yt-muted);
+    font-size: 14px;
+}
+
+.yt-public .yt-benefits-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 24px;
+}
+
+.yt-public .yt-benefit {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 12px;
+    text-align: center;
+}
+
+.yt-public .yt-benefit-icon {
+    display: grid;
+    place-items: center;
+    width: 64px;
+    height: 64px;
+    margin-bottom: 15px;
+    border-radius: 20px;
+    background: var(--yt-soft-green);
+    color: var(--yt-primary);
+}
+
+.yt-public .yt-benefit:nth-child(even) .yt-benefit-icon {
+    background: var(--yt-soft-yellow);
+}
+
+.yt-public .yt-benefit h3 {
+    margin-bottom: 7px;
+    font-size: 15px;
+    font-weight: 800;
+}
+
+.yt-public .yt-benefit p {
+    max-width: 230px;
+    color: var(--yt-muted);
+    font-size: 13px;
+    line-height: 1.7;
+}
+
+/* Jordan landscape */
+
+.yt-public .yt-jordan-illustration {
+    position: relative;
+    width: 100%;
+    height: clamp(120px, 15.3vw, 250px);
+    overflow: hidden;
+    margin-bottom: -1px;
+}
+
+.yt-public .yt-jordan-illustration svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+
+/* Footer */
+
+.yt-public .yt-footer {
+    padding-block: 42px 0;
+    background: var(--yt-dark);
+    color: #f7f5ed;
+}
+
+.yt-public .yt-footer-grid {
+    display: grid;
+    grid-template-columns:
+        1.6fr
+        repeat(4, minmax(0, 1fr))
+        1.65fr;
+    gap: clamp(16px, 2.5vw, 36px);
+    padding-bottom: 36px;
+}
+
+.yt-public .yt-footer-logo {
+    display: inline-block;
+    margin-bottom: 14px;
+    font-size: 29px;
+    font-weight: 800;
+    font-style: italic;
+    letter-spacing: -1.5px;
+    color: #ffffff;
+}
+
+.yt-public .yt-footer-logo span {
+    color: var(--yt-accent);
+}
+
+.yt-public .yt-footer-brand p,
+.yt-public .yt-footer-newsletter p {
+    color: #c0d1c7;
+    font-size: 12px;
+    line-height: 1.8;
+}
+
+.yt-public .yt-footer-socials {
+    display: flex;
+    gap: 9px;
+    margin-top: 20px;
+}
+
+.yt-public .yt-footer-socials button {
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    border: 1px solid #547568;
+    border-radius: 50%;
+    background: transparent;
+    color: #ffffff;
+}
+
+.yt-public .yt-footer-socials button:disabled {
+    opacity: .55;
+}
+
+.yt-public .yt-footer h3 {
+    margin-bottom: 16px;
+    color: #ffffff;
+    font-size: 14px;
+    font-weight: 700;
+}
+
+.yt-public .yt-footer-group ul {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.yt-public .yt-footer-group li {
+    color: #c0d1c7;
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+.yt-public .yt-footer-group a:hover {
+    color: #ffffff;
+    text-decoration: underline;
+}
+
+.yt-public .yt-footer-group span[aria-disabled="true"] {
+    opacity: .65;
+}
+
+.yt-public .yt-newsletter-form {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    margin-top: 16px;
+    padding: 5px;
+    border: 1px solid #547568;
+    border-radius: 10px;
+    background: #194b3d;
+}
+
+.yt-public .yt-newsletter-form input {
+    flex: 1;
+    min-width: 0;
+    width: 100%;
+    padding: 8px;
+    border: 0;
+    background: transparent;
+    color: #ffffff;
+    font-size: 12px;
+}
+
+.yt-public .yt-newsletter-form input::placeholder {
+    color: #b8ccc0;
+}
+
+.yt-public .yt-newsletter-form button {
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    width: 36px;
+    height: 36px;
+    border: 0;
+    border-radius: 7px;
+    background: var(--yt-accent);
+    color: var(--yt-dark);
+}
+
+.yt-public[dir="rtl"] .yt-newsletter-form button svg {
+    transform: rotate(180deg);
+}
+
+.yt-public .yt-newsletter-notice {
+    margin-top: 10px;
+    color: #f4d98c;
+}
+
+.yt-public .yt-footer-bottom {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    min-height: 66px;
+    padding-block: 14px;
+    border-top: 1px solid #345b4e;
+    color: #c0d1c7;
+    font-size: 12px;
+}
+
+.yt-public .yt-footer-bottom > p {
+    color: #c0d1c7;
+}
+
+.yt-public .yt-footer-preferences {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+}
+
+.yt-public .yt-footer-preferences button,
+.yt-public .yt-footer-preferences span {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    min-height: 44px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: #f7f5ed;
+    font-size: 12px;
+}
+
+.yt-public .yt-footer :focus-visible {
+    outline-color: var(--yt-accent);
+}
+
+/* Tablet */
+
+@media (max-width: 1150px) {
+    .yt-public .yt-footer-grid {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 28px;
+    }
+
+    .yt-public .yt-footer-brand {
+        grid-column: span 2;
+    }
+
+    .yt-public .yt-footer-newsletter {
+        grid-column: span 2;
+    }
+}
+
+/* Mobile */
+
+@media (max-width: 650px) {
+    .yt-public .yt-benefits-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 16px;
+    }
+
+    .yt-public .yt-benefit {
+        padding: 6px;
+    }
+
+    .yt-public .yt-benefit-icon {
+        width: 54px;
+        height: 54px;
+        border-radius: 16px;
+    }
+
+    .yt-public .yt-benefit h3 {
+        font-size: 14px;
+    }
+
+    .yt-public .yt-benefit p {
+        font-size: 12px;
+    }
+
+    .yt-public .yt-footer {
+        padding-top: 30px;
+    }
+
+    .yt-public .yt-footer-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 28px 20px;
+    }
+
+    .yt-public .yt-footer-brand,
+    .yt-public .yt-footer-newsletter {
+        grid-column: 1 / -1;
+    }
+
+    .yt-public .yt-footer-brand p {
+        max-width: 320px;
+    }
+
+    .yt-public .yt-footer-bottom {
+        flex-direction: column;
+        justify-content: center;
+        gap: 6px;
+        text-align: center;
+    }
+}

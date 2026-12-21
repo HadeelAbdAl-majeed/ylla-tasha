@@ -1,0 +1,63 @@
+.yt-public {
+    --yt-primary: #176b3a;
+    --yt-primary-hover: #10572e;
+    --yt-primary-active: #0b4625;
+    --yt-dark: #0b392d;
+
+    --yt-background: #faf7ef;
+    --yt-surface: #ffffff;
+    --yt-soft-green: #dcead5;
+    --yt-soft-yellow: #fbefd0;
+    --yt-accent: #f4c344;
+
+    --yt-text: #171c18;
+    --yt-muted: #626b63;
+    --yt-border: #e4e7df;
+
+    --yt-success: #176b3a;
+    --yt-danger: #b42318;
+    --yt-warning: #946200;
+    --yt-info: #175cd3;
+
+    --yt-font-en: "Plus Jakarta Sans", Arial, sans-serif;
+    --yt-font-ar: "IBM Plex Sans Arabic", Arial, sans-serif;
+
+    --yt-text-xs: 0.75rem;
+    --yt-text-sm: 0.875rem;
+    --yt-text-md: 1rem;
+    --yt-text-lg: 1.125rem;
+
+    --yt-heading-sm: 1.25rem;
+    --yt-heading-md: 1.5rem;
+    --yt-heading-lg: clamp(1.5rem, 2.5vw, 2rem);
+    --yt-heading-xl: clamp(2rem, 4vw, 3.5rem);
+
+    --yt-space-1: 4px;
+    --yt-space-2: 8px;
+    --yt-space-3: 12px;
+    --yt-space-4: 16px;
+    --yt-space-5: 20px;
+    --yt-space-6: 24px;
+    --yt-space-8: 32px;
+    --yt-space-10: 40px;
+    --yt-space-12: 48px;
+    --yt-space-16: 64px;
+
+    --yt-radius-sm: 8px;
+    --yt-radius-md: 12px;
+    --yt-radius-lg: 16px;
+    --yt-radius-xl: 24px;
+    --yt-radius-full: 999px;
+
+    --yt-shadow-sm: 0 2px 8px rgba(11, 57, 45, .06);
+    --yt-shadow-md: 0 8px 24px rgba(11, 57, 45, .09);
+    --yt-shadow-lg: 0 16px 40px rgba(11, 57, 45, .12);
+
+    --yt-container: 1440px;
+    --yt-gutter: clamp(16px, 3.5vw, 48px);
+    --yt-navbar-height: 72px;
+    --yt-section-spacing: clamp(24px, 4vw, 48px);
+    --yt-control-height: 44px;
+
+    --yt-transition: 180ms ease;
+}

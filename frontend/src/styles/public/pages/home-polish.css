@@ -1,0 +1,178 @@
+/* USER07.4 - Home Page Quality */
+
+.yt-public .yt-home {
+    --yt-home-section-gap: clamp(32px, 4.5vw, 72px);
+    --yt-home-heading-gap: clamp(18px, 2.4vw, 32px);
+}
+
+.yt-public .yt-home :is(
+    .yt-section,
+    .yt-home-features,
+    .yt-smart-tools,
+    .yt-wild-jordan,
+    .yt-jordan-journey,
+    .yt-popular-destinations
+) {
+    margin-block: var(--yt-home-section-gap);
+}
+
+.yt-public .yt-home :is(
+    .yt-section-heading,
+    .yt-gallery-heading,
+    .yt-journey-heading,
+    .yt-popular-header
+) {
+    margin-block-end: var(--yt-home-heading-gap);
+}
+
+.yt-public .yt-home :is(
+    .yt-section-title,
+    .yt-journey-heading h2,
+    .yt-popular-header h2,
+    .yt-events-heading h2,
+    .yt-people-panel h2
+) {
+    font-size: clamp(26px, 3vw, 44px);
+    line-height: 1.2;
+    text-wrap: balance;
+}
+
+.yt-public .yt-home :is(
+    .yt-journey-content,
+    .yt-popular-content,
+    .yt-event-content,
+    .yt-feature-content,
+    .yt-smart-tool-card
+) {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.yt-public .yt-home :is(
+    .yt-button,
+    .yt-chip,
+    .yt-popular-filter,
+    .yt-popular-outline,
+    .yt-popular-primary,
+    .yt-journey-explore,
+    .yt-people-button
+) {
+    min-height: 44px;
+}
+
+.yt-public .yt-home :is(
+    button,
+    a,
+    input,
+    select
+):focus-visible {
+    outline: 3px solid var(--yt-accent);
+    outline-offset: 3px;
+}
+
+.yt-public .yt-home :is(
+    .yt-vibe-image img,
+    .yt-gallery-item img,
+    .yt-journey-visual img,
+    .yt-popular-image img
+) {
+    display: block;
+    max-width: 100%;
+    object-fit: cover;
+}
+
+.yt-public .yt-home section[id],
+.yt-public .yt-home article[id] {
+    scroll-margin-top: calc(var(--yt-navbar-height) + 24px);
+}
+
+.yt-public .yt-home-feature-notice {
+    margin-block: 16px;
+    padding: 16px 20px;
+    border: 1px solid var(--yt-border);
+    border-radius: var(--yt-radius-md);
+    background: var(--yt-soft-green);
+    color: var(--yt-dark);
+}
+
+.yt-public[dir="rtl"] .yt-home :is(
+    h1, h2, h3, p, button, a
+) {
+    letter-spacing: 0;
+}
+
+.yt-public[dir="rtl"] .yt-home :is(h1, h2) {
+    line-height: 1.45;
+}
+
+@media (max-width: 1000px) {
+    .yt-public .yt-home {
+        --yt-home-section-gap: 40px;
+    }
+}
+
+@media (max-width: 600px) {
+    .yt-public .yt-home {
+        --yt-home-section-gap: 28px;
+        --yt-home-heading-gap: 18px;
+    }
+
+    .yt-public .yt-home :is(
+        .yt-section-heading,
+        .yt-popular-header
+    ) {
+        flex-wrap: wrap;
+        gap: 12px;
+    }
+
+    .yt-public .yt-home .yt-smart-tools-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .yt-public .yt-home .yt-smart-tool-card {
+        min-height: 0;
+        padding: 20px;
+    }
+
+    .yt-public .yt-home .yt-smart-tool-card p {
+        font-size: 14px;
+    }
+
+    .yt-public .yt-home .yt-popular-actions {
+        flex-wrap: wrap;
+    }
+
+    .yt-public .yt-home .yt-popular-image {
+        min-height: 280px;
+    }
+
+    .yt-public .yt-home .yt-search-field input,
+    .yt-public .yt-home .yt-search-field select {
+        min-width: 0;
+        font-size: 14px;
+    }
+
+    .yt-public .yt-home .yt-wild-jordan-inner {
+        min-height: 0;
+    }
+}
+
+@media (max-width: 420px) {
+    .yt-public .yt-home .yt-home-search {
+        grid-template-columns: 1fr;
+    }
+
+    .yt-public .yt-home .yt-search-submit {
+        grid-column: 1;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .yt-public .yt-home *,
+    .yt-public .yt-home *::before,
+    .yt-public .yt-home *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
+}

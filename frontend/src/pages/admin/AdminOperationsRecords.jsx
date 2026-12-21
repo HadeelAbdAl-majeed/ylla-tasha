@@ -1,0 +1,469 @@
+import { useEffect, useState } from "react";
+
+import {
+    Eye,
+    ShieldCheck,
+    Layers,
+    RotateCcw
+} from "lucide-react";
+
+import DashboardStatCard from "../../components/dashboard/DashboardStatCard";
+import ManagementModal from "../../components/management/ManagementModal";
+import ManagementPagination from "../../components/management/ManagementPagination";
+import OperationsActionModal from "../../components/management/OperationsActionModal";
+
+import {
+    modules,
+    label,
+    readValue,
+    badgeColor,
+    actionOptions,
+    makeParams
+} from "../../utils/adminOperationsRules";
+
+import {
+    getOperationsRecords
+} from "../../services/adminOperationsService";
+
+import {
+    formatDate,
+    formatMoney
+} from "../../utils/adminPaymentRules";
+
+import { getApiError } from "../../utils/management";
+
+function Cell({ record, field, format }) {
+    const value = readValue(record, field);
+
+    if (value == null || value === "") return "—";
+
+    if (format === "date") return formatDate(value);
+
+    if (format === "money") {
+        return formatMoney(value, record.currency ?? "JOD");
+    }
+
+    if (format === "label") return label(value);
+
+    if (format === "type") {
+        return String(value).split("\\").pop();
+    }
+
+    if (format === "badge") {
+        return (
+            <span className={`badge text-bg-${badgeColor(value)}`}>
+                {label(value)}
+            </span>
+        );
+    }
+
+    return String(value);
+}
+
+export default function AdminOperationsRecords({ kind }) {
+    return <RecordsPage key={kind} kind={kind} />;
+}
+
+function RecordsPage({ kind }) {
+    const config = modules[kind];
+
+    const [filters, setFilters] = useState({});
+    const [page, setPage] = useState(1);
+    const [pagination, setPagination] = useState(null);
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState("");
+    const [success, setSuccess] = useState("");
+    const [version, setVersion] = useState(0);
+    const [selected, setSelected] = useState(null);
+    const [action, setAction] = useState(null);
+
+    const invalidFilter = config.filters.some(key => {
+        const value = String(filters[key] ?? "").trim();
+
+        return value && !/^[1-9]\d{0,17}$/.test(value);
+    });
+
+    useEffect(() => {
+        if (invalidFilter) return;
+
+        const controller = new AbortController();
+
+        const timer = setTimeout(async () => {
+            try {
+                const data = await getOperationsRecords(
+                    kind,
+                    makeParams(kind, filters, page),
+                    controller.signal
+                );
+
+                if (controller.signal.aborted) return;
+
+                if (page > data.last_page) {
+                    setPage(Math.max(1, data.last_page));
+                    return;
+                }
+
+                setPagination(data);
+                setLoading(false);
+            } catch (requestError) {
+                if (controller.signal.aborted) return;
+
+                setError(getApiError(
+                    requestError,
+                    "Unable to load records."
+                ));
+
+                setLoading(false);
+            }
+        }, 350);
+
+        return () => {
+            clearTimeout(timer);
+            controller.abort();
+        };
+    }, [kind, filters, page, version, invalidFilter]);
+
+    function refresh() {
+        setLoading(true);
+        setError("");
+        setVersion(previous => previous + 1);
+    }
+
+    function changeFilter(key, value) {
+        setFilters(previous => ({
+            ...previous,
+            [key]: value
+        }));
+
+        setPage(1);
+        setLoading(true);
+        setError("");
+    }
+
+    function reset() {
+        setFilters({});
+        setPage(1);
+        refresh();
+    }
+
+    const records = pagination?.data ?? [];
+    const blocked = loading || Boolean(error) || invalidFilter;
+
+    return (
+        <div className="management-page">
+            <header className="dashboard-header">
+                <div className="dashboard-header-content">
+                    <span className="dashboard-welcome">
+                        YLLA-TASHA ADMIN PORTAL
+                    </span>
+
+                    <h1>{config.title}</h1>
+                    <p>{config.description}</p>
+                </div>
+            </header>
+
+            {!blocked && (
+                <div className="dashboard-statistics mb-4">
+                    <DashboardStatCard
+                        label="Matching Records"
+                        value={pagination?.total ?? 0}
+                        icon={Layers}
+                        color="green"
+                        description="Across all matching pages"
+                    />
+
+                    <DashboardStatCard
+                        label="Current Page Records"
+                        value={records.length}
+                        icon={Layers}
+                        color="gold"
+                        description="Records on this page"
+                    />
+                </div>
+            )}
+
+            {success && (
+                <div className="alert alert-success" role="status">
+                    {success}
+                </div>
+            )}
+
+            <section className="dashboard-card mb-4">
+                <h5 className="mb-3">Record Filters</h5>
+
+                <div className="row g-3">
+                    {config.statuses.length > 0 && (
+                        <div className="col-md-4">
+                            <label
+                                htmlFor="record-status"
+                                className="form-label"
+                            >
+                                Status
+                            </label>
+
+                            <select
+                                id="record-status"
+                                className="form-select"
+                                value={filters.status ?? ""}
+                                onChange={event =>
+                                    changeFilter("status", event.target.value)}
+                            >
+                                <option value="">All Statuses</option>
+
+                                {config.statuses.map(status => (
+                                    <option key={status} value={status}>
+                                        {label(status)}
+                                    </option>
+                                ))}
+                            </select>
+                        </div>
+                    )}
+
+                    {config.filters.map(key => (
+                        <div className="col-md-4" key={key}>
+                            <label
+                                htmlFor={`filter-${key}`}
+                                className="form-label"
+                            >
+                                {label(key)}
+                            </label>
+
+                            <input
+                                id={`filter-${key}`}
+                                className="form-control"
+                                inputMode="numeric"
+                                maxLength={18}
+                                value={filters[key] ?? ""}
+                                onChange={event =>
+                                    changeFilter(key, event.target.value)}
+                            />
+                        </div>
+                    ))}
+
+                    {Object.entries(config.options ?? {}).map(
+                        ([key, values]) => (
+                            <div className="col-md-4" key={key}>
+                                <label
+                                    htmlFor={`option-${key}`}
+                                    className="form-label"
+                                >
+                                    {label(key)}
+                                </label>
+
+                                <select
+                                    id={`option-${key}`}
+                                    className="form-select"
+                                    value={filters[key] ?? ""}
+                                    onChange={event =>
+                                        changeFilter(key, event.target.value)}
+                                >
+                                    <option value="">All</option>
+
+                                    {values.map(value => (
+                                        <option key={value} value={value}>
+                                            {label(value)}
+                                        </option>
+                                    ))}
+                                </select>
+                            </div>
+                        )
+                    )}
+
+                    <div className="col-md-4 d-flex align-items-end gap-2">
+                        <button
+                            className="management-btn-secondary"
+                            onClick={reset}
+                        >
+                            <RotateCcw size={16} /> Reset
+                        </button>
+
+                        <button
+                            className="management-btn-secondary"
+                            disabled={invalidFilter}
+                            onClick={refresh}
+                        >
+                            Refresh
+                        </button>
+                    </div>
+                </div>
+
+                {invalidFilter && (
+                    <div className="text-danger mt-3" role="alert">
+                        Enter a valid positive record ID.
+                    </div>
+                )}
+            </section>
+
+            <section className="dashboard-card">
+                <h5 className="mb-3">{config.title}</h5>
+
+                {error && (
+                    <div className="alert alert-danger" role="alert">
+                        {error}
+                    </div>
+                )}
+
+                <div className="table-responsive">
+                    <table className="table management-table align-middle">
+                        <thead>
+                            <tr>
+                                {config.columns.map(([field, heading]) => (
+                                    <th key={field}>{heading}</th>
+                                ))}
+
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+                            {blocked || !records.length ? (
+                                <tr>
+                                    <td
+                                        colSpan={config.columns.length + 1}
+                                        className="text-center py-5"
+                                    >
+                                        {invalidFilter
+                                            ? "Correct the filters."
+                                            : loading
+                                                ? "Loading records..."
+                                                : error
+                                                    ? "Unable to load records."
+                                                    : "No records found."}
+                                    </td>
+                                </tr>
+                            ) : records.map(record => (
+                                <tr key={record.id}>
+                                    {config.columns.map(([field, , format]) => (
+                                        <td key={field}>
+                                            <div
+                                                className="text-break"
+                                                style={{
+                                                    maxWidth: field === "comment"
+                                                        ? "240px"
+                                                        : undefined
+                                                }}
+                                            >
+                                                <Cell
+                                                    record={record}
+                                                    field={field}
+                                                    format={format}
+                                                />
+                                            </div>
+                                        </td>
+                                    ))}
+
+                                    <td>
+                                        <div className="d-flex gap-2">
+                                            <button
+                                                className="management-btn-secondary"
+                                                aria-label={`View record ${record.id}`}
+                                                onClick={() => setSelected(record)}
+                                            >
+                                                <Eye size={16} />
+                                            </button>
+
+                                            {actionOptions(kind, record).length > 0 && (
+                                                <button
+                                                    className="management-btn-secondary"
+                                                    aria-label={`Moderate record ${record.id}`}
+                                                    onClick={() => setAction(record)}
+                                                >
+                                                    <ShieldCheck size={16} />
+                                                </button>
+                                            )}
+                                        </div>
+                                    </td>
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
+                </div>
+
+                {!blocked && (
+                    <ManagementPagination
+                        pagination={pagination}
+                        loading={loading}
+                        onChange={nextPage => {
+                            setPage(nextPage);
+                            setLoading(true);
+                            setError("");
+                        }}
+                    />
+                )}
+            </section>
+
+            {selected && (
+                <ManagementModal
+                    title={`${config.title} — #${selected.id}`}
+                    large
+                    onClose={() => setSelected(null)}
+                >
+                    <div className="modal-body">
+                        <dl className="row">
+                            {[...config.columns, ...config.details].map(
+                                ([field, heading, format]) => (
+                                    <div
+                                        key={field}
+                                        className="col-md-6 mb-3"
+                                    >
+                                        <dt className="small text-muted">
+                                            {heading}
+                                        </dt>
+
+                                        <dd
+                                            className="text-break"
+                                            style={{ whiteSpace: "pre-wrap" }}
+                                        >
+                                            <Cell
+                                                record={selected}
+                                                field={field}
+                                                format={format}
+                                            />
+                                        </dd>
+                                    </div>
+                                )
+                            )}
+                        </dl>
+                    </div>
+
+                    <div className="modal-footer">
+                        <button
+                            className="management-btn-secondary"
+                            onClick={() => setSelected(null)}
+                        >
+                            Close
+                        </button>
+
+                        {actionOptions(kind, selected).length > 0 && (
+                            <button
+                                className="btn btn-success"
+                                onClick={() => {
+                                    setAction(selected);
+                                    setSelected(null);
+                                }}
+                            >
+                                Manage Status
+                            </button>
+                        )}
+                    </div>
+                </ManagementModal>
+            )}
+
+            {action && (
+                <OperationsActionModal
+                    kind={kind}
+                    record={action}
+                    onClose={() => {
+                        setAction(null);
+                        refresh();
+                    }}
+                    onSuccess={() => {
+                        setAction(null);
+                        setSuccess("Administrative decision saved successfully.");
+                        refresh();
+                    }}
+                />
+            )}
+        </div>
+    );
+}

@@ -1,0 +1,169 @@
+.yt-public .yt-navbar {
+    position: relative;
+    z-index: 50;
+    background: var(--yt-background);
+}
+
+.yt-public .yt-navbar-inner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+    min-height: var(--yt-navbar-height);
+}
+
+.yt-public .yt-navbar-brand {
+    display: inline-flex;
+    align-items: center;
+    flex-shrink: 0;
+}
+
+.yt-public .yt-navbar-brand img {
+    width: 190px;
+    height: auto;
+    max-height: 58px;
+    object-fit: contain;
+}
+
+.yt-public .yt-navbar-links {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: clamp(16px, 2.4vw, 36px);
+}
+
+.yt-public .yt-navbar-links a {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 44px;
+    font-size: 14px;
+    font-weight: 600;
+    white-space: nowrap;
+    transition: color var(--yt-transition);
+}
+
+.yt-public .yt-navbar-links a:hover {
+    color: var(--yt-primary);
+}
+
+.yt-public .yt-nav-accent {
+    color: #c58b12;
+}
+
+.yt-public .yt-navbar-actions {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    flex-shrink: 0;
+}
+
+.yt-public .yt-language-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    min-height: 44px;
+    padding: 0 8px;
+    background: transparent;
+    border: 0;
+    color: var(--yt-text);
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.yt-public .yt-profile-button {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border: 0;
+    border-radius: 50%;
+    background: #e4e9df;
+    color: var(--yt-dark);
+}
+
+.yt-public .yt-mobile-menu {
+    display: none;
+}
+
+@media (max-width: 1100px) {
+
+    .yt-public .yt-navbar-inner {
+        gap: 12px;
+    }
+
+    .yt-public .yt-navbar-brand img {
+        width: 155px;
+    }
+
+    .yt-public .yt-navbar-links {
+        gap: 16px;
+    }
+
+    .yt-public .yt-navbar-links a {
+        font-size: 13px;
+    }
+}
+
+@media (max-width: 960px) {
+
+    .yt-public .yt-mobile-menu {
+        display: inline-grid;
+    }
+
+    .yt-public .yt-navbar-links {
+        display: none;
+        position: absolute;
+        inset-inline: var(--yt-gutter);
+        top: 100%;
+        padding: 16px;
+        border: 1px solid var(--yt-border);
+        border-radius: var(--yt-radius-lg);
+        background: var(--yt-surface);
+        box-shadow: var(--yt-shadow-md);
+    }
+
+    .yt-public .yt-navbar-links.is-open {
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 4px;
+    }
+
+    .yt-public .yt-navbar-links a {
+        padding-inline: 12px;
+    }
+}
+
+@media (max-width: 480px) {
+
+    .yt-public .yt-navbar-brand img {
+        width: 128px;
+    }
+
+    .yt-public .yt-navbar-actions {
+        gap: 0;
+    }
+
+    .yt-public .yt-notification-button,
+    .yt-public .yt-navbar-favorite {
+        display: none;
+    }
+
+    .yt-public .yt-language-button {
+        padding-inline: 5px;
+    }
+}
+
+.yt-public .yt-navbar-links a[aria-current="page"] {
+    color: var(--yt-primary);
+    box-shadow: inset 0 -2px var(--yt-primary);
+}
+
+.yt-public .yt-navbar-account { position: relative; }
+.yt-public .yt-navbar-account > summary { list-style: none; cursor: pointer; }
+.yt-public .yt-navbar-account > summary::-webkit-details-marker { display: none; }
+.yt-public .yt-navbar-account-panel { position: absolute; inset-inline-end: 0; top: calc(100% + 10px); width: min(240px, 80vw); max-width: 80vw; border: 1px solid var(--yt-border); border-radius: 12px; box-shadow: var(--yt-shadow-md); padding: 14px; display: grid; gap: 10px; z-index: 30; background: var(--yt-surface); color: var(--yt-dark); overflow-wrap: anywhere; font-size: 13px; }
+.yt-public .yt-navbar-account-panel > button { padding: 8px 10px; min-height: 44px; border: 1px solid var(--yt-border); color: var(--yt-dark); background: var(--yt-background); border-radius: 8px; text-align: start; }
+.yt-public .yt-navbar-account-panel > p { color: var(--yt-danger); font-size: 12px; }
