@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from "react";
+import { useOwnerLanguage } from "../../hooks/useOwnerLanguage";
+import { subscriptionText, subscriptionName } from "../../utils/ownerSubscriptionPresentation";
 
 import {
     CreditCard,
@@ -13,7 +15,6 @@ import {
 
 import DashboardStatCard from "../../components/dashboard/DashboardStatCard";
 import ManagementModal from "../../components/management/ManagementModal";
-import ManagementPagination from "../../components/management/ManagementPagination";
 
 import {
     getSubscriptionOptions,
@@ -24,6 +25,9 @@ import {
 import {
     subscriptionStatuses,
     subscriptionBlockReason,
+    canManageSubscription,
+    subscriptionPeriodState,
+    planComparison,
     formatMoney,
     formatSubscriptionDate,
     formatLabel,
@@ -41,7 +45,7 @@ const emptyResult = {
     history: [],
 };
 
-function StatusBadge({ status }) {
+function StatusBadge({ status, ar }) {
     const colors = {
         active: "success",
         pending: "warning",
@@ -51,12 +55,12 @@ function StatusBadge({ status }) {
 
     return (
         <span className={`badge text-bg-${colors[status] ?? "secondary"}`}>
-            {formatLabel(status)}
+            {subscriptionText(ar, formatLabel(status))}
         </span>
     );
 }
 
-function FeatureList({ features }) {
+function FeatureList({ features, t }) {
     const items = enabledFeatures(features);
 
     return items.length ? (
@@ -67,39 +71,40 @@ function FeatureList({ features }) {
                     className="d-flex align-items-center gap-2"
                 >
                     <Check size={16} color="#197653" />
-                    <span>{feature}</span>
+                    <span>{t(feature)}</span>
                 </div>
             ))}
         </div>
     ) : (
         <p className="text-muted mb-0">
-            No additional features listed.
+            {t("No additional features listed.")}
         </p>
     );
 }
 
-function SubscriptionDetails({ record, plans, onClose }) {
+function SubscriptionDetails({ record, plans, now, ar, t, onClose }) {
     const details = [
         ["Subscription ID", record.id],
-        ["Plan", getPlanName(record, plans)],
-        ["Price", formatMoney(record.price)],
+        ["Plan", getPlanName(record, plans, ar)],
+        ["Price", formatMoney(record.price, ar)],
         ["Commission", `${record.commission_rate}%`],
-        ["Start Date", formatSubscriptionDate(record.starts_at)],
-        ["End Date", formatSubscriptionDate(record.ends_at)],
-        ["Auto Renewal", record.auto_renew ? "Enabled" : "Disabled"],
+        ["Start Date", formatSubscriptionDate(record.starts_at, ar)],
+        ["End Date", formatSubscriptionDate(record.ends_at, ar)],
+        ["Auto Renewal", t(record.auto_renew ? "Enabled" : "Disabled")],
+        ["Period", t(formatLabel(subscriptionPeriodState(record, now)))],
     ];
 
     return (
         <ManagementModal
-            title="Subscription Details"
+            title={t("Subscription Details")}
             onClose={onClose}
             large
         >
             {close => (
                 <>
-                    <div className="modal-body">
+                    <div className="modal-body" dir={ar ? "rtl" : "ltr"}>
                         <div className="mb-3">
-                            <StatusBadge status={record.status} />
+                            <StatusBadge status={record.status} ar={ar} />
                         </div>
 
                         {details.map(([label, value]) => (
@@ -107,7 +112,7 @@ function SubscriptionDetails({ record, plans, onClose }) {
                                 key={label}
                                 className="management-detail-row"
                             >
-                                <strong>{label}</strong>
+                                <strong>{t(label)}</strong>
                                 <span>{value}</span>
                             </div>
                         ))}
@@ -115,21 +120,22 @@ function SubscriptionDetails({ record, plans, onClose }) {
                         <hr />
 
                         <h6 className="fw-bold mb-3">
-                            Subscription Features
+                            {t("Subscription Features")}
                         </h6>
 
                         <FeatureList
                             features={record.features_snapshot}
+                            t={t}
                         />
                     </div>
 
-                    <div className="modal-footer">
+                    <div className="modal-footer" dir={ar ? "rtl" : "ltr"}>
                         <button
                             type="button"
                             className="management-secondary-btn"
                             onClick={close}
                         >
-                            Close
+                            {t("Close")}
                         </button>
                     </div>
                 </>
@@ -143,6 +149,9 @@ function SubscribeModal({
     current,
     plan,
     requestId,
+    needsRefresh,
+    ar,
+    t,
     onClose,
     onSaved,
 }) {
@@ -152,11 +161,7 @@ function SubscribeModal({
 
     const lock = useRef(false);
 
-    const blocked = subscriptionBlockReason(
-        business,
-        current,
-        plan
-    );
+    const blocked = needsRefresh ? "Subscription dates have changed or the period has ended. Refresh before selecting another plan." : subscriptionBlockReason(business, current, plan);
 
     async function submit(event) {
         event.preventDefault();
@@ -185,52 +190,50 @@ function SubscribeModal({
 
     return (
         <ManagementModal
-            title="Confirm Subscription"
+            title={t("Confirm Subscription")}
             onClose={onClose}
             busy={busy}
         >
             {close => (
-                <form onSubmit={submit}>
-                    <div className="modal-body">
+                <form onSubmit={submit} dir={ar ? "rtl" : "ltr"}>
+                    <div className="modal-body" dir={ar ? "rtl" : "ltr"}>
 
                         {error && (
                             <div className="alert alert-danger" role="alert">
-                                {error}
+                                {t(error)}
                             </div>
                         )}
 
                         <div className="alert alert-warning">
-                            Sandbox environment only.
-                            No real card payment will be processed.
+                            {t("Sandbox environment only. No real card payment will be processed.")}
                         </div>
 
                         {[
-                            ["Business", business.name_en],
-                            ["Plan", plan.name_en],
-                            ["Monthly Price", formatMoney(plan.monthly_price)],
+                            ["Business", subscriptionName(business.name_en, business.name_ar, ar)],
+                            ["Plan", subscriptionName(plan.name_en, plan.name_ar, ar)],
+                            ["Monthly Price", formatMoney(plan.monthly_price, ar)],
                             ["Commission", `${plan.commission_rate}%`],
-                            ["Duration", "One month"],
-                            ["Auto Renewal", "Disabled"],
+                            ["Duration", t("One month")],
+                            ["Auto Renewal", t("Disabled")],
                         ].map(([label, value]) => (
                             <div
                                 key={label}
                                 className="management-detail-row"
                             >
-                                <strong>{label}</strong>
+                                <strong>{t(label)}</strong>
                                 <span>{value}</span>
                             </div>
                         ))}
 
                         {current && Number(current.price) === 0 && (
                             <p className="small text-muted mt-3">
-                                Your current free subscription will be
-                                replaced when the new plan is activated.
+                                {t("Your current free subscription will be replaced when the new plan is activated.")}
                             </p>
                         )}
 
                         {blocked && (
                             <div className="alert alert-warning mt-3">
-                                {blocked}
+                                {t(blocked)}
                             </div>
                         )}
 
@@ -250,19 +253,19 @@ function SubscribeModal({
                                 htmlFor="confirm-subscription"
                                 className="form-check-label"
                             >
-                                I confirm the selected plan and its terms.
+                                {t("I confirm the selected plan and its terms.")}
                             </label>
                         </div>
                     </div>
 
-                    <div className="modal-footer">
+                    <div className="modal-footer" dir={ar ? "rtl" : "ltr"}>
                         <button
                             type="button"
                             className="management-secondary-btn"
                             disabled={busy}
                             onClick={close}
                         >
-                            Cancel
+                            {t("Cancel")}
                         </button>
 
                         <button
@@ -270,7 +273,7 @@ function SubscribeModal({
                             className="management-primary-btn"
                             disabled={busy || !confirmed || Boolean(blocked)}
                         >
-                            {busy ? "Processing..." : "Confirm Subscription"}
+                            {t(busy ? "Processing..." : "Confirm Subscription")}
                         </button>
                     </div>
                 </form>
@@ -279,7 +282,7 @@ function SubscribeModal({
     );
 }
 
-function PlanCard({ plan, business, current, disabled, onSelect }) {
+function PlanCard({ plan, business, current, disabled, ar, t, onSelect }) {
     const reason = subscriptionBlockReason(
         business,
         current,
@@ -290,49 +293,49 @@ function PlanCard({ plan, business, current, disabled, onSelect }) {
         && String(current.subscription_plan_id) === String(plan.id);
 
     return (
-        <article className="management-card h-100 p-4 d-flex flex-column">
+        <article className="management-card h-100 p-4 d-flex flex-column" style={selected ? {borderColor:"#197653"} : undefined}>
 
             <div className="d-flex justify-content-between align-items-center mb-3">
                 <Package size={25} color="#197653" />
 
                 {selected && (
-                    <span className="badge text-bg-success">
-                        Current Plan
+                    <span className="management-badge success">
+                        {t("Current Plan")}
                     </span>
                 )}
             </div>
 
-            <h4 className="fw-bold">{plan.name_en}</h4>
+            <h4 className="fw-bold">{subscriptionName(plan.name_en, plan.name_ar, ar)}</h4>
 
             <h3 className="fw-bold mt-2" style={{ color: "#197653" }}>
-                {formatMoney(plan.monthly_price)}
+                {formatMoney(plan.monthly_price, ar)}
             </h3>
 
-            <span className="text-muted">Per month</span>
+            <span className="text-muted">{t("Per month")}</span>
 
             <p className="mt-3">
-                {plan.description_en}
+                {subscriptionName(plan.description_en, plan.description_ar, ar)}
             </p>
 
             <div className="management-detail-row">
-                <strong>Commission</strong>
+                <strong>{t("Commission")}</strong>
                 <span>{plan.commission_rate}%</span>
             </div>
 
             <div className="management-detail-row">
-                <strong>Advertising Credit</strong>
-                <span>{formatMoney(plan.advertising_credit)}</span>
+                <strong>{t("Advertising Credit")}</strong>
+                <span>{formatMoney(plan.advertising_credit, ar)}</span>
             </div>
 
             <hr />
 
             <div className="mb-4">
-                <FeatureList features={plan.features} />
+                <FeatureList features={plan.features} t={t} />
             </div>
 
             <div className="mt-auto">
                 {reason && (
-                    <p className="small text-muted">{reason}</p>
+                    <p className="small text-muted">{t(reason)}</p>
                 )}
 
                 <button
@@ -341,14 +344,43 @@ function PlanCard({ plan, business, current, disabled, onSelect }) {
                     disabled={disabled || Boolean(reason)}
                     onClick={() => onSelect(plan)}
                 >
-                    {selected ? "Current Plan" : "Select Plan"}
+                    {t(selected ? "Current Plan" : "Select Plan")}
                 </button>
             </div>
         </article>
     );
 }
 
+function PlanComparison({ plans, ar, t }) {
+    const comparison = planComparison(plans);
+    if (comparison.plans.length === 0) return null;
+    return (
+        <section className="management-card p-3 mb-4">
+            <h5 className="fw-bold mb-2">{t("Compare plans")}</h5>
+            <div className="table-responsive">
+                <table className="table management-table">
+                    <thead><tr><th scope="col">{t("Plan terms")}</th>{comparison.plans.map(plan => <th scope="col" key={plan.id}>{subscriptionName(plan.name_en, plan.name_ar, ar)}</th>)}</tr></thead>
+                    <tbody>
+                        <tr><th scope="row">{t("Monthly Price")}</th>{comparison.plans.map(plan => <td key={plan.id}>{formatMoney(plan.monthly_price, ar)}</td>)}</tr>
+                        <tr><th scope="row">{t("Commission")}</th>{comparison.plans.map(plan => <td key={plan.id}>{plan.commission_rate}%</td>)}</tr>
+                        <tr><th scope="row">{t("Advertising Credit")}</th>{comparison.plans.map(plan => <td key={plan.id}>{formatMoney(plan.advertising_credit, ar)}</td>)}</tr>
+                        {comparison.rows.map(row => <tr key={row.key}><th scope="row">{t(row.label)}</th>{row.values.map((value, index) => <td key={comparison.plans[index].id}>{t(value === true ? "Included" : value === false ? "Not included" : "Not listed")}</td>)}</tr>)}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    );
+}
+
 export default function OwnerSubscriptions() {
+    const { ar } = useOwnerLanguage();
+    const t = value => subscriptionText(ar, value);
+    const [now, setNow] = useState(() => Date.now());
+    const [showComparison, setShowComparison] = useState(false);
+    useEffect(() => {
+        const timer = setInterval(() => setNow(Date.now()), 1000);
+        return () => clearInterval(timer);
+    }, []);
     const [options, setOptions] = useState({
         businesses: [],
         plans: [],
@@ -422,6 +454,8 @@ export default function OwnerSubscriptions() {
     );
 
     const current = result.current;
+    const period = subscriptionPeriodState(current, now);
+    const needsRefresh = Boolean(current && period !== "current");
 
     const statistics = subscriptionStatistics(
         result.history,
@@ -463,6 +497,7 @@ export default function OwnerSubscriptions() {
             loading
             || optionsError
             || historyError
+            || needsRefresh
             || subscriptionBlockReason(business, current, plan)
         ) return;
 
@@ -511,25 +546,25 @@ export default function OwnerSubscriptions() {
     ];
 
     return (
-        <div className="management-page">
+        <div className="management-page" dir={ar ? "rtl" : "ltr"}>
 
             <header className="management-header">
                 <div>
-                    <h1>Subscriptions Management</h1>
+                    <h1>{t("Subscriptions Management")}</h1>
 
                     <p>
-                        Manage subscription plans for your businesses.
+                        {t("Manage subscription plans for your businesses.")}
                     </p>
                 </div>
 
                 <button
                     type="button"
                     className="management-primary-btn"
-                    disabled={loading}
+                    disabled={loading || Boolean(modal)}
                     onClick={refresh}
                 >
                     <RotateCcw size={18} />
-                    Refresh
+                    {t("Refresh")}
                 </button>
             </header>
 
@@ -538,23 +573,23 @@ export default function OwnerSubscriptions() {
                     htmlFor="subscription-business"
                     className="form-label fw-bold"
                 >
-                    Select Business
+                    {t("Select Business")}
                 </label>
 
                 <select
                     id="subscription-business"
                     className="form-select"
                     value={businessId}
-                    disabled={optionsLoading}
+                    disabled={optionsLoading || Boolean(modal)}
                     onChange={event =>
                         changeBusiness(event.target.value)
                     }
                 >
-                    <option value="">Choose a business</option>
+                    <option value="">{t("Choose a business")}</option>
 
                     {options.businesses.map(item => (
                         <option key={item.id} value={item.id}>
-                            {item.name_en}
+                            {subscriptionName(item.name_en, item.name_ar, ar)}
                         </option>
                     ))}
                 </select>
@@ -563,28 +598,31 @@ export default function OwnerSubscriptions() {
                     && !optionsError
                     && !options.businesses.length && (
                     <p className="text-muted mt-3 mb-0">
-                        No commercial businesses available.
+                        {t("No commercial businesses available.")}
                     </p>
                 )}
             </section>
 
+            {business && !loading && !optionsError && !canManageSubscription(business) && (
+                <div className="alert alert-info">{t("Business must be active and verified.")}</div>
+            )}
             {(optionsError || historyError) && (
                 <div className="alert alert-danger" role="alert">
-                    {optionsError || historyError}
+                    {t(optionsError || historyError)}
 
                     <button
                         type="button"
                         className="btn btn-sm btn-outline-danger ms-3"
                         onClick={refresh}
                     >
-                        Retry
+                        {t("Retry")}
                     </button>
                 </div>
             )}
 
             {notice && (
                 <div className="alert alert-success" role="status">
-                    {notice}
+                    {t(notice)}
                 </div>
             )}
 
@@ -592,54 +630,54 @@ export default function OwnerSubscriptions() {
                 {cards.map(([label, key, Icon, color, description]) => (
                     <DashboardStatCard
                         key={key}
-                        label={label}
+                        label={t(label)}
                         value={
-                            !businessId || loading || historyError
+                            !businessId || loading || historyError || optionsError || (key === "active" && needsRefresh)
                                 ? null
                                 : statistics[key]
                         }
                         icon={Icon}
                         color={color}
-                        description={description}
+                        description={t(description)}
                     />
                 ))}
             </div>
 
             <section className="management-card p-4 mb-4">
-                <h5 className="fw-bold mb-3">Current Subscription</h5>
+                <h5 className="fw-bold mb-3">{t("Current Subscription")}</h5>
 
                 {loading ? (
                     <p className="text-muted mb-0" role="status">
-                        Loading subscription...
+                        {t("Loading subscription...")}
                     </p>
                 ) : historyError || optionsError ? (
                     <p className="text-muted mb-0">
-                        Subscription information is unavailable.
+                        {t("Subscription information is unavailable.")}
                     </p>
                 ) : !businessId ? (
                     <p className="text-muted mb-0">
-                        Select a business to view its subscription.
+                        {t("Select a business to view its subscription.")}
                     </p>
                 ) : current ? (
                     <>
                         <div className="d-flex align-items-center gap-3 mb-3">
                             <h4 className="mb-0">
-                                {getPlanName(current, options.plans)}
+                                {getPlanName(current, options.plans, ar)}
                             </h4>
 
-                            <StatusBadge status={current.status} />
+                            <StatusBadge status={current.status} ar={ar} />
                         </div>
 
                         <div className="row g-3">
                             {[
-                                ["Monthly Price", formatMoney(current.price)],
+                                ["Monthly Price", formatMoney(current.price, ar)],
                                 ["Commission", `${current.commission_rate}%`],
-                                ["Started", formatSubscriptionDate(current.starts_at)],
-                                ["Expires", formatSubscriptionDate(current.ends_at)],
+                                ["Started", formatSubscriptionDate(current.starts_at, ar)],
+                                ["Expires", formatSubscriptionDate(current.ends_at, ar)],
                             ].map(([label, value]) => (
                                 <div key={label} className="col-md-3">
                                     <small className="text-muted">
-                                        {label}
+                                        {t(label)}
                                     </small>
 
                                     <div className="fw-bold">{value}</div>
@@ -647,6 +685,9 @@ export default function OwnerSubscriptions() {
                             ))}
                         </div>
 
+                        <div className="small mt-3">{t("Auto Renewal")}: {t(current.auto_renew ? "Enabled" : "Disabled")}</div>
+                        {needsRefresh && <div className="alert alert-warning mt-3">{t("Subscription dates have changed or the period has ended. Refresh before selecting another plan.")}</div>}
+                        {period === "current" && Number(current.price) > 0 && <p className="small text-muted mt-2">{t("Paid plans cannot be switched until the active period expires.")}</p>}
                         <button
                             type="button"
                             className="management-secondary-btn mt-3"
@@ -656,31 +697,35 @@ export default function OwnerSubscriptions() {
                             })}
                         >
                             <Eye size={16} />
-                            View Details
+                            {t("View Details")}
                         </button>
                     </>
                 ) : (
                     <p className="text-muted mb-0">
-                        No active subscription.
+                        {t("No active subscription.")}
                     </p>
                 )}
             </section>
 
-            <h5 className="fw-bold mb-3">Available Plans</h5>
+            <div className="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-3">
+                <h5 className="fw-bold mb-0">{t("Available Plans")}</h5>
+                <button type="button" className="management-secondary-btn" disabled={optionsLoading || Boolean(optionsError) || !options.plans.length} aria-expanded={showComparison} onClick={() => setShowComparison(value => !value)}>{t(showComparison ? "Hide comparison" : "Compare plans")}</button>
+            </div>
 
             <p className="text-muted">
-                Plans are billed monthly. Subscription activation
-                currently uses sandbox payments only.
+                {t("Plans cover one month. Activation uses sandbox payments only; no real card is charged.")}
             </p>
+            <p className="small text-muted">{t("These are configured plan features, not a guarantee of feature availability.")}</p>
 
             {!optionsLoading
                 && !optionsError
                 && !options.plans.length && (
                 <div className="management-card p-4 mb-4">
-                    No active plans available.
+                    {t("No active plans available.")}
                 </div>
             )}
 
+            {showComparison && !optionsLoading && !optionsError && <PlanComparison plans={options.plans} ar={ar} t={t}/>}
             <div className="row g-3 mb-4">
                 {options.plans.map(plan => (
                     <div
@@ -691,10 +736,13 @@ export default function OwnerSubscriptions() {
                             plan={plan}
                             business={business}
                             current={current}
+                            ar={ar}
+                            t={t}
                             disabled={
                                 loading
                                 || Boolean(optionsError)
                                 || Boolean(historyError)
+                                || needsRefresh
                             }
                             onSelect={selectPlan}
                         />
@@ -706,25 +754,25 @@ export default function OwnerSubscriptions() {
 
                 <div className="p-3">
                     <h5 className="fw-bold mb-0">
-                        Subscription History
+                        {t("Subscription History")}
                     </h5>
                 </div>
 
                 <div className="management-filters">
                     <select
                         className="form-select"
-                        aria-label="Filter subscription status"
+                        aria-label={t("Filter subscription status")}
                         value={status}
                         onChange={event => {
                             setStatus(event.target.value);
                             setPage(1);
                         }}
                     >
-                        <option value="">All Statuses</option>
+                        <option value="">{t("All Statuses")}</option>
 
                         {subscriptionStatuses.map(item => (
                             <option key={item} value={item}>
-                                {formatLabel(item)}
+                                {t(formatLabel(item))}
                             </option>
                         ))}
                     </select>
@@ -737,7 +785,7 @@ export default function OwnerSubscriptions() {
                             setPage(1);
                         }}
                     >
-                        Reset
+                        {t("Reset")}
                     </button>
                 </div>
 
@@ -756,7 +804,7 @@ export default function OwnerSubscriptions() {
                                     "Actions",
                                 ].map(label => (
                                     <th key={label} scope="col">
-                                        {label}
+                                        {t(label)}
                                     </th>
                                 ))}
                             </tr>
@@ -765,17 +813,18 @@ export default function OwnerSubscriptions() {
                         <tbody>
                             {loading
                                 || historyError
+                                || optionsError
                                 || !pagination.data.length ? (
                                 <tr>
                                     <td
                                         colSpan={8}
                                         className="text-center text-muted py-4"
                                     >
-                                        {loading
+                                        {t(loading
                                             ? "Loading subscriptions..."
-                                            : historyError
+                                            : historyError || optionsError
                                                 ? "Unable to load subscriptions."
-                                                : "No subscriptions found."}
+                                                : !businessId ? "Select a business to view its subscription." : "No subscriptions found.")}
                                     </td>
                                 </tr>
                             ) : pagination.data.map(record => (
@@ -783,31 +832,32 @@ export default function OwnerSubscriptions() {
                                     <td>{record.id}</td>
 
                                     <td>
-                                        {getPlanName(record, options.plans)}
+                                        {getPlanName(record, options.plans, ar)}
                                     </td>
 
-                                    <td>{formatMoney(record.price)}</td>
+                                    <td>{formatMoney(record.price, ar)}</td>
 
                                     <td>{record.commission_rate}%</td>
 
                                     <td>
-                                        {formatSubscriptionDate(record.starts_at)}
+                                        {formatSubscriptionDate(record.starts_at, ar)}
                                     </td>
 
                                     <td>
-                                        {formatSubscriptionDate(record.ends_at)}
+                                        {formatSubscriptionDate(record.ends_at, ar)}
                                     </td>
 
                                     <td>
-                                        <StatusBadge status={record.status} />
+                                        <StatusBadge status={record.status} ar={ar} />
+                                        {record.status === "active" && subscriptionPeriodState(record, now) === "ended" && <div className="small text-muted">{t("Period ended")}</div>}
                                     </td>
 
                                     <td>
                                         <button
                                             type="button"
                                             className="management-action-btn"
-                                            aria-label="View subscription"
-                                            title="View subscription"
+                                            aria-label={t("View subscription")}
+                                            title={t("View subscription")}
                                             onClick={() => setModal({
                                                 mode: "details",
                                                 record,
@@ -822,13 +872,15 @@ export default function OwnerSubscriptions() {
                     </table>
                 </div>
 
-                {!loading && !historyError && (
-                    <ManagementPagination
-                        pagination={pagination}
-                        loading={loading}
-                        onChange={setPage}
-                        entity="subscriptions"
-                    />
+                {!loading && !historyError && !optionsError && pagination.total > 0 && (
+                    <div className="management-pagination">
+                        <span aria-live="polite">{ar ? `عرض ${pagination.from}–${pagination.to} من ${pagination.total}` : `Showing ${pagination.from}–${pagination.to} of ${pagination.total} subscriptions`}</span>
+                        <div className="d-flex align-items-center gap-2">
+                            <button type="button" className="management-secondary-btn" disabled={pagination.current_page <= 1} onClick={() => setPage(pagination.current_page-1)}>{t("Previous")}</button>
+                            <span>{pagination.current_page}</span>
+                            <button type="button" className="management-secondary-btn" disabled={pagination.current_page >= pagination.last_page} onClick={() => setPage(pagination.current_page+1)}>{t("Next")}</button>
+                        </div>
+                    </div>
                 )}
             </section>
 
@@ -836,6 +888,9 @@ export default function OwnerSubscriptions() {
                 <SubscriptionDetails
                     record={modal.record}
                     plans={options.plans}
+                    now={now}
+                    ar={ar}
+                    t={t}
                     onClose={() => setModal(null)}
                 />
             )}
@@ -846,6 +901,9 @@ export default function OwnerSubscriptions() {
                     current={current}
                     plan={modal.plan}
                     requestId={modal.requestId}
+                    needsRefresh={needsRefresh}
+                    ar={ar}
+                    t={t}
                     onClose={() => setModal(null)}
                     onSaved={saved}
                 />

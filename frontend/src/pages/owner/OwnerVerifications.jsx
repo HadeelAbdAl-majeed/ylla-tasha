@@ -1,4 +1,10 @@
 import { useEffect, useRef, useState } from "react";
+import { useOwnerLanguage } from "../../hooks/useOwnerLanguage";
+import { Link } from "react-router-dom";
+import {
+    verificationText, verificationLabel, verificationBusinessName,
+    verificationDate, verificationEligibility, latestRejection,
+} from "../../utils/ownerVerificationPresentation";
 
 import {
     Shield,
@@ -27,14 +33,13 @@ import {
     documentTypes,
     canSubmitVerification,
     validateVerification,
+    validateVerificationDocument,
     verificationStatistics,
     filterVerifications,
     paginateVerifications,
 } from "../../utils/ownerVerificationRules";
 
 import {
-    formatLabel,
-    formatDate,
     badgeColor,
     verificationStatuses,
 } from "../../utils/verificationRules";
@@ -47,21 +52,26 @@ const emptyFilters = {
     business_id: "",
 };
 
-function Badge({ value }) {
+function Badge({ value, ar }) {
     return (
         <span className={`management-badge ${badgeColor(value)}`}>
-            {formatLabel(value)}
+            {verificationLabel(value, ar)}
         </span>
     );
 }
 
 function VerificationForm({
     businesses,
+    records,
+    initialBusinessId,
+    refreshing,
+    ar,
+    t,
     onClose,
     onSaved,
     onConflict,
 }) {
-    const [businessId, setBusinessId] = useState("");
+    const [businessId, setBusinessId] = useState(() => String(initialBusinessId ?? ""));
     const [form, setForm] = useState({
         document_type: "",
         document: null,
@@ -73,6 +83,9 @@ function VerificationForm({
     const lock = useRef(false);
 
     const eligible = businesses.filter(canSubmitVerification);
+    const selectedBusiness = eligible.find(item => String(item.id) === businessId);
+    const documentError = form.document ? validateVerificationDocument(form.document) : "";
+    const rejection = latestRejection(records, selectedBusiness);
 
     function change(name, value) {
         setForm(previous => ({
@@ -86,11 +99,9 @@ function VerificationForm({
     async function submit(event) {
         event.preventDefault();
 
-        if (lock.current) return;
+        if (lock.current || refreshing) return;
 
-        const business = eligible.find(
-            item => String(item.id) === businessId
-        );
+        const business = selectedBusiness;
 
         if (!business) {
             setError("Select an eligible business.");
@@ -129,32 +140,33 @@ function VerificationForm({
 
     return (
         <ManagementModal
-            title="Submit Verification Request"
+            title={t("Submit Verification Request")}
             onClose={onClose}
             busy={busy}
             large
         >
             {close => (
-                <form onSubmit={submit}>
+                <form onSubmit={submit} dir={ar ? "rtl" : "ltr"}>
                     <div className="modal-body">
                         {error && (
                             <div className="alert alert-danger" role="alert">
-                                {error}
+                                {t(error)}
                             </div>
                         )}
 
                         <div className="alert alert-info">
-                            Submit a valid supporting document.
-                            Your request will be reviewed by an administrator.
+                            {t("Submit a valid supporting document. Your request will be reviewed by an administrator.")}
+                            <div className="small mt-1">{t("Your document is uploaded privately for verification review.")}</div>
                         </div>
 
-                        <fieldset disabled={busy}>
+                        {refreshing && <p className="small text-muted" role="status">{t("Refreshed eligibility is required before submitting.")}</p>}
+                        <fieldset disabled={busy || refreshing}>
                             <div className="mb-3">
                                 <label
                                     htmlFor="verification-business"
                                     className="form-label"
                                 >
-                                    Business *
+                                    {t("Business *")}
                                 </label>
 
                                 <select
@@ -162,34 +174,42 @@ function VerificationForm({
                                     className="form-select"
                                     value={businessId}
                                     required
-                                    onChange={event =>
-                                        setBusinessId(event.target.value)
-                                    }
+                                    onChange={event => {
+                                        setBusinessId(event.target.value);
+                                        setError("");
+                                    }}
                                 >
                                     <option value="">
-                                        Select Business
+                                        {t("Select Business")}
                                     </option>
 
                                     {eligible.map(item => (
                                         <option key={item.id} value={item.id}>
-                                            {item.name_en}
+                                            {verificationBusinessName(item, ar)}
                                         </option>
                                     ))}
                                 </select>
 
                                 {!eligible.length && (
                                     <p className="small text-muted mt-2">
-                                        No businesses are eligible for verification.
+                                        {t("No businesses are eligible for verification.")}
                                     </p>
                                 )}
                             </div>
+
+                            {rejection?.rejection_reason && (
+                                <div className="alert alert-warning" role="note">
+                                    <strong>{t("Previous rejection reason")}</strong>
+                                    <div className="mt-1" style={{ overflowWrap: "anywhere", whiteSpace: "pre-wrap" }}>{rejection.rejection_reason}</div>
+                                </div>
+                            )}
 
                             <div className="mb-3">
                                 <label
                                     htmlFor="verification-document-type"
                                     className="form-label"
                                 >
-                                    Document Type *
+                                    {t("Document Type *")}
                                 </label>
 
                                 <select
@@ -202,12 +222,12 @@ function VerificationForm({
                                     }
                                 >
                                     <option value="">
-                                        Select Document Type
+                                        {t("Select Document Type")}
                                     </option>
 
                                     {documentTypes.map(type => (
                                         <option key={type} value={type}>
-                                            {formatLabel(type)}
+                                            {verificationLabel(type, ar)}
                                         </option>
                                     ))}
                                 </select>
@@ -218,7 +238,7 @@ function VerificationForm({
                                     htmlFor="verification-document"
                                     className="form-label"
                                 >
-                                    Supporting Document *
+                                    {t("Supporting Document *")}
                                 </label>
 
                                 <input
@@ -226,6 +246,8 @@ function VerificationForm({
                                     type="file"
                                     className="form-control"
                                     accept=".pdf,.jpg,.jpeg,.png"
+                                    aria-describedby="verification-file-help"
+                                    aria-invalid={Boolean(documentError)}
                                     required
                                     onChange={event =>
                                         change(
@@ -235,9 +257,10 @@ function VerificationForm({
                                     }
                                 />
 
-                                <small className="text-muted">
-                                    PDF, JPG, JPEG or PNG. Maximum 5 MB.
+                                <small id="verification-file-help" className="text-muted">
+                                    {t("PDF, JPG, JPEG or PNG. Maximum 5 MB.")}
                                 </small>
+                                {documentError && <div className="text-danger small mt-1" role="alert">{t(documentError)}</div>}
                             </div>
 
                             {form.document && (
@@ -261,7 +284,7 @@ function VerificationForm({
                                     htmlFor="verification-notes"
                                     className="form-label"
                                 >
-                                    Additional Notes
+                                    {t("Additional Notes")}
                                 </label>
 
                                 <textarea
@@ -289,16 +312,16 @@ function VerificationForm({
                             disabled={busy}
                             onClick={close}
                         >
-                            Cancel
+                            {t("Cancel")}
                         </button>
 
                         <button
                             type="submit"
                             className="management-primary-btn"
-                            disabled={busy || !eligible.length}
+                            disabled={busy || refreshing || !selectedBusiness || !form.document_type || !form.document || Boolean(documentError)}
                         >
                             <Upload size={17} />
-                            {busy ? "Submitting..." : "Submit Request"}
+                            {t(busy ? "Submitting..." : "Submit Request")}
                         </button>
                     </div>
                 </form>
@@ -307,43 +330,46 @@ function VerificationForm({
     );
 }
 
-function VerificationDetails({ verification, onClose }) {
+function VerificationDetails({ verification, ar, t, canResubmit, onResubmit, onClose }) {
     const details = [
         ["Request ID", verification.id],
-        ["Business", verification.business?.name_en],
-        ["Verification Type", formatLabel(verification.type)],
-        ["Request Status", formatLabel(verification.status)],
-        ["Current Business Verification", formatLabel(
-            verification.business?.verification_status
+        ["Business", verificationBusinessName(verification.business, ar)],
+        ["Verification Type", verificationLabel(verification.type, ar)],
+        ["Request Status", verificationLabel(verification.status, ar)],
+        ["Current Business Verification", verificationLabel(
+            verification.business?.verification_status, ar
         )],
         ["Notes", verification.notes],
         ["Rejection Reason", verification.rejection_reason],
-        ["Submitted At", formatDate(verification.created_at)],
-        ["Reviewed At", formatDate(verification.reviewed_at)],
+        ["Submitted At", verificationDate(verification.created_at, ar)],
+        ["Reviewed At", verificationDate(verification.reviewed_at, ar)],
     ];
 
     return (
         <ManagementModal
-            title="Verification Details"
+            title={t("Verification Details")}
             onClose={onClose}
             large
         >
             {close => (
                 <>
-                    <div className="modal-body">
+                    <div className="modal-body" dir={ar ? "rtl" : "ltr"}>
                         {verification.status === "rejected" && (
                             <div className="alert alert-warning">
-                                Review the rejection reason before
-                                submitting another verification request.
+                                {t("Review the rejection reason before submitting another verification request.")}
                             </div>
                         )}
+
+                        {verification.status === "pending" && <div className="alert alert-info">{t("This request is under review.")}</div>}
+                        {verification.status === "approved" && <div className="alert alert-success">{t("This request has been approved.")}</div>}
+                        {verification.status === "cancelled" && <div className="alert alert-info">{t("This request was cancelled.")}</div>}
 
                         {details.map(([label, value]) => (
                             <div
                                 className="management-detail-row"
                                 key={label}
                             >
-                                <strong>{label}</strong>
+                                <strong>{t(label)}</strong>
 
                                 <span style={{
                                     overflowWrap: "anywhere",
@@ -359,12 +385,12 @@ function VerificationDetails({ verification, onClose }) {
                         <hr className="my-4" />
 
                         <h6 className="verification-section-title">
-                            Supporting Documents
+                            {t("Supporting Documents")}
                         </h6>
 
                         {!verification.documents?.length ? (
                             <p className="text-muted">
-                                No supporting documents found.
+                                {t("No supporting documents found.")}
                             </p>
                         ) : verification.documents.map(item => (
                             <div
@@ -375,24 +401,29 @@ function VerificationDetails({ verification, onClose }) {
                                     <FileText size={18} />
 
                                     <span>
-                                        {formatLabel(item.document_type)}
+                                        {verificationLabel(item.document_type, ar)}
                                     </span>
                                 </div>
 
                                 <small>
-                                    {formatDate(item.created_at)}
+                                    {verificationDate(item.created_at, ar)}
                                 </small>
                             </div>
                         ))}
                     </div>
 
-                    <div className="modal-footer">
+                    <div className="modal-footer" dir={ar ? "rtl" : "ltr"}>
+                        {canResubmit && (
+                            <button type="button" className="management-primary-btn" onClick={onResubmit}>
+                                {t("Resubmit Request")}
+                            </button>
+                        )}
                         <button
                             type="button"
                             className="management-secondary-btn"
                             onClick={close}
                         >
-                            Close
+                            {t("Close")}
                         </button>
                     </div>
                 </>
@@ -402,6 +433,8 @@ function VerificationDetails({ verification, onClose }) {
 }
 
 export default function OwnerVerifications() {
+    const { ar } = useOwnerLanguage();
+    const t = value => verificationText(ar, value);
     const [result, setResult] = useState(null);
     const [filters, setFilters] = useState(emptyFilters);
     const [page, setPage] = useState(1);
@@ -409,8 +442,9 @@ export default function OwnerVerifications() {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
     const [notice, setNotice] = useState("");
-    const [showForm, setShowForm] = useState(false);
+    const [formTarget, setFormTarget] = useState(null);
     const [selected, setSelected] = useState(null);
+    const historyRef = useRef(null);
 
     useEffect(() => {
         const controller = new AbortController();
@@ -459,8 +493,20 @@ export default function OwnerVerifications() {
         setPage(1);
     }
 
+    function openForm(businessId = "") {
+        setNotice("");
+        setSelected(null);
+        setFormTarget(String(businessId));
+    }
+
+    function viewHistory(businessId) {
+        setFilters({ ...emptyFilters, business_id: String(businessId) });
+        setPage(1);
+        historyRef.current?.scrollIntoView({ block: "start" });
+    }
+
     function saved(message) {
-        setShowForm(false);
+        setFormTarget(null);
         setNotice(message || "Verification request submitted.");
         setPage(1);
         refresh();
@@ -469,7 +515,7 @@ export default function OwnerVerifications() {
     const businesses = result?.businesses ?? [];
     const records = result?.records ?? [];
 
-    const statistics = result
+    const statistics = result && !loading && !error
         ? verificationStatistics(records)
         : {};
 
@@ -501,13 +547,14 @@ export default function OwnerVerifications() {
         <div
             id="ownerVerificationsManagement"
             className="management-page"
+            dir={ar ? "rtl" : "ltr"}
         >
             <header className="management-header">
                 <div>
-                    <h1>Business Verifications</h1>
+                    <h1>{t("Business Verifications")}</h1>
 
                     <p>
-                        Verify your businesses and track verification requests.
+                        {t("Verify your businesses and track verification requests.")}
                     </p>
                 </div>
 
@@ -519,13 +566,10 @@ export default function OwnerVerifications() {
                         || Boolean(error)
                         || !businesses.some(canSubmitVerification)
                     }
-                    onClick={() => {
-                        setNotice("");
-                        setShowForm(true);
-                    }}
+                    onClick={() => openForm()}
                 >
                     <Plus size={18} />
-                    New Request
+                    {t("New Request")}
                 </button>
             </header>
 
@@ -533,74 +577,94 @@ export default function OwnerVerifications() {
                 {cards.map(([label, key, Icon, color, description]) => (
                     <DashboardStatCard
                         key={key}
-                        label={label}
+                        label={t(label)}
                         value={statistics[key]}
                         icon={Icon}
                         color={color}
-                        description={description}
+                        description={t(description)}
                     />
                 ))}
             </div>
 
             {notice && (
                 <div className="alert alert-success" role="status">
-                    {notice}
+                    {t(notice)}
                 </div>
             )}
 
             {!loading && !error && !businesses.some(canSubmitVerification) && (
                 <div className="alert alert-info">
-                    {businesses.length
+                    {t(businesses.length
                         ? "None of your businesses currently require a new verification request."
-                        : "Create a business before submitting a verification request."}
+                        : "Create a business before submitting a verification request.")}
+                    {!businesses.length && (
+                        <Link to="/owner/businesses" className="management-secondary-btn ms-2">{t("Create Business")}</Link>
+                    )}
                 </div>
             )}
 
             <section className="management-card mb-4">
                 <div className="p-3">
                     <h6 className="fw-bold mb-0">
-                        Business Verification Status
+                        {t("Business Verification Status")}
                     </h6>
                 </div>
 
                 <div className="table-responsive">
-                    <table className="table management-table">
+                    <table className="table management-table" aria-busy={loading}>
                         <thead>
                             <tr>
-                                <th scope="col">Business</th>
-                                <th scope="col">Business Status</th>
-                                <th scope="col">Verification Status</th>
-                                <th scope="col">Eligibility</th>
+                                <th scope="col">{t("Business")}</th>
+                                <th scope="col">{t("Business Status")}</th>
+                                <th scope="col">{t("Verification Status")}</th>
+                                <th scope="col">{t("Eligibility")}</th>
+                                <th scope="col">{t("Actions")}</th>
                             </tr>
                         </thead>
 
                         <tbody>
                             {loading || error || !businesses.length ? (
                                 <tr>
-                                    <td colSpan={4} className="text-center py-4 text-muted">
-                                        {loading
+                                    <td colSpan={5} className="text-center py-4 text-muted">
+                                        {t(loading
                                             ? "Loading businesses..."
                                             : error
                                                 ? "Unable to load businesses."
-                                                : "No businesses found."}
+                                                : "No businesses found.")}
                                     </td>
                                 </tr>
                             ) : businesses.map(business => (
                                 <tr key={business.id}>
-                                    <td>{business.name_en}</td>
+                                    <td>{verificationBusinessName(business, ar)}</td>
 
                                     <td>
-                                        <Badge value={business.status} />
+                                        <Badge value={business.status} ar={ar} />
                                     </td>
 
                                     <td>
-                                        <Badge value={business.verification_status} />
+                                        <Badge value={business.verification_status} ar={ar} />
                                     </td>
 
                                     <td>
-                                        {canSubmitVerification(business)
-                                            ? "Eligible"
-                                            : "Not Eligible"}
+                                        <span className={canSubmitVerification(business) ? "text-success fw-semibold" : "text-muted"}>
+                                            {t(verificationEligibility(business))}
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <div className="d-flex flex-wrap gap-2">
+                                            {canSubmitVerification(business) && (
+                                                <button type="button" className="management-primary-btn"
+                                                    aria-label={t(business.verification_status === "rejected" ? "Resubmit Request" : "Submit Request") + ": " + verificationBusinessName(business, ar)}
+                                                    onClick={() => openForm(business.id)}>
+                                                    {t(business.verification_status === "rejected" ? "Resubmit Request" : "Submit Request")}
+                                                </button>
+                                            )}
+                                            <button type="button" className="management-secondary-btn"
+                                                aria-label={t("View requests") + ": " + verificationBusinessName(business, ar)}
+                                                onClick={() => viewHistory(business.id)}>
+                                                <Eye size={16} /> {t("View requests")}
+                                            </button>
+                                        </div>
                                     </td>
                                 </tr>
                             ))}
@@ -609,7 +673,10 @@ export default function OwnerVerifications() {
                 </div>
             </section>
 
-            <section className="management-card">
+            <section className="management-card" ref={historyRef}>
+                <div className="p-3">
+                    <h6 className="fw-bold mb-0">{t("Verification requests")}</h6>
+                </div>
                 <div className="management-filters">
                     <div className="management-search">
                         <Search
@@ -617,7 +684,7 @@ export default function OwnerVerifications() {
                             aria-hidden="true"
                             style={{
                                 position: "absolute",
-                                left: 12,
+                                insetInlineStart: 12,
                                 top: "50%",
                                 transform: "translateY(-50%)",
                                 color: "#718078",
@@ -628,8 +695,8 @@ export default function OwnerVerifications() {
                         <input
                             type="search"
                             className="form-control"
-                            placeholder="Search requests or businesses..."
-                            aria-label="Search verification requests"
+                            placeholder={t("Search requests or businesses...")}
+                            aria-label={t("Search verification requests")}
                             maxLength={200}
                             value={filters.search}
                             onChange={event =>
@@ -640,34 +707,34 @@ export default function OwnerVerifications() {
 
                     <select
                         className="form-select"
-                        aria-label="Business"
+                        aria-label={t("Business")}
                         value={filters.business_id}
                         onChange={event =>
                             changeFilter("business_id", event.target.value)
                         }
                     >
-                        <option value="">All Businesses</option>
+                        <option value="">{t("All Businesses")}</option>
 
                         {businesses.map(item => (
                             <option key={item.id} value={item.id}>
-                                {item.name_en}
+                                {verificationBusinessName(item, ar)}
                             </option>
                         ))}
                     </select>
 
                     <select
                         className="form-select"
-                        aria-label="Verification status"
+                        aria-label={t("Verification status")}
                         value={filters.status}
                         onChange={event =>
                             changeFilter("status", event.target.value)
                         }
                     >
-                        <option value="">All Statuses</option>
+                        <option value="">{t("All Statuses")}</option>
 
                         {verificationStatuses.map(status => (
                             <option key={status} value={status}>
-                                {formatLabel(status)}
+                                {verificationLabel(status, ar)}
                             </option>
                         ))}
                     </select>
@@ -678,7 +745,7 @@ export default function OwnerVerifications() {
                         onClick={reset}
                     >
                         <RotateCcw size={16} />
-                        Reset
+                        {t("Reset")}
                     </button>
 
                     <button
@@ -687,26 +754,26 @@ export default function OwnerVerifications() {
                         disabled={loading}
                         onClick={refresh}
                     >
-                        Refresh
+                        {t("Refresh")}
                     </button>
                 </div>
 
                 {error && (
                     <div className="alert alert-danger" role="alert">
-                        {error}
+                        {t(error)}
 
                         <button
                             type="button"
                             className="management-secondary-btn ms-3"
                             onClick={refresh}
                         >
-                            Retry
+                            {t("Retry")}
                         </button>
                     </div>
                 )}
 
                 <div className="table-responsive">
-                    <table className="table management-table">
+                    <table className="table management-table" aria-busy={loading}>
                         <thead>
                             <tr>
                                 {[
@@ -719,7 +786,7 @@ export default function OwnerVerifications() {
                                     "Actions",
                                 ].map(label => (
                                     <th key={label} scope="col">
-                                        {label}
+                                        {t(label)}
                                     </th>
                                 ))}
                             </tr>
@@ -729,35 +796,35 @@ export default function OwnerVerifications() {
                             {loading || error || !pagination.data.length ? (
                                 <tr>
                                     <td colSpan={7} className="text-center py-4 text-muted">
-                                        {loading
+                                        {t(loading
                                             ? "Loading verification requests..."
                                             : error
                                                 ? "Unable to load verification requests."
-                                                : "No verification requests found."}
+                                                : "No verification requests found.")}
                                     </td>
                                 </tr>
                             ) : pagination.data.map(item => (
                                 <tr key={item.id}>
                                     <td>{item.id}</td>
 
-                                    <td>{item.business?.name_en}</td>
+                                    <td>{verificationBusinessName(item.business, ar)}</td>
 
-                                    <td>{formatLabel(item.type)}</td>
+                                    <td>{verificationLabel(item.type, ar)}</td>
 
                                     <td>{item.documents?.length ?? 0}</td>
 
                                     <td>
-                                        <Badge value={item.status} />
+                                        <Badge value={item.status} ar={ar} />
                                     </td>
 
-                                    <td>{formatDate(item.created_at)}</td>
+                                    <td>{verificationDate(item.created_at, ar)}</td>
 
                                     <td>
                                         <button
                                             type="button"
                                             className="management-action-btn"
-                                            title="View Verification"
-                                            aria-label="View Verification"
+                                            title={t("View Verification")}
+                                            aria-label={t("View Verification")}
                                             onClick={() => setSelected(item)}
                                         >
                                             <Eye size={16} />
@@ -770,16 +837,17 @@ export default function OwnerVerifications() {
                 </div>
 
                 <div className="management-pagination">
-                    <span>
-                        Showing {pagination.from} to {pagination.to}
-                        {" "}of {pagination.total} requests
+                    <span aria-live="polite">
+                        {loading ? t("Loading...") : error ? t("Unable to load") : ar
+                            ? `عرض ${pagination.from} إلى ${pagination.to} من ${pagination.total} طلب`
+                            : `Showing ${pagination.from} to ${pagination.to} of ${pagination.total} requests`}
                     </span>
 
                     <div className="d-flex align-items-center gap-2">
                         <button
                             type="button"
                             className="management-secondary-btn"
-                            aria-label="Previous page"
+                            aria-label={t("Previous page")}
                             disabled={
                                 loading
                                 || Boolean(error)
@@ -799,7 +867,7 @@ export default function OwnerVerifications() {
                         <button
                             type="button"
                             className="management-secondary-btn"
-                            aria-label="Next page"
+                            aria-label={t("Next page")}
                             disabled={
                                 loading
                                 || Boolean(error)
@@ -815,10 +883,16 @@ export default function OwnerVerifications() {
                 </div>
             </section>
 
-            {showForm && (
+            {formTarget !== null && (
                 <VerificationForm
+                    key={formTarget}
                     businesses={businesses}
-                    onClose={() => setShowForm(false)}
+                    records={records}
+                    ar={ar}
+                    t={t}
+                    initialBusinessId={formTarget}
+                    refreshing={loading || Boolean(error)}
+                    onClose={() => setFormTarget(null)}
                     onSaved={saved}
                     onConflict={refresh}
                 />
@@ -827,6 +901,11 @@ export default function OwnerVerifications() {
             {selected && (
                 <VerificationDetails
                     verification={selected}
+                    ar={ar}
+                    t={t}
+                    canResubmit={!loading && !error && selected.status === "rejected"
+                        && businesses.some(item => String(item.id) === String(selected.business_id) && canSubmitVerification(item))}
+                    onResubmit={() => openForm(selected.business_id)}
                     onClose={() => setSelected(null)}
                 />
             )}

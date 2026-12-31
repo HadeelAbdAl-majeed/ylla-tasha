@@ -18,17 +18,23 @@ class LocationController extends Controller
             'search' => 'nullable|string|max:150',
             'type' => 'nullable|in:country,governorate,city,district,area',
             'page' => 'nullable|integer|min:1',
+            'per_page' => 'nullable|integer|in:10,25,50',
         ]);
 
-        $query = Location::with('parent:id,name_en')
-            ->withCount('children');
+        $query = Location::with('parent:id,name_en,name_ar')
+            ->withCount('children')
+            ->withExists([
+                'businesses as has_businesses' => fn ($query) => $query->withoutGlobalScopes(),
+                'trips as has_trips' => fn ($query) => $query->withoutGlobalScopes(),
+                'aiPlans as has_ai_plans' => fn ($query) => $query->withoutGlobalScopes(),
+            ]);
 
         if ($request->filled('search')) {
-            $search = $request->search;
+            $search = '%' . str_replace(['!', '%', '_'], ['!!', '!%', '!_'], trim($request->search)) . '%';
 
             $query->where(function ($q) use ($search) {
-                $q->where('name_en', 'like', "%{$search}%")
-                    ->orWhere('name_ar', 'like', "%{$search}%");
+                $q->whereRaw("name_en LIKE ? ESCAPE '!'", [$search])
+                    ->orWhereRaw("name_ar LIKE ? ESCAPE '!'", [$search]);
             });
         }
 
@@ -39,10 +45,10 @@ class LocationController extends Controller
         return response()->json([
             'success' => true,
 
-            'data' => $query->latest('id')->paginate(10),
+            'data' => $query->latest('id')->paginate((int) ($request->input('per_page') ?? 10)),
 
             'parents' => Location::orderBy('name_en')
-                ->get(['id', 'name_en', 'type', 'parent_id']),
+                ->get(['id', 'name_en', 'name_ar', 'type', 'parent_id']),
 
             'statistics' => [
                 'total' => Location::count(),
@@ -77,7 +83,7 @@ class LocationController extends Controller
 
     public function show(Location $location): JsonResponse
     {
-        $location->load('parent:id,name_en')
+        $location->load('parent:id,name_en,name_ar')
             ->loadCount('children');
 
         return response()->json([
@@ -159,9 +165,17 @@ class LocationController extends Controller
                 'exists:locations,id',
             ],
 
-            'latitude' => 'nullable|numeric|between:-90,90',
-            'longitude' => 'nullable|numeric|between:-180,180',
+            'latitude' => 'nullable|required_with:longitude|numeric|between:-90,90',
+            'longitude' => 'nullable|required_with:latitude|numeric|between:-180,180',
         ]);
+
+        if (array_key_exists('latitude', $validated) || array_key_exists('longitude', $validated)) {
+            $latitude = array_key_exists('latitude', $validated) ? $validated['latitude'] : $location?->latitude;
+            $longitude = array_key_exists('longitude', $validated) ? $validated['longitude'] : $location?->longitude;
+            if (($latitude === null) !== ($longitude === null)) {
+                throw ValidationException::withMessages(['latitude' => 'Provide both coordinates or clear both.']);
+            }
+        }
 
         $validated['parent_id'] =
             $validated['parent_id'] ?? null;

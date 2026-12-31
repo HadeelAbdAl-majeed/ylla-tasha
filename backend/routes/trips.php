@@ -7,6 +7,7 @@ Route::prefix('discovery')->middleware('throttle:60,1,trip-public:')->group(func
 });
 Route::prefix('customer')->middleware(['auth:sanctum','customer','throttle:30,1,trip-customer:'])->group(function(){
     Route::get('trips',[T::class,'mine']);
+    Route::get('trips/{trip}',[T::class,'customerShow'])->whereNumber('trip');
     Route::get('trip-participations',[T::class,'joined']);
     Route::post('trips',[T::class,'store']);
     Route::put('trips/{trip}',[T::class,'update'])->whereNumber('trip');

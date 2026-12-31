@@ -1,3 +1,4 @@
+import { monetizationText, monetizationName } from "../../utils/adminMonetizationPresentation.mjs";
 import { useRef, useState } from "react";
 
 import ManagementModal from "./ManagementModal";
@@ -17,8 +18,10 @@ import { getApiError } from "../../utils/management";
 export default function AdminPlanPricingModal({
     plan,
     onClose,
-    onSuccess
+    onSuccess,
+    language = "en"
 }) {
+    const t = text => monetizationText(language,text);
     const [values, setValues] = useState({
         monthly_price: String(plan.monthly_price),
         commission_rate: String(plan.commission_rate)
@@ -94,32 +97,31 @@ export default function AdminPlanPricingModal({
 
     return (
         <ManagementModal
-            title="Edit Subscription Pricing"
+            language={language}
+            title={t("Edit Subscription Pricing")}
             busy={busy}
             onClose={onClose}
         >
             <form onSubmit={submit}>
                 <div className="modal-body">
-                    <h4>{plan.name_en}</h4>
+                    <h4>{monetizationName(plan,language)}</h4>
 
                     <div className="border rounded p-3 mb-3">
                         <small className="text-muted">
-                            Current Pricing
+                            {t("Current Pricing")}
                         </small>
 
                         <div className="mt-2">
-                            {formatMoney(plan.monthly_price)} / month
+                            {formatMoney(plan.monthly_price)} {t("/ month")}
                         </div>
 
                         <div>
-                            Commission: {plan.commission_rate}%
+                            {t("Commission:")} {plan.commission_rate}%
                         </div>
                     </div>
 
                     <div className="alert alert-warning">
-                        Pricing changes apply to future subscriptions.
-                        Existing subscription prices and commission
-                        snapshots will remain unchanged.
+                        {t("Pricing changes apply to future subscriptions. Existing subscription prices and commission snapshots will remain unchanged.")}
                     </div>
 
                     <div className="mb-3">
@@ -127,7 +129,7 @@ export default function AdminPlanPricingModal({
                             htmlFor="plan-price"
                             className="form-label"
                         >
-                            Monthly Price (JOD)
+                            {t("Monthly Price (JOD)")}
                         </label>
 
                         <input
@@ -149,7 +151,7 @@ export default function AdminPlanPricingModal({
                             htmlFor="plan-commission"
                             className="form-label"
                         >
-                            Commission Rate (%)
+                            {t("Commission Rate (%)")}
                         </label>
 
                         <input
@@ -181,25 +183,25 @@ export default function AdminPlanPricingModal({
                             htmlFor="confirm-pricing"
                             className="form-check-label"
                         >
-                            I confirm these pricing changes.
+                            {t("I confirm these pricing changes.")}
                         </label>
                     </div>
 
                     {validation && (
                         <small className="text-muted d-block mt-2">
-                            {validation}
+                            {t(validation)}
                         </small>
                     )}
 
                     {error && (
                         <div className="alert alert-danger mt-3" role="alert">
-                            {error}
+                            {t(error)}
                         </div>
                     )}
 
                     {uncertain && (
                         <small className="text-danger">
-                            Close and refresh before retrying.
+                            {t("Close and refresh before retrying.")}
                         </small>
                     )}
                 </div>
@@ -211,7 +213,7 @@ export default function AdminPlanPricingModal({
                         disabled={busy}
                         onClick={onClose}
                     >
-                        Cancel
+                        {t("Cancel")}
                     </button>
 
                     <button
@@ -219,7 +221,7 @@ export default function AdminPlanPricingModal({
                         className="btn btn-success"
                         disabled={busy || uncertain || Boolean(validation)}
                     >
-                        {busy ? "Saving..." : "Save Pricing"}
+                        {busy ? t("Saving...") : t("Save Pricing")}
                     </button>
                 </div>
             </form>

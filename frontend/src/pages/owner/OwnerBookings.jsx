@@ -1,4 +1,7 @@
 import { useEffect, useState } from "react";
+import { useOwnerLanguage } from "../../hooks/useOwnerLanguage";
+import { Link } from "react-router-dom";
+import { ownerText, ownerName, scheduleDate } from "../../utils/ownerScheduleRules";
 
 import {
     CalendarDays,
@@ -29,7 +32,6 @@ import {
     bookingPaymentTypes,
     formatLabel,
     formatMoney,
-    formatDate,
     fullName,
     badgeColor,
     validateDateRange,
@@ -38,17 +40,17 @@ import {
     getBookingDetailSections
 } from "../../utils/bookingRules";
 
-function BookingBadge({ status }) {
+function BookingBadge({ status, t }) {
     return (
         <span className={
             `management-badge ${badgeColor(status)}`
         }>
-            {formatLabel(status)}
+            {t(formatLabel(status))}
         </span>
     );
 }
 
-function BookingDetails({ bookingId, onClose, onChanged }) {
+function BookingDetails({ bookingId, onClose, onChanged, t, ar }) {
     const [actionBusy, setActionBusy] = useState(false);
     const [notice, setNotice] = useState("");
     const [booking, setBooking] = useState(null);
@@ -92,13 +94,29 @@ function BookingDetails({ bookingId, onClose, onChanged }) {
         setVersion(previous => previous + 1);
     }
 
+    const relations = getBookingRelations(booking);
+    const localizedValue = (label, value) => {
+        const dates = {
+            "Created At": booking?.created_at, "Starts At": relations.slot?.starts_at,
+            "Ends At": relations.slot?.ends_at, "Expires At": booking?.expires_at,
+            "Confirmed At": booking?.confirmed_at, "Checked In At": booking?.checked_in_at,
+            "Completed At": booking?.completed_at, "Cancelled At": booking?.cancelled_at,
+        };
+        if (Object.hasOwn(dates, label)) return scheduleDate(dates[label], ar);
+        if (label === "Business") return ownerName(relations.business, ar);
+        if (label === "Service") return ownerName(relations.service, ar);
+        if (label === "Offer") return (ar ? booking?.offer?.title_ar || booking?.offer?.title_en : booking?.offer?.title_en || booking?.offer?.title_ar) || t("No Offer");
+        if (["Payment Type", "Service Type", "Pricing Unit"].includes(label)) return t(value);
+        if (label === "Customer" && value === "Unavailable Customer") return t(value);
+        return value;
+    };
     const sections = booking
         ? getBookingDetailSections(booking)
         : [];
 
     return (
         <ManagementModal
-            title="Booking Details"
+            title={t("Booking Details")}
             busy={actionBusy}
             onClose={onClose}
             large
@@ -122,7 +140,7 @@ function BookingDetails({ bookingId, onClose, onChanged }) {
                                 />
 
                                 <p className="mt-3">
-                                    Loading booking details...
+                                    {t("Loading booking details...")}
                                 </p>
                             </div>
                         ) : error ? (
@@ -137,7 +155,7 @@ function BookingDetails({ bookingId, onClose, onChanged }) {
                                     className="management-secondary-btn"
                                     onClick={retry}
                                 >
-                                    Retry
+                                    {t("Retry")}
                                 </button>
                             </div>
                         ) : sections.map(section => (
@@ -145,30 +163,31 @@ function BookingDetails({ bookingId, onClose, onChanged }) {
                                 className="booking-details-section"
                                 key={section.title}
                             >
-                                <h6>{section.title}</h6>
+                                <h6>{t(section.title)}</h6>
 
                                 {section.fields.map(
-                                    ([label, value, type]) => (
+                                    ([label, value, type]) => {
+                                        const shown = localizedValue(label, value);
+                                        return (
                                         <div
                                             className="management-detail-row"
                                             key={label}
                                         >
-                                            <strong>{label}</strong>
+                                            <strong>{t(label)}</strong>
 
                                             {type === "status" ? (
-                                                <BookingBadge status={value} />
+                                                <BookingBadge status={value} t={t} />
                                             ) : (
                                                 <span style={{
                                                     overflowWrap: "anywhere",
                                                     whiteSpace: "pre-wrap"
                                                 }}>
-                                                    {value == null || value === ""
-                                                        ? "—"
-                                                        : String(value)}
+                                                    {shown == null || shown === "" ? "—" : String(shown)}
                                                 </span>
                                             )}
                                         </div>
-                                    )
+                                        );
+                                    }
                                 )}
                             </section>
                         ))}
@@ -180,7 +199,7 @@ function BookingDetails({ bookingId, onClose, onChanged }) {
                                 booking={booking}
                                 onBusyChange={setActionBusy}
                                 onChanged={() => {
-                                    setNotice("Booking updated successfully.");
+                                    setNotice(t("Booking updated successfully."));
                                     retry();
                                     onChanged();
                                 }}
@@ -196,7 +215,7 @@ function BookingDetails({ bookingId, onClose, onChanged }) {
                             className="management-secondary-btn"
                             onClick={close}
                         >
-                            Close
+                            {t("Close")}
                         </button>
                     </div>
                 </>
@@ -206,6 +225,8 @@ function BookingDetails({ bookingId, onClose, onChanged }) {
 }
 
 export default function OwnerBookings() {
+    const { ar } = useOwnerLanguage();
+    const t = value => ownerText(ar, value);
     const [filters, setFilters] = useState(
         emptyBookingFilters
     );
@@ -350,40 +371,42 @@ export default function OwnerBookings() {
     let tableMessage = "";
 
     if (dateError) {
-        tableMessage = dateError;
+        tableMessage = t(dateError);
     } else if (loading) {
-        tableMessage = "Loading bookings...";
+        tableMessage = t("Loading bookings...");
     } else if (error) {
-        tableMessage = "Unable to load bookings.";
+        tableMessage = t("Unable to load bookings.");
     } else if (!bookings.length) {
-        tableMessage = "No bookings found.";
+        tableMessage = t("No bookings found.");
     }
 
     return (
         <div
             id="bookingsManagement"
-            className="management-page"
+            className="management-page" dir={ar ? "rtl" : "ltr"}
         >
             <div className="management-header">
                 <div>
-                    <h1>Bookings Management</h1>
+                    <h1>{t("Bookings Management")}</h1>
 
                     <p>
-                        Monitor and manage reservations for your businesses.
+                        {t("Monitor and manage reservations for your businesses.")}
                     </p>
                 </div>
+                <Link to="/owner/availability" className="management-secondary-btn">{t("Manage availability")}</Link>
             </div>
 
+            <p className="small text-muted mb-2">{t("All business bookings (before filters)")}</p>
             <div className="dashboard-statistics">
                 {cards.map(
                     ([label, key, Icon, color, description]) => (
                         <DashboardStatCard
                             key={key}
-                            label={label}
-                            value={statistics[key]}
+                            label={t(label)}
+                            value={loading || error || dateError ? null : statistics[key]}
                             icon={Icon}
                             color={color}
-                            description={description}
+                            description={t(description)}
                         />
                     )
                 )}
@@ -397,7 +420,7 @@ export default function OwnerBookings() {
                             aria-hidden="true"
                             style={{
                                 position: "absolute",
-                                left: 12,
+                                insetInlineStart: 12,
                                 top: "50%",
                                 transform: "translateY(-50%)",
                                 color: "#718078",
@@ -408,8 +431,8 @@ export default function OwnerBookings() {
                         <input
                             type="search"
                             className="form-control"
-                            placeholder="Search bookings..."
-                            aria-label="Search bookings"
+                            placeholder={t("Search bookings...")}
+                            aria-label={t("Search bookings")}
                             maxLength={200}
                             value={filters.search}
                             onChange={event =>
@@ -423,7 +446,7 @@ export default function OwnerBookings() {
 
                     <select
                         className="form-select"
-                        aria-label="Booking status"
+                        aria-label={t("Booking status")}
                         value={filters.status}
                         onChange={event =>
                             changeFilter(
@@ -432,21 +455,21 @@ export default function OwnerBookings() {
                             )
                         }
                     >
-                        <option value="">All Statuses</option>
+                        <option value="">{t("All Statuses")}</option>
 
                         {bookingStatuses.map(status => (
                             <option
                                 key={status}
                                 value={status}
                             >
-                                {formatLabel(status)}
+                                {t(formatLabel(status))}
                             </option>
                         ))}
                     </select>
 
                     <select
                         className="form-select"
-                        aria-label="Payment type"
+                        aria-label={t("Payment type")}
                         value={filters.payment_type}
                         onChange={event =>
                             changeFilter(
@@ -456,19 +479,19 @@ export default function OwnerBookings() {
                         }
                     >
                         <option value="">
-                            All Payment Types
+                            {t("All Payment Types")}
                         </option>
 
                         {bookingPaymentTypes.map(type => (
                             <option key={type} value={type}>
-                                {formatLabel(type)}
+                                {t(formatLabel(type))}
                             </option>
                         ))}
                     </select>
 
                     <div className="booking-date-filter">
                         <label htmlFor="bookingDateFrom">
-                            Created From
+                            {t("Created From")}
                         </label>
 
                         <input
@@ -489,7 +512,7 @@ export default function OwnerBookings() {
 
                     <div className="booking-date-filter">
                         <label htmlFor="bookingDateTo">
-                            Created To
+                            {t("Created To")}
                         </label>
 
                         <input
@@ -514,10 +537,11 @@ export default function OwnerBookings() {
                         onClick={reset}
                     >
                         <RotateCcw size={16} />
-                        Reset
+                        {t("Reset")}
                     </button>
                 </div>
 
+                <p className="small text-muted px-3">{t("Date filters use booking creation dates; scheduled times are shown in Jordan time.")}</p>
                 {error && !dateError && (
                     <div
                         className="alert alert-danger"
@@ -530,7 +554,7 @@ export default function OwnerBookings() {
                             className="management-secondary-btn ms-3"
                             onClick={retry}
                         >
-                            Retry
+                            {t("Retry")}
                         </button>
                     </div>
                 )}
@@ -555,7 +579,7 @@ export default function OwnerBookings() {
                                     "Actions"
                                 ].map(label => (
                                     <th key={label} scope="col">
-                                        {label}
+                                        {t(label)}
                                     </th>
                                 ))}
                             </tr>
@@ -586,7 +610,7 @@ export default function OwnerBookings() {
 
                                         <td>
                                             <div className="fw-semibold">
-                                                {fullName(booking.user)}
+                                                {booking.user ? fullName(booking.user) : t("Unavailable Customer")}
                                             </div>
 
                                             <small className="text-muted">
@@ -595,15 +619,15 @@ export default function OwnerBookings() {
                                         </td>
 
                                         <td>
-                                            {business?.name_en || "—"}
+                                            {ownerName(business, ar)}
                                         </td>
 
                                         <td>
-                                            {service?.name_en || "—"}
+                                            {ownerName(service, ar)}
                                         </td>
 
                                         <td>
-                                            {formatDate(slot?.starts_at)}
+                                            {scheduleDate(slot?.starts_at, ar)}
                                         </td>
 
                                         <td>
@@ -618,14 +642,13 @@ export default function OwnerBookings() {
                                         </td>
 
                                         <td>
-                                            {formatLabel(
-                                                booking.payment_type
-                                            )}
+                                            {t(formatLabel(booking.payment_type))}
                                         </td>
 
                                         <td>
                                             <BookingBadge
                                                 status={booking.status}
+                                                t={t}
                                             />
                                         </td>
 
@@ -633,9 +656,9 @@ export default function OwnerBookings() {
                                             <button
                                                 type="button"
                                                 className="management-action-btn"
-                                                title="View Booking"
+                                                title={t("View Booking")}
                                                 aria-label={
-                                                    `View booking ${booking.booking_number}`
+                                                    `${t("View Booking")} ${booking.booking_number}`
                                                 }
                                                 onClick={() =>
                                                     setSelectedId(booking.id)
@@ -654,19 +677,21 @@ export default function OwnerBookings() {
                 <div className="management-pagination">
                     <span aria-live="polite">
                         {dateError
-                            ? "Invalid date range"
+                            ? t("Invalid date range")
                             : loading
-                                ? "Loading..."
+                                ? t("Loading...")
                                 : error
-                                    ? "Unable to load"
-                                    : `Showing ${pagination?.from ?? 0}–${pagination?.to ?? 0} of ${pagination?.total ?? 0} bookings`}
+                                    ? t("Unable to load")
+                                    : ar
+                                        ? `عرض ${pagination?.from ?? 0}–${pagination?.to ?? 0} من ${pagination?.total ?? 0} حجز`
+                                        : `Showing ${pagination?.from ?? 0}–${pagination?.to ?? 0} of ${pagination?.total ?? 0} bookings`}
                     </span>
 
                     <div className="d-flex align-items-center gap-2">
                         <button
                             type="button"
                             className="management-action-btn"
-                            aria-label="Previous page"
+                            aria-label={t("Previous page")}
                             disabled={blocked || page <= 1}
                             onClick={() => changePage(page - 1)}
                         >
@@ -680,7 +705,7 @@ export default function OwnerBookings() {
                         <button
                             type="button"
                             className="management-action-btn"
-                            aria-label="Next page"
+                            aria-label={t("Next page")}
                             disabled={
                                 blocked ||
                                 page >= (pagination?.last_page ?? 1)
@@ -696,6 +721,8 @@ export default function OwnerBookings() {
             {selectedId !== null && (
                 <BookingDetails
                     key={selectedId}
+                    ar={ar}
+                    t={t}
                     bookingId={selectedId}
                     onClose={() => setSelectedId(null)}
                     onChanged={retry}

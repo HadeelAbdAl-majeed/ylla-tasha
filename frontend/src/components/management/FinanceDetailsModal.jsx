@@ -1,9 +1,11 @@
 import ManagementModal from "./ManagementModal";
 
 import {
-    formatMoney,
-    formatLabel,
-    formatDate,
+    formatMoney as money,
+    formatLabel as label,
+    formatDate as date,
+    ledgerScope,
+    withdrawalProgress,
     badgeColor,
 } from "../../utils/ownerFinanceRules";
 
@@ -11,7 +13,11 @@ export default function FinanceDetailsModal({
     record,
     withdrawalMode,
     onClose,
+    ar, t,
 }) {
+    const formatMoney = (value, currency) => money(value, currency, ar);
+    const formatLabel = value => t(label(value));
+    const formatDate = value => date(value, ar);
     const rows = withdrawalMode
         ? [
             ["Withdrawal ID", record.id],
@@ -25,6 +31,7 @@ export default function FinanceDetailsModal({
             ["Transaction ID", record.id],
             ["Transaction Type", formatLabel(record.transaction_type)],
             ["Direction", formatLabel(record.direction)],
+            ["Cash scope", t(ledgerScope(record))],
             ["Amount", formatMoney(record.amount, record.currency)],
             ["Booking ID", record.booking_id],
             ["Payment ID", record.payment_id],
@@ -39,8 +46,8 @@ export default function FinanceDetailsModal({
         <ManagementModal
             title={
                 withdrawalMode
-                    ? "Withdrawal Details"
-                    : "Transaction Details"
+                    ? t("Withdrawal Details")
+                    : t("Transaction Details")
             }
             onClose={onClose}
             large
@@ -56,12 +63,13 @@ export default function FinanceDetailsModal({
                             </span>
                         </div>
 
+                        {withdrawalMode && <p className="small text-muted">{t(withdrawalProgress(record.status))}</p>}
                         {rows.map(([label, value]) => (
                             <div
                                 className="management-detail-row"
                                 key={label}
                             >
-                                <strong>{label}</strong>
+                                <strong>{t(label)}</strong>
 
                                 <span style={{
                                     overflowWrap: "anywhere",
@@ -79,7 +87,7 @@ export default function FinanceDetailsModal({
                             className="management-secondary-btn"
                             onClick={close}
                         >
-                            Close
+                            {t("Close")}
                         </button>
                     </div>
                 </>

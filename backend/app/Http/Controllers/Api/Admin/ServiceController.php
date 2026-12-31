@@ -37,11 +37,12 @@ class ServiceController extends Controller
                     : []),
             ],
             'page' => 'nullable|integer|min:1',
+            'per_page' => 'nullable|integer|in:10,25,50',
         ]);
 
         $query = Service::with([
-            'business:id,name_en,status',
-            'category:id,name_en',
+            'business:id,name_en,name_ar,status',
+            'category:id,name_en,name_ar',
         ]);
 
         if ($request->filled('search')) {
@@ -85,7 +86,12 @@ class ServiceController extends Controller
             $query->where('price', '<=', $validated['max_price']);
         }
 
-        $services = $query->latest('id')->paginate(10);
+        $services = $query->latest('id')->paginate((int) ($request->input('per_page') ?? 10));
+
+        $linked = $this->relatedIds($services->getCollection()->modelKeys(), (new Service())->getMorphClass());
+        foreach ($services as $item) {
+            $item->setAttribute('has_related_activity', isset($linked[(int) $item->id]));
+        }
 
         $statistics = [
             'total' => Service::count(),
@@ -98,10 +104,10 @@ class ServiceController extends Controller
         ];
 
         $businesses = Business::orderBy('name_en')
-            ->get(['id', 'name_en', 'status']);
+            ->get(['id', 'name_en', 'name_ar', 'status']);
 
         $categories = Category::orderBy('name_en')
-            ->get(['id', 'name_en', 'parent_id', 'is_active']);
+            ->get(['id', 'name_en', 'name_ar', 'parent_id', 'is_active']);
 
         return response()->json([
             'success' => true,
@@ -144,7 +150,7 @@ class ServiceController extends Controller
     public function show(Service $service): JsonResponse
     {
         $service->load([
-            'business:id,name_en,status',
+            'business:id,name_en,name_ar,status',
             'category:id,name_en,name_ar',
         ]);
 
@@ -379,41 +385,35 @@ class ServiceController extends Controller
 
     private function hasRelatedActivity(Service $service): bool
     {
+        return isset($this->relatedIds([(int) $service->id], $service->getMorphClass())[(int) $service->id]);
+    }
+
+    private function relatedIds(array $ids, string $morph): array
+    {
+        if ($ids === []) {
+            return [];
+        }
+        $linked = [];
         $tables = [
             'availability_slots',
             'offers',
             'reviews',
             'ai_plan_items',
         ];
-
         foreach ($tables as $table) {
-            if (
-                DB::table($table)
-                    ->where('service_id', $service->id)
-                    ->exists()
-            ) {
-                return true;
+            foreach (DB::table($table)->whereIn('service_id', $ids)->distinct()->pluck('service_id') as $id) {
+                $linked[(int) $id] = true;
             }
         }
-
-        if (
-            DB::table('media')
-                ->where('mediable_type', $service->getMorphClass())
-                ->where('mediable_id', $service->id)
-                ->exists()
-        ) {
-            return true;
+        foreach ([
+            ['media', 'mediable'],
+            ['favorites', 'favoritable'],
+        ] as [$table, $prefix]) {
+            foreach (DB::table($table)->where($prefix.'_type', $morph)
+                ->whereIn($prefix.'_id', $ids)->distinct()->pluck($prefix.'_id') as $id) {
+                $linked[(int) $id] = true;
+            }
         }
-
-        if (
-            DB::table('favorites')
-                ->where('favoritable_type', $service->getMorphClass())
-                ->where('favoritable_id', $service->id)
-                ->exists()
-        ) {
-            return true;
-        }
-
-        return false;
+        return $linked;
     }
 }

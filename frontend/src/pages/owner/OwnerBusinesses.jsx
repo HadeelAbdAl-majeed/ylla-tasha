@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useOwnerLanguage } from "../../hooks/useOwnerLanguage";
 
 import {
     Building2, CircleCheck, ShieldCheck, Clock,
@@ -145,6 +146,7 @@ function TextField({
 function BusinessForm({
     business, categories, locations, onClose, onSaved
 }) {
+    const { ar } = useOwnerLanguage();
     const editing = Boolean(business);
     const locked = identityLocked(business);
 
@@ -188,7 +190,10 @@ function BusinessForm({
         if (busy) return;
 
         setError("");
-
+        if (!locked && (String(form.latitude ?? "").trim() === "") !== (String(form.longitude ?? "").trim() === "")) {
+            setError(ar ? "أدخل خط العرض والطول معاً أو اتركهما فارغين." : "Enter both coordinates or leave both blank.");
+            return;
+        }
         setBusy(true);
 
         try {
@@ -242,6 +247,9 @@ function BusinessForm({
                         )}
 
                         <fieldset disabled={busy}>
+                            <div className="alert alert-info" role="status">
+                                {locked ? (ar ? "الهوية والموقع موثقان. تعديلهما يتطلب مراجعة الإدارة." : "Verified identity and location require admin review to change.") : (ar ? "تبدأ المنشأة الجديدة كمسودة قبل التحقق والنشر." : "New businesses start as drafts before verification and publication.")}
+                            </div>
                             <h6 className="fw-bold mb-3">Basic Information</h6>
 
                             <div className="row g-3">
@@ -419,6 +427,7 @@ function BusinessDetails({ business, onClose }) {
 }
 
 export default function OwnerBusinesses() {
+    const { ar } = useOwnerLanguage();
     const [filters, setFilters] = useState(emptyFilters);
     const [page, setPage] = useState(1);
     const [version, setVersion] = useState(0);
@@ -609,8 +618,8 @@ export default function OwnerBusinesses() {
         <div id="businessesManagement" className="management-page">
             <header className="management-header">
                 <div>
-                    <h1>My Businesses</h1>
-                    <p>Manage your businesses and their information.</p>
+                    <h1>{ar ? "منشآتي" : "My Businesses"}</h1>
+                    <p>{ar ? "إدارة منشآتك ومعلوماتها وحالة التحقق." : "Manage your businesses, their information and verification status."}</p>
                 </div>
 
                 <button
@@ -620,7 +629,7 @@ export default function OwnerBusinesses() {
                     onClick={() => setModal({ mode: "create" })}
                 >
                     <Plus size={18} />
-                    Add Business
+                    {ar ? "إضافة منشأة" : "Add Business"}
                 </button>
             </header>
 
@@ -656,8 +665,8 @@ export default function OwnerBusinesses() {
                         <input
                             type="search"
                             className="form-control"
-                            placeholder="Search businesses..."
-                            aria-label="Search businesses"
+                            placeholder={ar ? "ابحث عن منشأة..." : "Search businesses..."}
+                            aria-label={ar ? "البحث عن المنشآت" : "Search businesses"}
                             maxLength={200}
                             value={filters.search}
                             onChange={event => changeFilter("search", event.target.value)}
@@ -729,7 +738,7 @@ export default function OwnerBusinesses() {
                                     <td colSpan={9} className="text-center py-4 text-muted">
                                         {loading ? "Loading businesses..."
                                             : error ? "Unable to load businesses."
-                                            : "No businesses found."}
+                                            : ar ? "لا توجد منشآت مطابقة." : "No businesses found."}
                                     </td>
                                 </tr>
                             ) : businesses.map(business => (
@@ -742,15 +751,15 @@ export default function OwnerBusinesses() {
                                                 <Building2 size={18} />
                                             </div>
                                             <div>
-                                                <strong>{business.name_en}</strong>
+                                                <strong>{ar ? business.name_ar || business.name_en : business.name_en}</strong>
                                                 <small>{business.slug}</small>
                                             </div>
                                         </div>
                                     </td>
 
 
-                                    <td>{business.category?.name_en ?? "—"}</td>
-                                    <td>{business.location?.name_en ?? "—"}</td>
+                                    <td>{(ar ? business.category?.name_ar || business.category?.name_en : business.category?.name_en) ?? "—"}</td>
+                                    <td>{(ar ? business.location?.name_ar || business.location?.name_en : business.location?.name_en) ?? "—"}</td>
                                     <td>{formatLabel(business.type)}</td>
                                     <td>{business.services_count ?? 0}</td>
                                     <td><Badge value={business.verification_status} /></td>

@@ -23,7 +23,8 @@ export function isPending(verification) {
 export function canApprove(verification) {
     return isPending(verification) &&
         Array.isArray(verification.documents) &&
-        verification.documents.length > 0;
+        verification.documents.length > 0 &&
+        verification.documents.every(document => document?.file_available === true);
 }
 
 export function canReject(verification) {
@@ -33,11 +34,11 @@ export function canReject(verification) {
 export function validateRejectionReason(value) {
     const reason = String(value ?? "").trim();
 
-    if (reason.length < 5) {
+    if (Array.from(reason).length < 5) {
         return "Please enter a reason of at least 5 characters.";
     }
 
-    if (reason.length > 5000) {
+    if (Array.from(reason).length > 5000) {
         return "The rejection reason cannot exceed 5000 characters.";
     }
 

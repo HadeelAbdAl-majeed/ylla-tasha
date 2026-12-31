@@ -19,6 +19,7 @@ class UserController extends Controller
             'status' => 'nullable|in:active,suspended,banned',
             'owner_status' => 'nullable|in:not_applied,pending,approved,rejected,suspended',
             'page' => 'nullable|integer|min:1',
+            'per_page' => 'nullable|integer|in:10,25,50',
         ]);
 
         $query = User::query()->select([
@@ -32,22 +33,19 @@ class UserController extends Controller
             'owner_status',
             'preferred_language',
             'created_at',
-        ]);
+        ])->withExists(['businesses as has_business_records' => fn ($query) => $query->withTrashed()]);
 
         if ($request->filled('search')) {
 
-            $search = $request->search;
+            $search = '%' . str_replace(['!', '%', '_'], ['!!', '!%', '!_'], trim($request->search)) . '%';
 
             $query->where(function ($q) use ($search) {
 
-                $q->where('first_name', 'like', "%{$search}%")
-                    ->orWhere('last_name', 'like', "%{$search}%")
-                    ->orWhere('email', 'like', "%{$search}%")
-                    ->orWhere('phone', 'like', "%{$search}%")
-                    ->orWhereRaw(
-                        "CONCAT(first_name, ' ', last_name) LIKE ?",
-                        ["%{$search}%"]
-                    );
+                $q->whereRaw("first_name LIKE ? ESCAPE '!'", [$search])
+                    ->orWhereRaw("last_name LIKE ? ESCAPE '!'", [$search])
+                    ->orWhereRaw("email LIKE ? ESCAPE '!'", [$search])
+                    ->orWhereRaw("phone LIKE ? ESCAPE '!'", [$search])
+                    ->orWhereRaw("CONCAT(first_name, ' ', last_name) LIKE ? ESCAPE '!'", [$search]);
             });
         }
 
@@ -60,7 +58,7 @@ class UserController extends Controller
 
         return response()->json([
             'success' => true,
-            'data' => $query->latest('id')->paginate(10),
+            'data' => $query->latest('id')->paginate((int) ($request->input('per_page') ?? 10)),
             'statistics' => [
                 'total' => User::count(),
                 'active' => User::where('status', 'active')->count(),
@@ -80,7 +78,9 @@ class UserController extends Controller
             'last_name' => 'required|string|max:100',
             'email' => 'required|email|max:255|unique:users,email',
             'phone' => 'required|string|max:20',
-            'password' => 'required|string|min:8|max:72',
+            'password' => ['required', 'string', 'min:8', 'max:72', function ($attribute, $value, $fail) {
+                if (is_string($value) && strlen($value) > 72) $fail('The password must not exceed 72 UTF-8 bytes.');
+            }],
             'status' => 'required|in:active,suspended,banned',
             'preferred_language' => 'required|in:en,ar',
         ]);
@@ -133,7 +133,9 @@ class UserController extends Controller
             ],
 
             'phone' => 'required|string|max:20',
-            'password' => 'nullable|string|min:8|max:72',
+            'password' => ['nullable', 'string', 'min:8', 'max:72', function ($attribute, $value, $fail) {
+                if (is_string($value) && strlen($value) > 72) $fail('The password must not exceed 72 UTF-8 bytes.');
+            }],
             'status' => 'required|in:active,suspended,banned',
             'preferred_language' => 'required|in:en,ar',
         ]);

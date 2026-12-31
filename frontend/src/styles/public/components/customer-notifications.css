@@ -1,0 +1,54 @@
+.yt-public .yt-notification-bell {
+    display: inline-grid; place-items: center; position: relative; flex: 0 0 40px;
+    width: 40px; min-height: 44px; color: var(--yt-ds-surface); border-radius: 10px;
+}
+.yt-public .yt-notification-bell:is(:hover,.active) { color: var(--yt-ds-accent); background: #ffffff0d; }
+.yt-public .yt-notification-badge {
+    position: absolute; inset-block-start: 3px; inset-inline-end: 0;
+    min-width: 18px; min-height: 18px; padding: 1px 4px;
+    border-radius: var(--yt-ds-radius-pill); background: var(--yt-ds-accent);
+    color: var(--yt-ds-deep); font-size: 10px; line-height: 16px; font-weight: 800; text-align: center;
+}
+.yt-public .yt-account .yt-notification-heading h1 { font-size: var(--yt-ds-title); }
+.yt-public .yt-notification-toolbar { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:16px; }
+.yt-public .yt-notification-toolbar .yt-account-filters { margin:0; }
+.yt-public .yt-notification-toolbar button {
+    border:1px solid var(--yt-ds-border); border-radius:var(--yt-ds-radius-pill);
+    background:var(--yt-ds-surface); color:var(--yt-ds-muted); min-height:44px;
+    padding:8px 20px; font:inherit; font-size:14px; font-weight:700;
+}
+.yt-public .yt-notification-toolbar button.active { background:var(--yt-ds-primary); color:var(--yt-ds-surface); border-color:var(--yt-ds-primary); }
+.yt-public .yt-notification-total,.yt-public .yt-notification-message { font-size:13px; color:var(--yt-ds-muted); }
+.yt-public .yt-notification-message { margin-block:0 12px; }
+.yt-public .yt-notification-list { display:grid; gap:10px; }
+.yt-public .yt-notification-row {
+    display:grid; grid-template-columns:44px minmax(0,1fr) auto; align-items:start; gap:14px;
+    border:1px solid var(--yt-ds-border); background:var(--yt-ds-surface); padding:18px;
+    border-radius:var(--yt-ds-radius-panel); overflow-wrap:anywhere;
+}
+.yt-public .yt-notification-row.is-unread { border-inline-start:3px solid var(--yt-ds-primary); background:var(--yt-ds-canvas); }
+.yt-public .yt-notification-title { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+.yt-public .yt-account .yt-notification-title h2 { font-size:16px; margin:0; font-weight:750; }
+.yt-public .yt-notification-title span { font-size:11px; font-weight:700; color:var(--yt-ds-primary); background:var(--yt-ds-soft); border-radius:var(--yt-ds-radius-pill); padding:4px 8px; }
+.yt-public .yt-notification-copy p { font-size:14px; color:var(--yt-ds-ink); line-height:1.6; margin:6px 0; }
+.yt-public .yt-notification-copy time { font-size:12px; color:var(--yt-ds-muted); }
+.yt-public .yt-notification-actions { display:grid; justify-items:end; gap:4px; }
+.yt-public .yt-notification-link { display:inline-flex; align-items:center; min-height:44px; gap:5px; color:var(--yt-ds-primary); font-size:13px; font-weight:700; }
+.yt-public .yt-notification-link:hover { text-decoration:underline; }
+.yt-public .yt-notifications :focus-visible { outline:2px solid var(--yt-ds-primary); outline-offset:3px; }
+@media(max-width:1330px) {
+    .yt-public .yt-mega-nav:has(.yt-notification-bell) .yt-new-currency { display:none; }
+}
+@media(max-width:680px) {
+    .yt-public .yt-mega-nav:has(.yt-notification-bell) .yt-new-brand img { width:108px; }
+    .yt-public .yt-notification-bell { width:36px; flex-basis:36px; }
+    .yt-public .yt-notification-heading { flex-wrap:wrap; }
+    .yt-public .yt-notification-row { grid-template-columns:40px minmax(0,1fr); padding:14px; gap:12px; }
+    .yt-public .yt-notification-row > .yt-account-icon { width:40px; height:40px; }
+    .yt-public .yt-notification-actions { grid-column:2; display:flex; flex-wrap:wrap; justify-content:flex-start; align-items:center; gap:8px; }
+}
+@media(max-width:380px) {
+    .yt-public .yt-mega-nav:has(.yt-notification-bell) .yt-new-brand img { width:90px; }
+    .yt-public .yt-mega-nav:has(.yt-notification-bell) .yt-new-language svg { display:none; }
+    .yt-public .yt-mega-nav:has(.yt-notification-bell) .yt-new-account summary > svg:last-child { display:none; }
+}

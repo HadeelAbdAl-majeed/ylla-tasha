@@ -7,6 +7,7 @@ export default function ManagementModal({
   onClose,
   large = false,
   busy = false,
+  language,
 }) {
   const titleId = useId();
   const modalId = useId();
@@ -82,6 +83,8 @@ export default function ManagementModal({
       <div
         id={modalId}
         className="modal show d-block"
+        lang={language}
+        dir={language === "ar" ? "rtl" : undefined}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
@@ -101,7 +104,7 @@ export default function ManagementModal({
               <button
                 type="button"
                 className="btn-close"
-                aria-label="Close"
+                aria-label={language === "ar" ? "إغلاق" : "Close"}
                 disabled={busy}
                 onClick={close}
               />

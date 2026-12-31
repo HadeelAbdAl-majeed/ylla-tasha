@@ -36,3 +36,25 @@ test("breadcrumb only accepts internal Explore paths", () => {
     assert.equal(safeExploreReturn("/explore?date=2027-01-03"), "/explore?date=2027-01-03");
     assert.equal(safeExploreReturn("//example.com"), "/explore");
 });
+
+import { splitExperienceDescription } from "./experienceDetailsRules.mjs";
+test("separates trailing bilingual photo attribution without losing the booking notice", () => {
+    const credit = "Image — Creator · CC BY-SA 4.0 · https://commons.wikimedia.org/wiki/File:Image.jpg";
+    for (const marker of ["Photo credits:", "مصادر الصور:", "مصادر الصور المرجعية:"]) {
+        const text = `Local test. No real payment.\r\n${marker}\r\n${credit}`;
+        assert.deepEqual(splitExperienceDescription(text), { description: "Local test. No real payment.", credits: credit });
+    }
+    assert.deepEqual(splitExperienceDescription("Ordinary description, photo credits: in a sentence."), { description: "Ordinary description, photo credits: in a sentence.", credits: "" });
+});
+
+import { photoAttributions, publicExperienceDescription } from "./photoAttributions.mjs";
+test("all 87 reference photos are attributed centrally and only registered credits disappear from posts", () => {
+    assert.equal(photoAttributions.flatMap(x => x.photos).length, 87);
+    const photos = photoAttributions[0].photos;
+    const credits = photos.map(p => `${p.title} — ${p.artist} · ${p.license} · ${p.source} · ${p.licenseUrl || ""}`).join("\n");
+    for (const heading of ["Photo credits:", "مصادر الصور:"]) {
+        assert.equal(publicExperienceDescription(`Local test. No payment.\n${heading}\n${credits}`), "Local test. No payment.");
+    }
+    const unknown = "Description\nPhoto credits:\nOther artist · https://example.com/photo";
+    assert.equal(publicExperienceDescription(unknown), unknown);
+});

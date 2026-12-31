@@ -1,0 +1,61 @@
+/* MEGA13.5.3: scoped controls, modal and customer report history. */
+.yt-public .yt-report-link { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; min-height: 44px; width: fit-content; padding: 7px 10px; border: 1px solid transparent; border-radius: var(--yt-ds-radius-control); background: transparent; color: var(--yt-ds-muted); font: inherit; font-size: 13px; font-weight: 600; line-height: 1.4; text-decoration: none; cursor: pointer; }
+.yt-public .yt-report-link:hover { background: var(--yt-ds-neutral-bg); color: var(--yt-ds-deep); }
+.yt-public .yt-report-link svg { flex-shrink: 0; }
+.yt-public .yt-report-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 9px; }
+.yt-public .yt-report-dialog { position: fixed; inset: 0; box-sizing: border-box; margin: auto; padding: 0; width: min(480px, calc(100% - 28px)); max-height: calc(100dvh - 32px); overflow: auto; border: 1px solid var(--yt-ds-border); border-radius: var(--yt-ds-radius-panel); background: var(--yt-ds-surface); color: var(--yt-ds-ink); font-family: var(--yt-ds-font-en); box-shadow: var(--yt-ds-shadow); }
+.yt-public .yt-report-dialog::backdrop { background: #0b392d80; }
+.yt-public .yt-report-dialog[dir="rtl"], .yt-public[dir="rtl"] .yt-customer-reports { font-family: var(--yt-ds-font-ar); }
+.yt-public .yt-report-dialog-inner { padding: 24px; }
+.yt-public .yt-report-dialog-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+.yt-public .yt-report-symbol { display: inline-grid; place-items: center; flex: none; width: 44px; height: 44px; border-radius: 12px; color: var(--yt-ds-primary); background: var(--yt-ds-soft); }
+.yt-public .yt-report-close { display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 10px; cursor: pointer; background: var(--yt-ds-neutral-bg); color: var(--yt-ds-ink); }
+.yt-public .yt-report-dialog h2 { margin: 0 0 8px; font-size: 23px; line-height: 1.3; letter-spacing: normal; color: var(--yt-ds-deep); }
+.yt-public .yt-report-dialog p { margin: 0 0 16px; font-size: 14px; line-height: 1.6; color: var(--yt-ds-muted); overflow-wrap: anywhere; }
+.yt-public .yt-report-dialog .yt-report-target { color: var(--yt-ds-ink); font-weight: 700; }
+.yt-public .yt-report-dialog form { display: grid; gap: 9px; }
+.yt-public .yt-report-dialog label { margin: 3px 0 0; font-size: 14px; font-weight: 700; }
+.yt-public .yt-report-dialog label small { font-size: 12px; font-weight: 400; color: var(--yt-ds-muted); }
+.yt-public .yt-report-dialog select, .yt-public .yt-report-dialog textarea { box-sizing: border-box; width: 100%; min-width: 0; min-height: 46px; background: var(--yt-ds-surface); color: var(--yt-ds-ink); border: 1px solid var(--yt-ds-control-border); border-radius: var(--yt-ds-radius-control); font: inherit; font-size: 14px; padding: 10px 12px; }
+.yt-public .yt-report-dialog textarea { resize: vertical; min-height: 104px; }
+.yt-public .yt-report-counter { text-align: end; color: var(--yt-ds-muted); font-size: 12px; }
+.yt-public .yt-report-primary, .yt-public .yt-report-secondary { display: inline-flex; justify-content: center; align-items: center; gap: 6px; min-height: 44px; padding: 9px 16px; border: 1px solid var(--yt-ds-primary); border-radius: var(--yt-ds-radius-control); background: var(--yt-ds-primary); color: var(--yt-ds-surface); font: inherit; font-size: 14px; font-weight: 700; line-height: 1.4; text-decoration: none; cursor: pointer; }
+.yt-public .yt-report-secondary { background: var(--yt-ds-surface); border-color: var(--yt-ds-control-border); color: var(--yt-ds-deep); }
+.yt-public .yt-report-primary:hover { background: var(--yt-ds-primary-hover); color: var(--yt-ds-surface); }
+.yt-public .yt-report-secondary:hover { background: var(--yt-ds-soft); }
+.yt-public .yt-report-dialog button:disabled { opacity: .6; cursor: not-allowed; }
+.yt-public .yt-report-dialog :focus-visible, .yt-public .yt-report-link:focus-visible, .yt-public .yt-customer-reports :focus-visible { outline: 2px solid var(--yt-ds-primary); outline-offset: 3px; }
+.yt-public .yt-report-error { padding: 10px 12px; border-radius: 9px; background: var(--yt-ds-danger-bg); color: var(--yt-ds-danger); font-size: 13px; line-height: 1.5; }
+.yt-public .yt-report-confirm > svg { color: var(--yt-ds-success); margin-bottom: 10px; }
+.yt-public .yt-report-confirm small { display: block; margin-bottom: 18px; color: var(--yt-ds-muted); }
+.yt-public .yt-customer-reports { color: var(--yt-ds-ink); font-family: var(--yt-ds-font-en); min-width: 0; }
+.yt-public .yt-account .yt-customer-reports .yt-account-welcome h1 { font-size: 30px; line-height: 1.25; letter-spacing: normal; }
+.yt-public .yt-report-safety { display: flex; align-items: flex-start; gap: 12px; padding: 14px 16px; border: 1px solid var(--yt-ds-border); border-radius: var(--yt-ds-radius-control); background: var(--yt-ds-soft); color: var(--yt-ds-deep); margin-bottom: 18px; }
+.yt-public .yt-report-safety svg { flex: none; }
+.yt-public .yt-report-safety p { margin: 0; font-size: 13px; line-height: 1.6; }
+.yt-public .yt-report-filters { display: flex; flex-wrap: wrap; gap: 5px; border-bottom: 1px solid var(--yt-ds-border); }
+.yt-public .yt-report-filters a { display: flex; align-items: center; min-height: 44px; padding: 8px 12px; border-bottom: 3px solid transparent; color: var(--yt-ds-muted); font-size: 13px; font-weight: 700; text-decoration: none; }
+.yt-public .yt-report-filters a.active { border-color: var(--yt-ds-primary); color: var(--yt-ds-primary); }
+.yt-public .yt-report-total { margin: 14px 0 10px; color: var(--yt-ds-muted); font-size: 13px; }
+.yt-public .yt-report-list { display: grid; gap: 12px; }
+.yt-public .yt-report-card, .yt-public .yt-report-empty { padding: 18px; min-width: 0; background: var(--yt-ds-surface); border: 1px solid var(--yt-ds-border); border-radius: var(--yt-ds-radius-panel); }
+.yt-public .yt-report-card header { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.yt-public .yt-report-card-title { flex: 1 1 140px; min-width: 0; }
+.yt-public .yt-report-card-title small { color: var(--yt-ds-muted); font-size: 12px; }
+.yt-public .yt-report-card h2, .yt-public .yt-report-empty h2 { font-size: 17px; line-height: 1.4; margin: 3px 0 0; overflow-wrap: anywhere; letter-spacing: normal; }
+.yt-public .yt-report-card h2 a { color: var(--yt-ds-deep); text-decoration: underline; text-underline-offset: 3px; }
+.yt-public .yt-report-badge { border-radius: 999px; padding: 5px 10px; background: var(--yt-ds-neutral-bg); color: var(--yt-ds-muted); font-size: 12px; font-weight: 700; }
+.yt-public .yt-report-badge.is-pending, .yt-public .yt-report-badge.is-reviewing { background: var(--yt-ds-warning-bg); color: var(--yt-ds-warning); }
+.yt-public .yt-report-badge.is-resolved { background: var(--yt-ds-soft); color: var(--yt-ds-primary); }
+.yt-public .yt-report-reason { font-weight: 700; margin: 15px 0 6px; font-size: 14px; overflow-wrap: anywhere; }
+.yt-public .yt-report-description { font-size: 14px; line-height: 1.6; margin: 0 0 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.yt-public .yt-report-card footer { display: flex; flex-wrap: wrap; gap: 8px 15px; padding-top: 11px; margin-top: 11px; border-top: 1px solid var(--yt-ds-border); font-size: 12px; color: var(--yt-ds-muted); }
+.yt-public .yt-report-empty { display: grid; justify-items: center; gap: 10px; text-align: center; padding: 30px 18px; }
+.yt-public .yt-report-empty p { max-width: 44ch; font-size: 14px; line-height: 1.6; margin: 0 0 5px; color: var(--yt-ds-muted); }
+.yt-public .yt-report-pagination { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 12px; margin-top: 18px; font-size: 13px; }
+@media (max-width: 600px) {
+    .yt-public .yt-account .yt-customer-reports .yt-account-welcome h1 { font-size: 25px; }
+    .yt-public .yt-report-dialog-inner { padding: 18px; }
+    .yt-public .yt-report-card { padding: 14px; }
+    .yt-public .yt-report-filters a { padding-inline: 9px; }
+}

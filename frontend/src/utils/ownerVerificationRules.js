@@ -18,34 +18,40 @@ export function canSubmitVerification(business) {
         );
 }
 
+// Client-side guidance only. Laravel validates the actual uploaded file content.
+export function validateVerificationDocument(document) {
+    if (!document) {
+        return "Select a supporting document.";
+    }
+
+    const name = String(document.name ?? "");
+    const extension = name.slice(name.lastIndexOf(".") + 1).toLowerCase();
+
+    if (name.lastIndexOf(".") <= 0 || !allowedExtensions.includes(extension)) {
+        return "Only PDF, JPG, JPEG and PNG files are allowed.";
+    }
+
+    if (
+        !Number.isFinite(document.size)
+        || document.size <= 0
+    ) {
+        return "The selected document is empty or invalid.";
+    }
+
+    if (document.size > maximumFileSize) {
+        return "The document must not exceed 5 MB.";
+    }
+
+    return "";
+}
+
 export function validateVerification(form) {
     if (!documentTypes.includes(form.document_type)) {
         return "Select a valid document type.";
     }
 
-    if (!form.document) {
-        return "Select a supporting document.";
-    }
-
-    const extension = String(form.document.name ?? "")
-        .split(".")
-        .pop()
-        .toLowerCase();
-
-    if (!allowedExtensions.includes(extension)) {
-        return "Only PDF, JPG, JPEG and PNG files are allowed.";
-    }
-
-    if (
-        !Number.isFinite(form.document.size)
-        || form.document.size <= 0
-    ) {
-        return "The selected document is empty or invalid.";
-    }
-
-    if (form.document.size > maximumFileSize) {
-        return "The document must not exceed 5 MB.";
-    }
+    const documentError = validateVerificationDocument(form.document);
+    if (documentError) return documentError;
 
     if (String(form.notes ?? "").length > 5000) {
         return "Notes must not exceed 5000 characters.";

@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from "react";
+import { useOwnerLanguage } from "../../hooks/useOwnerLanguage";
+import { adText, adName, adPlacement } from "../../utils/ownerAdvertisementPresentation";
 
 import {
     Megaphone,
@@ -13,7 +15,6 @@ import {
 
 import DashboardStatCard from "../../components/dashboard/DashboardStatCard";
 import ManagementModal from "../../components/management/ManagementModal";
-import ManagementPagination from "../../components/management/ManagementPagination";
 
 import {
     getAdvertisementBusinesses,
@@ -35,12 +36,14 @@ import {
     advertisementStatistics,
     filterAdvertisements,
     advertisementMetrics,
+    advertisementWindow,
+    advertisementWindows,
 } from "../../utils/ownerAdvertisementRules";
 
 import {
-    formatMoney,
-    formatSubscriptionDate as formatDate,
-    formatLabel,
+    formatMoney as money,
+    formatSubscriptionDate as date,
+    formatLabel as label,
     paginateHistory,
 } from "../../utils/ownerSubscriptionRules";
 
@@ -62,7 +65,7 @@ function useClock() {
     return now;
 }
 
-function AdvertisementBadge({ status }) {
+function AdvertisementBadge({ status, t }) {
     const colors = {
         pending: "warning",
         approved: "info",
@@ -74,18 +77,18 @@ function AdvertisementBadge({ status }) {
 
     return (
         <span className={`badge text-bg-${colors[status] ?? "secondary"}`}>
-            {formatLabel(status)}
+            {t(label(status))}
         </span>
     );
 }
 
-function DetailRows({ rows }) {
+function DetailRows({ rows, t }) {
     return rows.map(([label, value]) => (
         <div
             className="management-detail-row"
             key={label}
         >
-            <strong>{label}</strong>
+            <strong>{t(label)}</strong>
 
             <span style={{
                 overflowWrap: "anywhere",
@@ -97,7 +100,10 @@ function DetailRows({ rows }) {
     ));
 }
 
-function AdvertisementDetails({ record, offers, onClose }) {
+function AdvertisementDetails({ record, offers, onClose, now, ar, t }) {
+    const formatMoney = value => money(value, ar);
+    const formatDate = value => date(value, ar);
+    const formatLabel = value => t(label(value));
     const metrics = advertisementMetrics(record);
 
     const offer = offers.find(
@@ -106,7 +112,7 @@ function AdvertisementDetails({ record, offers, onClose }) {
 
     return (
         <ManagementModal
-            title="Advertisement Details"
+            title={t("Advertisement Details")}
             onClose={onClose}
             large
         >
@@ -114,30 +120,32 @@ function AdvertisementDetails({ record, offers, onClose }) {
                 <>
                     <div className="modal-body">
                         <div className="mb-3">
-                            <AdvertisementBadge status={record.status} />
+                            <AdvertisementBadge status={record.status} t={t} />
                         </div>
 
-                        <DetailRows rows={[
+                        <DetailRows t={t} rows={[
                             ["Advertisement ID", record.id],
                             ["English Title", record.title_en],
                             ["Arabic Title", record.title_ar],
                             ["Type", formatLabel(record.type)],
                             ["Offer", record.offer_id
-                                ? offer?.title_en ?? `#${record.offer_id}`
+                                ? (offer ? adName(offer, ar, "title") : `#${record.offer_id}`)
                                 : "-"],
                             ["Price", formatMoney(record.price)],
                             ["Start Date", formatDate(record.starts_at)],
                             ["End Date", formatDate(record.ends_at)],
                             ["Created At", formatDate(record.created_at)],
+                            ["Campaign period", t(advertisementWindow(record, now))],
                         ]} />
 
+                        <p className="small text-muted mt-3">{t("Campaign period is based on dates, not a guarantee of public visibility.")}</p>
                         <hr />
 
                         <h6 className="fw-bold mb-3">
-                            Recorded Performance
+                            {t("Recorded Performance")}
                         </h6>
 
-                        <DetailRows rows={[
+                        <DetailRows t={t} rows={[
                             ["Impressions", metrics.impressions],
                             ["Clicks", metrics.clicks],
                             ["Click-through Rate", metrics.ctr],
@@ -145,7 +153,9 @@ function AdvertisementDetails({ record, offers, onClose }) {
 
                         {record.rejection_reason && (
                             <div className="alert alert-danger mt-3">
-                                <strong>Rejection Reason</strong>
+                                <strong>
+                            {t("Rejection Reason")}
+                        </strong>
 
                                 <p className="mb-0 mt-2">
                                     {record.rejection_reason}
@@ -160,7 +170,7 @@ function AdvertisementDetails({ record, offers, onClose }) {
                             className="management-secondary-btn"
                             onClick={close}
                         >
-                            Close
+                            {t("Close")}
                         </button>
                     </div>
                 </>
@@ -170,12 +180,17 @@ function AdvertisementDetails({ record, offers, onClose }) {
 }
 
 function AdvertisementForm({
+    initialType,
     business,
     offers,
     onClose,
     onSaved,
+    ar, t,
 }) {
-    const [form, setForm] = useState(makeAdvertisementForm);
+    const formatMoney = value => money(value, ar);
+    const formatDate = value => date(value, ar);
+    const formatLabel = value => t(label(value));
+    const [form, setForm] = useState(() => ({ ...makeAdvertisementForm(), type: initialType || "featured" }));
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState("");
 
@@ -216,7 +231,7 @@ function AdvertisementForm({
         );
 
         if (validation) {
-            setError(validation);
+            setError(t(validation));
             return;
         }
 
@@ -227,7 +242,7 @@ function AdvertisementForm({
         try {
             await createAdvertisement(business.id, form);
 
-            onSaved("Advertisement submitted for admin review.");
+            onSaved(t("Advertisement submitted for admin review."));
         } catch (requestError) {
             setError(getApiError(requestError));
         } finally {
@@ -238,7 +253,7 @@ function AdvertisementForm({
 
     return (
         <ManagementModal
-            title="Create Advertisement"
+            title={t("Create Advertisement")}
             onClose={onClose}
             busy={busy}
             large
@@ -253,8 +268,7 @@ function AdvertisementForm({
                         )}
 
                         <div className="alert alert-info">
-                            Your advertisement must be approved by an
-                            administrator before payment.
+                            {t("Your advertisement must be approved by an administrator before payment.")}
                         </div>
 
                         <fieldset disabled={busy}>
@@ -264,10 +278,11 @@ function AdvertisementForm({
                                         htmlFor="ad-title-en"
                                         className="form-label"
                                     >
-                                        English Title *
-                                    </label>
+                            {t("English Title *")}
+                        </label>
 
                                     <input
+                                        dir="ltr"
                                         id="ad-title-en"
                                         name="title_en"
                                         className="form-control"
@@ -283,8 +298,8 @@ function AdvertisementForm({
                                         htmlFor="ad-title-ar"
                                         className="form-label"
                                     >
-                                        Arabic Title
-                                    </label>
+                            {t("Arabic Title")}
+                        </label>
 
                                     <input
                                         id="ad-title-ar"
@@ -302,8 +317,8 @@ function AdvertisementForm({
                                         htmlFor="ad-type"
                                         className="form-label"
                                     >
-                                        Advertisement Type *
-                                    </label>
+                            {t("Advertisement Type *")}
+                        </label>
 
                                     <select
                                         id="ad-type"
@@ -328,8 +343,8 @@ function AdvertisementForm({
                                         htmlFor="ad-start"
                                         className="form-label"
                                     >
-                                        Start Date (Jordan Time) *
-                                    </label>
+                            {t("Start Date (Jordan Time) *")}
+                        </label>
 
                                     <input
                                         id="ad-start"
@@ -348,8 +363,8 @@ function AdvertisementForm({
                                             htmlFor="ad-offer"
                                             className="form-label"
                                         >
-                                            Sponsored Offer *
-                                        </label>
+                            {t("Sponsored Offer *")}
+                        </label>
 
                                         <select
                                             id="ad-offer"
@@ -360,25 +375,23 @@ function AdvertisementForm({
                                             required
                                         >
                                             <option value="">
-                                                Select an eligible offer
-                                            </option>
+                            {t("Select an eligible offer")}
+                        </option>
 
                                             {eligibleOffers.map(offer => (
                                                 <option
                                                     key={offer.id}
                                                     value={offer.id}
                                                 >
-                                                    {offer.title_en}
+                                                    {adName(offer, ar, "title")}
                                                 </option>
                                             ))}
                                         </select>
 
                                         {!eligibleOffers.length && (
                                             <small className="text-muted">
-                                                Select a start date with an
-                                                active offer covering all
-                                                seven days.
-                                            </small>
+                            {t("Select a start date with an active offer covering all seven days.")}
+                        </small>
                                         )}
                                     </div>
                                 )}
@@ -388,24 +401,24 @@ function AdvertisementForm({
                         <hr className="my-4" />
 
                         <h6 className="fw-bold mb-3">
-                            Advertisement Summary
+                            {t("Advertisement Summary")}
                         </h6>
 
-                        <DetailRows rows={[
-                            ["Business", business.name_en],
-                            ["Duration", "7 days"],
+                        <DetailRows t={t} rows={[
+                            ["Business", adName(business, ar)],
+                            ["Duration", t("7 days")],
                             ["Estimated Price", formatMoney(
                                 advertisementPrices[form.type]
                             )],
                             ["End Date", formatDate(
                                 getEndDate(form.starts_at)
                             )],
-                            ["Initial Status", "Pending"],
+                            ["Initial Status", t("Pending")],
                         ]} />
 
+                        {form.type === "sponsored_offer" && <p className="small text-muted mt-3">{t("The selected offer must still meet public visibility rules.")}</p>}
                         <p className="small text-muted mt-3 mb-0">
-                            Final price and dates are calculated by
-                            the server.
+                            {t("Final price and dates are calculated by the server.")}
                         </p>
                     </div>
 
@@ -416,7 +429,7 @@ function AdvertisementForm({
                             onClick={close}
                             disabled={busy}
                         >
-                            Cancel
+                            {t("Cancel")}
                         </button>
 
                         <button
@@ -424,7 +437,7 @@ function AdvertisementForm({
                             className="management-primary-btn"
                             disabled={busy || now === null}
                         >
-                            {busy ? "Submitting..." : "Submit for Review"}
+                            {busy ? t("Submitting...") : t("Submit for Review")}
                         </button>
                     </div>
                 </form>
@@ -438,7 +451,11 @@ function PaymentModal({
     record,
     onClose,
     onSaved,
+    ar, t,
 }) {
+    const formatMoney = value => money(value, ar);
+    const formatDate = value => date(value, ar);
+    const formatLabel = value => t(label(value));
     const [confirmed, setConfirmed] = useState(false);
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState("");
@@ -467,7 +484,7 @@ function PaymentModal({
                 record.id
             );
 
-            onSaved("Advertisement payment recorded successfully.");
+            onSaved(t("Advertisement payment recorded successfully."));
         } catch (requestError) {
             setError(getApiError(requestError));
         } finally {
@@ -478,7 +495,7 @@ function PaymentModal({
 
     return (
         <ManagementModal
-            title="Advertisement Payment"
+            title={t("Advertisement Payment")}
             onClose={onClose}
             busy={busy}
         >
@@ -486,8 +503,7 @@ function PaymentModal({
                 <form onSubmit={submit}>
                     <div className="modal-body">
                         <div className="alert alert-warning">
-                            Sandbox payment only. No real card
-                            payment will be processed.
+                            {t("Sandbox payment only. No real card payment will be processed.")}
                         </div>
 
                         {error && (
@@ -496,9 +512,9 @@ function PaymentModal({
                             </div>
                         )}
 
-                        <DetailRows rows={[
-                            ["Advertisement", record.title_en],
-                            ["Business", business.name_en],
+                        <DetailRows t={t} rows={[
+                            ["Advertisement", adName(record, ar, "title")],
+                            ["Business", adName(business, ar)],
                             ["Type", formatLabel(record.type)],
                             ["Amount", formatMoney(record.price)],
                             ["Start Date", formatDate(record.starts_at)],
@@ -507,9 +523,8 @@ function PaymentModal({
 
                         {!eligible && now !== null && (
                             <div className="alert alert-warning mt-3">
-                                This advertisement is no longer
-                                eligible for payment.
-                            </div>
+                            {t("This advertisement is no longer eligible for payment.")}
+                        </div>
                         )}
 
                         <div className="form-check mt-4">
@@ -528,8 +543,8 @@ function PaymentModal({
                                 htmlFor="confirm-ad-payment"
                                 className="form-check-label"
                             >
-                                I confirm this sandbox payment.
-                            </label>
+                            {t("I confirm this sandbox payment.")}
+                        </label>
                         </div>
                     </div>
 
@@ -540,7 +555,7 @@ function PaymentModal({
                             disabled={busy}
                             onClick={close}
                         >
-                            Cancel
+                            {t("Cancel")}
                         </button>
 
                         <button
@@ -548,7 +563,7 @@ function PaymentModal({
                             className="management-primary-btn"
                             disabled={busy || !confirmed || !eligible}
                         >
-                            {busy ? "Processing..." : "Confirm Payment"}
+                            {busy ? t("Processing...") : t("Confirm Payment")}
                         </button>
                     </div>
                 </form>
@@ -558,6 +573,11 @@ function PaymentModal({
 }
 
 export default function OwnerAdvertisements() {
+    const { ar } = useOwnerLanguage();
+    const t = value => adText(ar, value);
+    const formatMoney = value => money(value, ar);
+    const formatDate = value => date(value, ar);
+    const formatLabel = value => t(label(value));
     const [businesses, setBusinesses] = useState([]);
     const [businessId, setBusinessId] = useState("");
     const [records, setRecords] = useState([]);
@@ -573,6 +593,7 @@ export default function OwnerAdvertisements() {
     const [search, setSearch] = useState("");
     const [status, setStatus] = useState("");
     const [type, setType] = useState("");
+    const [windowFilter, setWindowFilter] = useState("");
     const [page, setPage] = useState(1);
 
     const [modal, setModal] = useState(null);
@@ -646,7 +667,7 @@ export default function OwnerAdvertisements() {
         search,
         status,
         type
-    );
+    ).filter(record => !windowFilter || advertisementWindow(record, now) === windowFilter);
 
     const pagination = paginateHistory(filtered, page);
 
@@ -654,6 +675,7 @@ export default function OwnerAdvertisements() {
         setSearch("");
         setStatus("");
         setType("");
+        setWindowFilter("");
         setPage(1);
     }
 
@@ -702,16 +724,17 @@ export default function OwnerAdvertisements() {
     ];
 
     return (
-        <div className="management-page">
+        <div className="management-page" dir={ar ? "rtl" : "ltr"}>
 
             <header className="management-header">
                 <div>
-                    <h1>Advertisements Management</h1>
+                    <h1>
+                            {t("Advertisements Management")}
+                        </h1>
 
                     <p>
-                        Promote your businesses and manage advertisement
-                        requests and payments.
-                    </p>
+                            {t("Promote your businesses and manage advertisement requests and payments.")}
+                        </p>
                 </div>
 
                 <button
@@ -721,15 +744,15 @@ export default function OwnerAdvertisements() {
                     onClick={() => setModal({ mode: "create" })}
                 >
                     <Plus size={18} />
-                    Create Advertisement
-                </button>
+                            {t("Create Advertisement")}
+                        </button>
             </header>
 
             <div className="dashboard-statistics">
                 {cards.map(([label, key, Icon, color, description]) => (
                     <DashboardStatCard
                         key={key}
-                        label={label}
+                        label={t(label)}
                         value={
                             !businessId || loading || error
                                 ? null
@@ -737,7 +760,7 @@ export default function OwnerAdvertisements() {
                         }
                         icon={Icon}
                         color={color}
-                        description={description}
+                        description={t(description)}
                     />
                 ))}
             </div>
@@ -751,8 +774,8 @@ export default function OwnerAdvertisements() {
                         className="btn btn-sm btn-outline-danger ms-3"
                         onClick={refresh}
                     >
-                        Retry
-                    </button>
+                            {t("Retry")}
+                        </button>
                 </div>
             )}
 
@@ -767,8 +790,8 @@ export default function OwnerAdvertisements() {
                     htmlFor="advertisement-business"
                     className="form-label fw-bold"
                 >
-                    Select Business
-                </label>
+                            {t("Select Business")}
+                        </label>
 
                 <div className="d-flex gap-2 flex-wrap">
                     <select
@@ -780,11 +803,13 @@ export default function OwnerAdvertisements() {
                             changeBusiness(event.target.value)
                         }
                     >
-                        <option value="">Choose a business</option>
+                        <option value="">
+                            {t("Choose a business")}
+                        </option>
 
                         {businesses.map(item => (
                             <option key={item.id} value={item.id}>
-                                {item.name_en}
+                                {adName(item, ar)}
                             </option>
                         ))}
                     </select>
@@ -796,28 +821,28 @@ export default function OwnerAdvertisements() {
                         disabled={loading}
                     >
                         <RotateCcw size={16} />
-                        Refresh
-                    </button>
+                            {t("Refresh")}
+                        </button>
                 </div>
 
                 {business && !canManageAdvertisements(business) && (
                     <div className="alert alert-warning mt-3 mb-0">
-                        Only active and verified commercial businesses
-                        can create or pay for advertisements.
-                    </div>
+                            {t("Only active and verified commercial businesses can create or pay for advertisements.")}
+                        </div>
                 )}
 
                 {!loadingBusinesses && !businessError
                     && !businesses.length && (
                     <p className="text-muted mt-3 mb-0">
-                        No commercial businesses available.
-                    </p>
+                            {t("No commercial businesses available.")}
+                        </p>
                 )}
             </section>
 
+            <div className="alert alert-info">{t("Review → Sandbox payment → Scheduled display")}<div className="small mt-1">{t("Actual visibility depends on public eligibility; recorded counters do not guarantee reach.")}</div></div>
             <h5 className="fw-bold mb-3">
-                Advertisement Packages
-            </h5>
+                            {t("Advertisement Packages")}
+                        </h5>
 
             <div className="row g-3 mb-4">
                 {advertisementTypes.map(item => (
@@ -825,20 +850,22 @@ export default function OwnerAdvertisements() {
                         className="col-12 col-sm-6 col-xl-3"
                         key={item}
                     >
-                        <article className="management-card p-3 h-100">
+                        <article className="management-card p-3 h-100 d-flex flex-column">
                             <Megaphone size={23} color="#197653" />
 
                             <h6 className="fw-bold mt-3">
                                 {formatLabel(item)}
                             </h6>
 
-                            <h4 style={{ color: "#197653" }}>
+                            <h5 style={{ color: "#197653" }}>
                                 {formatMoney(advertisementPrices[item])}
-                            </h4>
+                            </h5>
 
                             <p className="text-muted mb-0">
-                                Seven-day advertisement
-                            </p>
+                            {t("Seven-day advertisement")}
+                        </p>
+                            <p className="small text-muted mt-2">{t(adPlacement(item))}</p>
+                            <button type="button" className="management-secondary-btn w-100 mt-auto" disabled={!writable} onClick={() => setModal({ mode: "create", type: item })}>{t("Choose package")}</button>
                         </article>
                     </div>
                 ))}
@@ -850,8 +877,8 @@ export default function OwnerAdvertisements() {
                     <input
                         type="search"
                         className="form-control"
-                        placeholder="Search advertisements..."
-                        aria-label="Search advertisements"
+                        placeholder={t("Search advertisements...")}
+                        aria-label={t("Search advertisements")}
                         value={search}
                         onChange={event => {
                             setSearch(event.target.value);
@@ -861,14 +888,16 @@ export default function OwnerAdvertisements() {
 
                     <select
                         className="form-select"
-                        aria-label="Filter advertisement status"
+                        aria-label={t("Filter advertisement status")}
                         value={status}
                         onChange={event => {
                             setStatus(event.target.value);
                             setPage(1);
                         }}
                     >
-                        <option value="">All Statuses</option>
+                        <option value="">
+                            {t("All Statuses")}
+                        </option>
 
                         {advertisementStatuses.map(item => (
                             <option key={item} value={item}>
@@ -879,14 +908,16 @@ export default function OwnerAdvertisements() {
 
                     <select
                         className="form-select"
-                        aria-label="Filter advertisement type"
+                        aria-label={t("Filter advertisement type")}
                         value={type}
                         onChange={event => {
                             setType(event.target.value);
                             setPage(1);
                         }}
                     >
-                        <option value="">All Types</option>
+                        <option value="">
+                            {t("All Types")}
+                        </option>
 
                         {advertisementTypes.map(item => (
                             <option key={item} value={item}>
@@ -895,13 +926,17 @@ export default function OwnerAdvertisements() {
                         ))}
                     </select>
 
+                    <select className="form-select" aria-label={t("Filter campaign period")} value={windowFilter} onChange={event => { setWindowFilter(event.target.value); setPage(1); }}>
+                        <option value="">{t("All campaign periods")}</option>
+                        {advertisementWindows.map(item => <option key={item} value={item}>{t(item)}</option>)}
+                    </select>
                     <button
                         type="button"
                         className="management-secondary-btn"
                         onClick={resetFilters}
                     >
-                        Reset
-                    </button>
+                            {t("Reset")}
+                        </button>
                 </div>
 
                 <div className="table-responsive">
@@ -917,11 +952,12 @@ export default function OwnerAdvertisements() {
                                     "End Date",
                                     "Impressions",
                                     "Clicks",
-                                    "Status",
+                                    "Recorded status",
+                                    "Campaign period",
                                     "Actions",
                                 ].map(label => (
                                     <th key={label} scope="col">
-                                        {label}
+                                        {t(label)}
                                     </th>
                                 ))}
                             </tr>
@@ -931,22 +967,22 @@ export default function OwnerAdvertisements() {
                             {loading || error || !pagination.data.length ? (
                                 <tr>
                                     <td
-                                        colSpan={10}
+                                        colSpan={11}
                                         className="text-center text-muted py-4"
                                     >
                                         {loading
-                                            ? "Loading advertisements..."
+                                            ? t("Loading advertisements...")
                                             : error
-                                                ? "Unable to load advertisements."
+                                                ? t("Unable to load advertisements.")
                                                 : !businessId
-                                                    ? "Select a business."
-                                                    : "No advertisements found."}
+                                                    ? t("Select a business.")
+                                                    : t("No advertisements found.")}
                                     </td>
                                 </tr>
                             ) : pagination.data.map(record => (
                                 <tr key={record.id}>
                                     <td>{record.id}</td>
-                                    <td>{record.title_en}</td>
+                                    <td>{adName(record, ar, "title")}</td>
                                     <td>{formatLabel(record.type)}</td>
                                     <td>{formatMoney(record.price)}</td>
                                     <td>{formatDate(record.starts_at)}</td>
@@ -957,16 +993,18 @@ export default function OwnerAdvertisements() {
                                     <td>
                                         <AdvertisementBadge
                                             status={record.status}
+                                            t={t}
                                         />
                                     </td>
 
+                                    <td><span className="small">{t(advertisementWindow(record, now))}</span>{advertisementWindow(record, now) === "Payment window missed" && <p className="small text-muted mb-0" style={{ maxWidth: "15rem", whiteSpace: "normal" }}>{t("Campaign date has passed. Refresh or create a new request.")}</p>}</td>
                                     <td>
                                         <div className="d-flex gap-2">
                                             <button
                                                 type="button"
                                                 className="management-action-btn"
-                                                title="View advertisement"
-                                                aria-label="View advertisement"
+                                                title={t("View advertisement")}
+                                                aria-label={t("View advertisement")}
                                                 onClick={() => setModal({
                                                     mode: "details",
                                                     record,
@@ -979,8 +1017,8 @@ export default function OwnerAdvertisements() {
                                                 <button
                                                     type="button"
                                                     className="management-action-btn"
-                                                    title="Pay advertisement"
-                                                    aria-label="Pay advertisement"
+                                                    title={t("Pay advertisement")}
+                                                    aria-label={t("Pay advertisement")}
                                                     disabled={
                                                         !writable
                                                         || !canPayAdvertisement(
@@ -1006,17 +1044,20 @@ export default function OwnerAdvertisements() {
                 </div>
 
                 {!loading && !error && (
-                    <ManagementPagination
-                        pagination={pagination}
-                        loading={loading}
-                        onChange={setPage}
-                        entity="advertisements"
-                    />
+                    <div className="management-pagination">
+                        <span>{t("Page")} {pagination.current_page} {t("of")} {pagination.last_page} · {pagination.total}</span>
+                        <div className="pagination-buttons">
+                            <button type="button" className="management-btn-secondary" disabled={pagination.current_page <= 1} onClick={() => setPage(pagination.current_page - 1)}>{t("Previous")}</button>
+                            <button type="button" className="management-btn-secondary" disabled={pagination.current_page >= pagination.last_page} onClick={() => setPage(pagination.current_page + 1)}>{t("Next")}</button>
+                        </div>
+                    </div>
                 )}
             </section>
 
             {modal?.mode === "create" && business && (
                 <AdvertisementForm
+                    initialType={modal.type}
+                    ar={ar} t={t}
                     business={business}
                     offers={offers}
                     onClose={() => setModal(null)}
@@ -1026,6 +1067,7 @@ export default function OwnerAdvertisements() {
 
             {modal?.mode === "details" && (
                 <AdvertisementDetails
+                    now={now} ar={ar} t={t}
                     record={modal.record}
                     offers={offers}
                     onClose={() => setModal(null)}
@@ -1034,6 +1076,7 @@ export default function OwnerAdvertisements() {
 
             {modal?.mode === "payment" && business && (
                 <PaymentModal
+                    ar={ar} t={t}
                     business={business}
                     record={modal.record}
                     onClose={() => setModal(null)}

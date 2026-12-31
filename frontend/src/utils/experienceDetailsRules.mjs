@@ -65,3 +65,12 @@ export function safeExploreReturn(value) {
     return typeof value === "string" && (value === "/explore" || value.startsWith("/explore?"))
         ? value : "/explore";
 }
+
+// The importer stores attribution in a trailing section of the bilingual description.
+// Preserve every credit, but keep it out of the booking description.
+export function splitExperienceDescription(value) {
+    const text = typeof value === "string" ? value : "";
+    const marker = /^[ \t]*(?:Photo credits|Reference imagery|مصادر الصور(?: المرجعية)?)[ \t]*:[ \t]*\r?$/im.exec(text);
+    if (!marker) return { description: text, credits: "" };
+    return { description: text.slice(0, marker.index).trimEnd(), credits: text.slice(marker.index + marker[0].length).trim() };
+}

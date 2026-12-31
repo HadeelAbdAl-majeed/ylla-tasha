@@ -20,18 +20,24 @@ class CategoryController extends Controller
             'type' => 'nullable|in:main,sub',
             'status' => 'nullable|in:active,inactive',
             'page' => 'nullable|integer|min:1',
+            'per_page' => 'nullable|integer|in:10,25,50',
         ]);
 
-        $query = Category::with('parent:id,name_en')
-            ->withCount('children');
+        $query = Category::with('parent:id,name_en,name_ar')
+            ->withCount('children')
+            ->withExists([
+                'businesses as has_businesses' => fn ($query) => $query->withoutGlobalScopes(),
+                'services as has_services' => fn ($query) => $query->withoutGlobalScopes(),
+                'trips as has_trips' => fn ($query) => $query->withoutGlobalScopes(),
+            ]);
 
         if ($request->filled('search')) {
-            $search = $request->search;
+            $search = '%' . str_replace(['!', '%', '_'], ['!!', '!%', '!_'], trim($request->search)) . '%';
 
             $query->where(function ($q) use ($search) {
-                $q->where('name_en', 'like', "%{$search}%")
-                    ->orWhere('name_ar', 'like', "%{$search}%")
-                    ->orWhere('slug', 'like', "%{$search}%");
+                $q->whereRaw("name_en LIKE ? ESCAPE '!'", [$search])
+                    ->orWhereRaw("name_ar LIKE ? ESCAPE '!'", [$search])
+                    ->orWhereRaw("slug LIKE ? ESCAPE '!'", [$search]);
             });
         }
 
@@ -52,11 +58,11 @@ class CategoryController extends Controller
 
         return response()->json([
             'success' => true,
-            'data' => $query->latest('id')->paginate(10),
+            'data' => $query->latest('id')->paginate((int) ($request->input('per_page') ?? 10)),
 
             'parents' => Category::whereNull('parent_id')
                 ->orderBy('name_en')
-                ->get(['id', 'name_en']),
+                ->get(['id', 'name_en', 'name_ar']),
 
             'statistics' => [
                 'total' => Category::count(),
@@ -92,7 +98,7 @@ class CategoryController extends Controller
 
     public function show(Category $category): JsonResponse
     {
-        $category->load('parent:id,name_en')
+        $category->load('parent:id,name_en,name_ar')
             ->loadCount('children');
 
         return response()->json([
@@ -181,7 +187,7 @@ class CategoryController extends Controller
 
         $validated = $request->validate([
             'name_en' => 'required|string|max:150',
-            'name_ar' => 'nullable|string|max:150',
+            'name_ar' => 'required|string|max:150',
 
             'slug' => [
                 'required',

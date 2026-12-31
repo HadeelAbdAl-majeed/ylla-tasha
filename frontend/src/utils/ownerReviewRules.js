@@ -90,14 +90,14 @@ export function filterReviews(
     });
 }
 
-export function formatReviewDate(value) {
+export function formatReviewDate(value, ar = false) {
     if (!value) return "-";
 
     const date = new Date(value);
 
     if (!Number.isFinite(date.getTime())) return "-";
 
-    return new Intl.DateTimeFormat("en-GB", {
+    return new Intl.DateTimeFormat(ar ? "ar-JO" : "en-GB", {
         dateStyle: "medium",
         timeStyle: "short",
         timeZone: "Asia/Amman",
@@ -118,4 +118,46 @@ export function paginateReviews(records, page, perPage = 10) {
         from: total ? offset + 1 : null,
         to: total ? Math.min(offset + perPage, total) : null,
     };
+}
+
+// Metrics are scoped by the selected business, independent of inbox filters.
+export function reviewScope(records, businessId) {
+    return records.filter(item => canReply(item) &&
+        (!businessId || String(item.business_id) === String(businessId)));
+}
+
+export function ratingBreakdown(records) {
+    const counts = ratings.map(rating => ({
+        rating, count: records.filter(item => Number(item.rating) === rating).length,
+    }));
+    const total = counts.reduce((sum, item) => sum + item.count, 0);
+    return {
+        total,
+        rows: counts.reverse().map(item => ({
+            ...item, percent: total ? item.count / total * 100 : 0,
+        })),
+        replyRate: records.length ? Math.round(records.filter(hasReply).length / records.length * 100) : null,
+    };
+}
+
+export function orderReviews(records, order = "newest") {
+    const idOrder = (a, b) => Number(b.id) - Number(a.id);
+    return [...records].sort((a, b) => {
+        if (order === "lowest") {
+            const score = item => ratings.includes(Number(item.rating)) ? Number(item.rating) : 6;
+            return score(a) - score(b) || idOrder(a, b);
+        }
+        if (order === "unanswered_first") return Number(hasReply(a)) - Number(hasReply(b)) || idOrder(a, b);
+        return idOrder(a, b);
+    });
+}
+
+export function replyLength(reply) {
+    return Array.from(String(reply ?? "").trim()).length;
+}
+
+export function reviewExcerpt(value, max = 280) {
+    const text = String(value ?? "").trim();
+    const chars = Array.from(text);
+    return chars.length <= max ? text : chars.slice(0, max).join("") + "…";
 }

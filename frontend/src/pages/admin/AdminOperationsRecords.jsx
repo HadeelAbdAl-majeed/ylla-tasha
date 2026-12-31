@@ -1,4 +1,9 @@
+import AdminLedger from "./AdminLedger";
 import { useEffect, useState } from "react";
+import AdminAvailability from "./AdminAvailability";
+import AdminOffers from "./AdminOffers";
+import AdminModeration from "./AdminModeration";
+import AdminOutingPlanner from "./AdminOutingPlanner";
 
 import {
     Eye,
@@ -61,6 +66,11 @@ function Cell({ record, field, format }) {
 }
 
 export default function AdminOperationsRecords({ kind }) {
+    if (kind === "ledger") return <AdminLedger />;
+    if (kind === "availability") return <AdminAvailability />;
+    if (kind === "offers") return <AdminOffers />;
+    if (kind === "reviews" || kind === "reports") return <AdminModeration key={kind} kind={kind} />;
+    if (kind === "trips" || kind === "ai-plans") return <AdminOutingPlanner key={kind} kind={kind} />;
     return <RecordsPage key={kind} kind={kind} />;
 }
 

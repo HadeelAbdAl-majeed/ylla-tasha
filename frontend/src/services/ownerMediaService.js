@@ -80,3 +80,13 @@ export async function deleteMedia(businessId, serviceId, id) {
 
     return response.data;
 }
+
+// Send only this field; the server atomically replaces the current primary image.
+export async function setPrimaryMedia(businessId, serviceId, id) {
+    if (!/^[1-9]\d*$/.test(String(id))) throw new Error("Invalid media ID.");
+    const response = await api.put(
+        `${mediaEndpoint(businessId, serviceId)}/${id}`,
+        { is_primary: true }
+    );
+    return response.data;
+}

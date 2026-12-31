@@ -17,10 +17,14 @@ import {
     Megaphone,
     Wallet,
     Banknote,
+    UserRound,
 } from "lucide-react";
 
 import DashboardLayout from "./DashboardLayout";
 import useAuth from "../hooks/useAuth";
+import OwnerLanguageProvider from "./OwnerLanguageProvider";
+import { useOwnerLanguage } from "../hooks/useOwnerLanguage";
+import { ownerArabicLabels } from "../utils/ownerIntegrationRules.mjs";
 
 const ownerMenu = [
     {
@@ -88,6 +92,7 @@ const ownerMenu = [
         icon: Banknote,
         path: "/owner/withdrawals",
     },
+    { label: "Profile & settings", icon: UserRound, path: "/owner/profile" },
 ];
 
 const pageTitles = {
@@ -104,9 +109,15 @@ const pageTitles = {
     advertisements: "Advertisements",
     wallet: "Wallet",
     withdrawals: "Withdrawals",
+    profile: "Profile & settings",
 };
 
 export default function OwnerLayout() {
+    return <OwnerLanguageProvider><OwnerShell /></OwnerLanguageProvider>;
+}
+
+function OwnerShell() {
+    const { ar } = useOwnerLanguage();
     const { user, logout } = useAuth();
 
     const navigate = useNavigate();
@@ -133,8 +144,8 @@ export default function OwnerLayout() {
     return (
         <DashboardLayout
             portal="owner"
-            title={pageTitles[page] ?? "Dashboard"}
-            menu={ownerMenu}
+            title={ar ? ownerArabicLabels[page] ?? ownerArabicLabels.dashboard : pageTitles[page] ?? "Dashboard"}
+            menu={ar ? ownerMenu.map(item => ({ ...item, label: ownerArabicLabels[item.path.split("/").pop()] ?? item.label })) : ownerMenu}
             user={user}
             onLogout={handleLogout}
         />

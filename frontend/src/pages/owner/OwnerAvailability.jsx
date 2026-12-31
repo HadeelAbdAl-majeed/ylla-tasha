@@ -1,4 +1,7 @@
 import { useEffect, useState } from "react";
+import { useOwnerLanguage } from "../../hooks/useOwnerLanguage";
+import { Link } from "react-router-dom";
+import { ownerText, ownerName, jordanDay, weekStart, shiftDay, weekDays, slotsOnDay, dayLabel, scheduleDate } from "../../utils/ownerScheduleRules";
 
 import {
     CalendarDays, CalendarCheck, CalendarX,
@@ -22,7 +25,7 @@ import {
 import {
     slotStatuses, canManageSlots, canPublishSlot,
     makeSlotForm, validateSlot, makeSlotPayload,
-    formatSlotDate, slotStatistics,
+    slotStatistics,
 } from "../../utils/availabilityRules";
 
 function formatLabel(value) {
@@ -31,16 +34,16 @@ function formatLabel(value) {
         : "-";
 }
 
-function notify(icon, text) {
+function notify(icon, text, t) {
     return Swal.fire({
         icon,
-        title: icon === "success" ? "Success" : "Error",
+        title: icon === "success" ? t("Success") : t("Error"),
         text,
         confirmButtonColor: "#197653",
     });
 }
 
-function SlotBadge({ status }) {
+function SlotBadge({ status, t }) {
     const color = {
         available: "success",
         blocked: "warning",
@@ -49,13 +52,13 @@ function SlotBadge({ status }) {
 
     return (
         <span className={`management-badge ${color}`}>
-            {formatLabel(status)}
+            {t(formatLabel(status))}
         </span>
     );
 }
 
 function SlotForm({
-    slot, business, service, onClose, onSaved,
+    slot, business, service, onClose, onSaved, ar, t,
 }) {
     const [form, setForm] = useState(
         () => makeSlotForm(slot)
@@ -82,7 +85,7 @@ function SlotForm({
             form, business, service
         );
 
-        setError(validation);
+        setError(t(validation));
 
         if (validation) return;
 
@@ -110,9 +113,9 @@ function SlotForm({
 
             void notify(
                 "success",
-                slot
+                t(slot
                     ? "Availability updated successfully."
-                    : "Availability created successfully."
+                    : "Availability created successfully."), t
             );
         } catch (requestError) {
             setError(getApiError(requestError));
@@ -123,7 +126,7 @@ function SlotForm({
 
     return (
         <ManagementModal
-            title={slot ? "Edit Availability" : "Add Availability"}
+            title={t(slot ? "Edit Availability" : "Add Availability")}
             onClose={onClose}
             busy={busy}
             large
@@ -139,30 +142,30 @@ function SlotForm({
 
                         <fieldset disabled={busy}>
                             <h6 className="fw-bold mb-3">
-                                Service Information
+                                {t("Service Information")}
                             </h6>
 
                             <div className="row g-3">
                                 <div className="col-md-6">
                                     <label className="form-label" htmlFor="slot-business">
-                                        Business
+                                        {t("Business")}
                                     </label>
                                     <input
                                         id="slot-business"
                                         className="form-control"
-                                        value={business.name_en}
+                                        value={ownerName(business, ar)}
                                         readOnly
                                     />
                                 </div>
 
                                 <div className="col-md-6">
                                     <label className="form-label" htmlFor="slot-service">
-                                        Service
+                                        {t("Service")}
                                     </label>
                                     <input
                                         id="slot-service"
                                         className="form-control"
-                                        value={service.name_en}
+                                        value={ownerName(service, ar)}
                                         readOnly
                                     />
                                 </div>
@@ -171,11 +174,11 @@ function SlotForm({
                             <hr className="my-4" />
 
                             <h6 className="fw-bold mb-3">
-                                Schedule &amp; Capacity
+                                {t("Schedule & Capacity")}
                             </h6>
 
                             <p className="text-muted small">
-                                All times are in Jordan time (Asia/Amman).
+                                {t("All times are in Jordan time (Asia/Amman).")}
                             </p>
 
                             <div className="row g-3">
@@ -185,7 +188,7 @@ function SlotForm({
                                 ].map(([name, label]) => (
                                     <div className="col-md-6" key={name}>
                                         <label className="form-label" htmlFor={`slot-${name}`}>
-                                            {label} *
+                                            {t(label)} *
                                         </label>
 
                                         <input
@@ -203,7 +206,7 @@ function SlotForm({
 
                                 <div className="col-md-6">
                                     <label className="form-label" htmlFor="slot-capacity">
-                                        Capacity *
+                                        {t("Capacity")} *
                                     </label>
 
                                     <input
@@ -221,14 +224,14 @@ function SlotForm({
 
                                     {service.capacity != null && (
                                         <small className="text-muted">
-                                            Service limit: {service.capacity}
+                                            {t("Service limit:")} {service.capacity}
                                         </small>
                                     )}
                                 </div>
 
                                 <div className="col-md-6">
                                     <label className="form-label" htmlFor="slot-status">
-                                        Status *
+                                        {t("Status")} *
                                     </label>
 
                                     <select
@@ -248,7 +251,7 @@ function SlotForm({
                                                     && !canPublishSlot(business, service)
                                                 }
                                             >
-                                                {formatLabel(status)}
+                                                {t(formatLabel(status))}
                                             </option>
                                         ))}
                                     </select>
@@ -258,13 +261,13 @@ function SlotForm({
                             <hr className="my-4" />
 
                             <h6 className="fw-bold mb-3">
-                                Pricing
+                                {t("Pricing")}
                             </h6>
 
                             <div className="row g-3">
                                 <div className="col-md-6">
                                     <label className="form-label" htmlFor="slot-base-price">
-                                        Service Price (JOD)
+                                        {t("Service Price (JOD)")}
                                     </label>
 
                                     <input
@@ -277,7 +280,7 @@ function SlotForm({
 
                                 <div className="col-md-6">
                                     <label className="form-label" htmlFor="slot-override">
-                                        Price Override (JOD)
+                                        {t("Price Override (JOD)")}
                                     </label>
 
                                     <input
@@ -288,7 +291,7 @@ function SlotForm({
                                         max="999999999.999"
                                         step="0.001"
                                         className="form-control"
-                                        placeholder="Use service price"
+                                        placeholder={t("Use service price")}
                                         value={form.price_override}
                                         onChange={change}
                                     />
@@ -304,7 +307,7 @@ function SlotForm({
                             disabled={busy}
                             onClick={close}
                         >
-                            Cancel
+                            {t("Cancel")}
                         </button>
 
                         <button
@@ -312,7 +315,7 @@ function SlotForm({
                             className="management-primary-btn"
                             disabled={busy}
                         >
-                            {busy ? "Saving..." : "Save Availability"}
+                            {t(busy ? "Saving..." : "Save Availability")}
                         </button>
                     </div>
                 </form>
@@ -321,23 +324,23 @@ function SlotForm({
     );
 }
 
-function SlotDetails({ slot, business, service, onClose }) {
+function SlotDetails({ slot, business, service, onClose, ar, t }) {
     const details = [
         ["ID", slot.id],
-        ["Business", business.name_en],
-        ["Service", service.name_en],
-        ["Start Date", formatSlotDate(slot.starts_at)],
-        ["End Date", formatSlotDate(slot.ends_at)],
+        ["Business", ownerName(business, ar)],
+        ["Service", ownerName(service, ar)],
+        ["Start Date", scheduleDate(slot.starts_at, ar)],
+        ["End Date", scheduleDate(slot.ends_at, ar)],
         ["Capacity", slot.capacity],
-        ["Price Override", slot.price_override ?? "Service price"],
-        ["Status", formatLabel(slot.status)],
-        ["Created At", formatSlotDate(slot.created_at)],
-        ["Updated At", formatSlotDate(slot.updated_at)],
+        ["Price Override", slot.price_override ?? t("Service price")],
+        ["Status", t(formatLabel(slot.status))],
+        ["Created At", scheduleDate(slot.created_at, ar)],
+        ["Updated At", scheduleDate(slot.updated_at, ar)],
     ];
 
     return (
         <ManagementModal
-            title="Availability Details"
+            title={t("Availability Details")}
             onClose={onClose}
             large
         >
@@ -349,7 +352,7 @@ function SlotDetails({ slot, business, service, onClose }) {
                                 className="management-detail-row"
                                 key={label}
                             >
-                                <strong>{label}</strong>
+                                <strong>{t(label)}</strong>
                                 <span>{value ?? "-"}</span>
                             </div>
                         ))}
@@ -360,7 +363,7 @@ function SlotDetails({ slot, business, service, onClose }) {
                             className="management-secondary-btn"
                             onClick={close}
                         >
-                            Close
+                            {t("Close")}
                         </button>
                     </div>
                 </>
@@ -370,6 +373,10 @@ function SlotDetails({ slot, business, service, onClose }) {
 }
 
 export default function OwnerAvailability() {
+    const { ar } = useOwnerLanguage();
+    const t = value => ownerText(ar, value);
+    const [week, setWeek] = useState(() => weekStart(jordanDay()));
+    const [selectedDay, setSelectedDay] = useState("");
     const [businesses, setBusinesses] = useState([]);
     const [services, setServices] = useState([]);
     const [slots, setSlots] = useState([]);
@@ -385,90 +392,47 @@ export default function OwnerAvailability() {
     const [modal, setModal] = useState(null);
     const [busy, setBusy] = useState(false);
 
+    function moveWeek(by) {
+        setWeek(previous => shiftDay(previous, by));
+        setSelectedDay("");
+        setPage(1);
+    }
+
     useEffect(() => {
         const controller = new AbortController();
+        const { signal } = controller;
 
         async function load() {
             try {
-                const data = await getBusinesses(
-                    controller.signal
-                );
+                const businessRows = await getBusinesses(signal);
+                if (signal.aborted) return;
+                setBusinesses(businessRows);
 
-                if (controller.signal.aborted) return;
+                const validBusiness = businessRows.some(item => String(item.id) === businessId);
+                const serviceRows = validBusiness ? await getServices(businessId, signal) : [];
+                if (signal.aborted) return;
+                setServices(serviceRows);
 
-                setBusinesses(data);
+                const validService = serviceRows.some(item => String(item.id) === serviceId);
+                const slotRows = validService ? await getSlots(businessId, serviceId, signal) : [];
+                if (signal.aborted) return;
+                setSlots(slotRows);
+                if (businessId && !validBusiness) {
+                    setBusinessId("");
+                    setServiceId("");
+                } else if (serviceId && !validService) {
+                    setServiceId("");
+                }
                 setError("");
-                setLoading(false);
             } catch (requestError) {
-                if (controller.signal.aborted) return;
-
+                if (signal.aborted) return;
                 setError(getApiError(requestError));
-                setLoading(false);
+            } finally {
+                if (!signal.aborted) setLoading(false);
             }
         }
 
         void load();
-
-        return () => controller.abort();
-    }, [version]);
-
-    useEffect(() => {
-        if (!businessId) return;
-
-        const controller = new AbortController();
-
-        async function load() {
-            try {
-                const data = await getServices(
-                    businessId,
-                    controller.signal
-                );
-
-                if (controller.signal.aborted) return;
-
-                setServices(data);
-                setLoading(false);
-            } catch (requestError) {
-                if (controller.signal.aborted) return;
-
-                setError(getApiError(requestError));
-                setLoading(false);
-            }
-        }
-
-        void load();
-
-        return () => controller.abort();
-    }, [businessId, version]);
-
-    useEffect(() => {
-        if (!businessId || !serviceId) return;
-
-        const controller = new AbortController();
-
-        async function load() {
-            try {
-                const data = await getSlots(
-                    businessId,
-                    serviceId,
-                    controller.signal
-                );
-
-                if (controller.signal.aborted) return;
-
-                setSlots(data);
-                setError("");
-                setLoading(false);
-            } catch (requestError) {
-                if (controller.signal.aborted) return;
-
-                setError(getApiError(requestError));
-                setLoading(false);
-            }
-        }
-
-        void load();
-
         return () => controller.abort();
     }, [businessId, serviceId, version]);
 
@@ -482,9 +446,11 @@ export default function OwnerAvailability() {
 
     const statistics = slotStatistics(slots);
 
-    const filtered = slots.filter(
+    const statusFiltered = slots.filter(
         slot => !status || slot.status === status
     );
+
+    const filtered = slotsOnDay(statusFiltered, selectedDay);
 
     const lastPage = Math.max(
         1, Math.ceil(filtered.length / 10)
@@ -503,18 +469,20 @@ export default function OwnerAvailability() {
         setServiceId("");
         setServices([]);
         setSlots([]);
+        setSelectedDay("");
         setStatus("");
         setPage(1);
         setError("");
-        setLoading(Boolean(value));
+        setLoading(true);
     }
 
     function changeService(value) {
         setServiceId(value);
         setSlots([]);
+        setSelectedDay("");
         setPage(1);
         setError("");
-        setLoading(Boolean(value));
+        setLoading(true);
     }
 
     function refresh() {
@@ -530,11 +498,12 @@ export default function OwnerAvailability() {
 
         try {
             const confirmation = await Swal.fire({
-                title: "Delete Availability?",
-                text: "Slots with existing bookings cannot be deleted.",
+                title: t("Delete Availability?"),
+                text: t("Slots with existing bookings cannot be deleted."),
                 icon: "warning",
                 showCancelButton: true,
-                confirmButtonText: "Yes, Delete",
+                confirmButtonText: t("Yes, Delete"),
+                cancelButtonText: t("Cancel"),
                 confirmButtonColor: "#dc3545",
                 reverseButtons: true,
                 focusCancel: true,
@@ -552,12 +521,12 @@ export default function OwnerAvailability() {
 
             await notify(
                 "success",
-                "Availability deleted successfully."
+                t("Availability deleted successfully."), t
             );
         } catch (requestError) {
             await notify(
                 "error",
-                getApiError(requestError)
+                getApiError(requestError), t
             );
         } finally {
             setBusy(false);
@@ -572,32 +541,35 @@ export default function OwnerAvailability() {
     ];
 
     return (
-        <div className="management-page">
+        <div className="management-page" dir={ar ? "rtl" : "ltr"}>
             <header className="management-header">
                 <div>
-                    <h1>Availability Management</h1>
-                    <p>Manage service schedules and booking capacity.</p>
+                    <h1>{t("Availability Management")}</h1>
+                    <p>{t("Manage service schedules and booking capacity.")}</p>
                 </div>
 
+                <div className="d-flex flex-wrap gap-2">
+                <Link to="/owner/bookings" className="management-secondary-btn">{t("Manage bookings")}</Link>
                 <button
                     className="management-primary-btn"
                     disabled={loading || busy || !manageable || Boolean(error)}
                     onClick={() => setModal({ mode: "create" })}
                 >
                     <Plus size={18} />
-                    Add Availability
+                    {t("Add Availability")}
                 </button>
+                </div>
             </header>
 
             <div className="dashboard-statistics">
                 {cards.map(([label, key, Icon, color, description]) => (
                     <DashboardStatCard
                         key={key}
-                        label={label}
-                        value={statistics[key]}
+                        label={t(label)}
+                        value={!service || loading || error ? null : statistics[key]}
                         icon={Icon}
                         color={color}
-                        description={description}
+                        description={t(description)}
                     />
                 ))}
             </div>
@@ -606,65 +578,65 @@ export default function OwnerAvailability() {
                 <div className="management-filters">
                     <select
                         className="form-select"
-                        aria-label="Select business"
+                        aria-label={t("Select business")}
                         value={businessId}
                         disabled={busy}
                         onChange={event =>
                             changeBusiness(event.target.value)
                         }
                     >
-                        <option value="">Select Business</option>
+                        <option value="">{t("Select Business")}</option>
 
                         {businesses.map(item => (
                             <option key={item.id} value={item.id}>
-                                {item.name_en}
+                                {ownerName(item, ar)}
                             </option>
                         ))}
                     </select>
 
                     <select
                         className="form-select"
-                        aria-label="Select service"
+                        aria-label={t("Select service")}
                         value={serviceId}
-                        disabled={!businessId || busy}
+                        disabled={!businessId || busy || loading}
                         onChange={event =>
                             changeService(event.target.value)
                         }
                     >
-                        <option value="">Select Service</option>
+                        <option value="">{t("Select Service")}</option>
 
                         {services.map(item => (
                             <option key={item.id} value={item.id}>
-                                {item.name_en}
+                                {ownerName(item, ar)}
                             </option>
                         ))}
                     </select>
 
                     <select
                         className="form-select"
-                        aria-label="Filter by status"
+                        aria-label={t("Filter by status")}
                         value={status}
                         onChange={event => {
                             setStatus(event.target.value);
                             setPage(1);
                         }}
                     >
-                        <option value="">All Statuses</option>
+                        <option value="">{t("All Statuses")}</option>
 
                         {slotStatuses.map(item => (
                             <option key={item} value={item}>
-                                {formatLabel(item)}
+                                {t(formatLabel(item))}
                             </option>
                         ))}
                     </select>
 
                     <button
                         className="management-secondary-btn"
-                        disabled={busy}
+                        disabled={busy || loading}
                         onClick={refresh}
                     >
                         <RotateCcw size={16} />
-                        Refresh
+                        {t("Refresh")}
                     </button>
                 </div>
 
@@ -676,12 +648,39 @@ export default function OwnerAvailability() {
 
                 {service && !canPublishSlot(business, service) && (
                     <div className="alert alert-warning">
-                        This service is not currently eligible for available slots.
+                        {t("This service is not currently eligible for available slots.")}
                     </div>
                 )}
 
+                {service && !loading && !error && (
+                    <div className="px-3 py-3 border-bottom">
+                        <div className="d-flex flex-wrap gap-2 align-items-center justify-content-between mb-2">
+                            <div>
+                                <h6 className="fw-bold mb-1">{t("Weekly schedule")}</h6>
+                                <p className="small text-muted mb-0">{t("Select a day to filter the schedule.")}</p>
+                            </div>
+                            <div className="d-flex flex-wrap gap-2">
+                                <button type="button" className="management-secondary-btn" onClick={() => moveWeek(-7)}>{t("Previous week")}</button>
+                                <button type="button" className="management-secondary-btn" onClick={() => { setWeek(weekStart(jordanDay())); setSelectedDay(""); setPage(1); }}>{t("This week")}</button>
+                                <button type="button" className="management-secondary-btn" onClick={() => moveWeek(7)}>{t("Next week")}</button>
+                            </div>
+                        </div>
+                        <div className="d-flex flex-wrap gap-2" aria-label={t("Weekly schedule")}>
+                            <button type="button" aria-pressed={!selectedDay} className={!selectedDay ? "management-primary-btn" : "management-secondary-btn"} onClick={() => { setSelectedDay(""); setPage(1); }}>{t("All dates")}</button>
+                            {weekDays(week).map(day => (
+                                <button type="button" key={day} aria-pressed={selectedDay === day} aria-label={dayLabel(day, ar) + ": " + slotsOnDay(statusFiltered, day).length + (ar ? " مواعيد" : " slots")}
+                                    className={selectedDay === day ? "management-primary-btn" : "management-secondary-btn"}
+                                    onClick={() => { setSelectedDay(day); setPage(1); }}>
+                                    <span>{dayLabel(day, ar)}</span>
+                                    <span className="fw-bold">{slotsOnDay(statusFiltered, day).length}</span>
+                                </button>
+                            ))}
+                        </div>
+                        <p className="small text-muted mb-0 mt-2">{t("All times are in Jordan time (Asia/Amman).")} {t("Configured capacity, not remaining seats.")}</p>
+                    </div>
+                )}
                 <div className="table-responsive">
-                    <table className="table management-table">
+                    <table className="table management-table" aria-busy={loading}>
                         <thead>
                             <tr>
                                 {[
@@ -690,7 +689,7 @@ export default function OwnerAvailability() {
                                     "Status", "Actions",
                                 ].map(label => (
                                     <th key={label} scope="col">
-                                        {label}
+                                        {t(label)}
                                     </th>
                                 ))}
                             </tr>
@@ -700,20 +699,20 @@ export default function OwnerAvailability() {
                             {loading || error || !service || !rows.length ? (
                                 <tr>
                                     <td colSpan={7} className="text-center py-4 text-muted">
-                                        {error
+                                        {t(error
                                             ? "Unable to load availability."
                                             : loading
                                                 ? "Loading availability..."
                                                 : !service
                                                     ? "Select a business and service."
-                                                    : "No availability slots found."}
+                                                    : "No availability slots found.")}
                                     </td>
                                 </tr>
                             ) : rows.map(slot => (
                                 <tr key={slot.id}>
                                     <td>{slot.id}</td>
-                                    <td>{formatSlotDate(slot.starts_at)}</td>
-                                    <td>{formatSlotDate(slot.ends_at)}</td>
+                                    <td>{scheduleDate(slot.starts_at, ar)}</td>
+                                    <td>{scheduleDate(slot.ends_at, ar)}</td>
                                     <td>{slot.capacity}</td>
 
                                     <td>
@@ -723,15 +722,15 @@ export default function OwnerAvailability() {
                                     </td>
 
                                     <td>
-                                        <SlotBadge status={slot.status} />
+                                        <SlotBadge status={slot.status} t={t} />
                                     </td>
 
                                     <td>
                                         <div className="d-flex gap-2">
                                             <button
                                                 className="management-action-btn"
-                                                title="View Availability"
-                                                aria-label="View Availability"
+                                                title={t("View Availability")}
+                                                aria-label={t("View Availability")}
                                                 disabled={busy}
                                                 onClick={() => setModal({
                                                     mode: "view", slot
@@ -742,8 +741,8 @@ export default function OwnerAvailability() {
 
                                             <button
                                                 className="management-action-btn"
-                                                title="Edit Availability"
-                                                aria-label="Edit Availability"
+                                                title={t("Edit Availability")}
+                                                aria-label={t("Edit Availability")}
                                                 disabled={
                                                     busy
                                                     || !manageable
@@ -751,7 +750,7 @@ export default function OwnerAvailability() {
                                                 }
                                                 onClick={() => {
                                                     if (new Date(slot.starts_at).getTime() <= Date.now()) {
-                                                        void notify("error", "Past availability cannot be edited.");
+                                                        void notify("error", t("Past availability cannot be edited."), t);
                                                         return;
                                                     }
                                                     setModal({ mode: "edit", slot });
@@ -762,8 +761,8 @@ export default function OwnerAvailability() {
 
                                             <button
                                                 className="management-action-btn danger"
-                                                title="Delete Availability"
-                                                aria-label="Delete Availability"
+                                                title={t("Delete Availability")}
+                                                aria-label={t("Delete Availability")}
                                                 disabled={busy || !manageable}
                                                 onClick={() => remove(slot)}
                                             >
@@ -778,19 +777,17 @@ export default function OwnerAvailability() {
                 </div>
 
                 <div className="management-pagination">
-                    <span>
-                        Showing {filtered.length ? offset + 1 : 0}
-                        {" - "}
-                        {offset + rows.length}
-                        {" of "}
-                        {filtered.length} slots
+                    <span aria-live="polite">
+                        {loading ? t("Loading...") : error ? t("Unable to load") : ar
+                            ? `عرض ${filtered.length ? offset + 1 : 0}–${offset + rows.length} من ${filtered.length} موعد`
+                            : `Showing ${filtered.length ? offset + 1 : 0}–${offset + rows.length} of ${filtered.length} slots`}
                     </span>
 
                     <div className="d-flex align-items-center gap-2">
                         <button
                             className="management-secondary-btn"
-                            aria-label="Previous page"
-                            disabled={loading || currentPage <= 1}
+                            aria-label={t("Previous page")}
+                            disabled={loading || Boolean(error) || currentPage <= 1}
                             onClick={() => setPage(currentPage - 1)}
                         >
                             <ChevronLeft size={17} />
@@ -802,8 +799,8 @@ export default function OwnerAvailability() {
 
                         <button
                             className="management-secondary-btn"
-                            aria-label="Next page"
-                            disabled={loading || currentPage >= lastPage}
+                            aria-label={t("Next page")}
+                            disabled={loading || Boolean(error) || currentPage >= lastPage}
                             onClick={() => setPage(currentPage + 1)}
                         >
                             <ChevronRight size={17} />
@@ -814,6 +811,8 @@ export default function OwnerAvailability() {
 
             {modal?.mode === "view" && business && service && (
                 <SlotDetails
+                    ar={ar}
+                    t={t}
                     slot={modal.slot}
                     business={business}
                     service={service}
@@ -824,6 +823,8 @@ export default function OwnerAvailability() {
             {["create", "edit"].includes(modal?.mode)
                 && business && service && (
                     <SlotForm
+                        ar={ar}
+                        t={t}
                         slot={modal.slot}
                         business={business}
                         service={service}

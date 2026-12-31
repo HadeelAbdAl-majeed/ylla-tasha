@@ -7,13 +7,15 @@ import {
     Clock,
     Search,
     RotateCcw,
-    Eye,
-    ChevronLeft,
-    ChevronRight
+    Eye
 } from "lucide-react";
 
 import DashboardStatCard from "../../components/dashboard/DashboardStatCard";
 import ManagementModal from "../../components/management/ManagementModal";
+import ManagementPagination from "../../components/management/ManagementPagination";
+import useAdminCatalogLanguage from "../../hooks/useAdminCatalogLanguage";
+import { catalogName, catalogPageSizes, catalogPageSize } from "../../utils/adminCatalogRules.mjs";
+import { bookingText } from "../../utils/adminBookingPresentation.mjs";
 
 import {
     getBookings,
@@ -37,17 +39,19 @@ import {
     getBookingDetailSections
 } from "../../utils/bookingRules";
 
-function BookingBadge({ status }) {
+function BookingBadge({ status, language }) {
+    const t = text => bookingText(language, text);
     return (
         <span className={
             `management-badge ${badgeColor(status)}`
         }>
-            {formatLabel(status)}
+            {t(formatLabel(status))}
         </span>
     );
 }
 
-function BookingDetails({ bookingId, onClose }) {
+function BookingDetails({ bookingId, onClose, language }) {
+    const t = text => bookingText(language, text);
     const [booking, setBooking] = useState(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
@@ -90,12 +94,13 @@ function BookingDetails({ bookingId, onClose }) {
     }
 
     const sections = booking
-        ? getBookingDetailSections(booking)
+        ? getBookingDetailSections(booking, language)
         : [];
 
     return (
         <ManagementModal
-            title="Booking Details"
+            language={language}
+            title={t("Booking Details")}
             onClose={onClose}
             large
         >
@@ -113,7 +118,7 @@ function BookingDetails({ bookingId, onClose }) {
                                 />
 
                                 <p className="mt-3">
-                                    Loading booking details...
+                                    {t("Loading booking details...")}
                                 </p>
                             </div>
                         ) : error ? (
@@ -121,14 +126,14 @@ function BookingDetails({ bookingId, onClose }) {
                                 className="alert alert-danger"
                                 role="alert"
                             >
-                                <p>{error}</p>
+                                <p>{t(error)}</p>
 
                                 <button
                                     type="button"
                                     className="management-secondary-btn"
                                     onClick={retry}
                                 >
-                                    Retry
+                                    {t("Retry")}
                                 </button>
                             </div>
                         ) : sections.map(section => (
@@ -136,18 +141,18 @@ function BookingDetails({ bookingId, onClose }) {
                                 className="booking-details-section"
                                 key={section.title}
                             >
-                                <h6>{section.title}</h6>
+                                <h6>{t(section.title)}</h6>
 
                                 {section.fields.map(
                                     ([label, value, type]) => (
                                         <div
                                             className="management-detail-row"
-                                            key={label}
+                                            key={t(label)}
                                         >
-                                            <strong>{label}</strong>
+                                            <strong>{t(label)}</strong>
 
                                             {type === "status" ? (
-                                                <BookingBadge status={value} />
+                                                <BookingBadge language={language} status={value} />
                                             ) : (
                                                 <span style={{
                                                     overflowWrap: "anywhere",
@@ -155,7 +160,8 @@ function BookingDetails({ bookingId, onClose }) {
                                                 }}>
                                                     {value == null || value === ""
                                                         ? "—"
-                                                        : String(value)}
+                                                        : ["Payment Type", "Service Type", "Pricing Unit"].includes(label) || (label === "Customer" && !booking?.user) || (label === "Offer" && !booking?.offer)
+                                                            ? t(String(value)) : String(value)}
                                                 </span>
                                             )}
                                         </div>
@@ -171,7 +177,7 @@ function BookingDetails({ bookingId, onClose }) {
                             className="management-secondary-btn"
                             onClick={close}
                         >
-                            Close
+                            {t("Close")}
                         </button>
                     </div>
                 </>
@@ -181,11 +187,15 @@ function BookingDetails({ bookingId, onClose }) {
 }
 
 export default function AdminBookings() {
+    const { language, toggleLanguage } = useAdminCatalogLanguage();
+    const t = text => bookingText(language, text);
     const [filters, setFilters] = useState(
         emptyBookingFilters
     );
 
     const [page, setPage] = useState(1);
+    const [perPage, setPerPage] = useState(10);
+    const [dateBasis, setDateBasis] = useState("created");
     const [version, setVersion] = useState(0);
     const [result, setResult] = useState(null);
     const [loading, setLoading] = useState(true);
@@ -206,7 +216,7 @@ export default function AdminBookings() {
         async function load() {
             try {
                 const response = await getBookings(
-                    makeBookingParams(filters, page),
+                    { ...makeBookingParams(filters, page), per_page: perPage, date_basis: dateBasis },
                     controller.signal
                 );
 
@@ -239,7 +249,7 @@ export default function AdminBookings() {
             clearTimeout(timer);
             controller.abort();
         };
-    }, [filters, page, version, dateError, delay]);
+    }, [filters, page, perPage, dateBasis, version, dateError, delay]);
 
     function changeFilter(name, value) {
         const nextFilters = {
@@ -261,6 +271,7 @@ export default function AdminBookings() {
 
     function reset() {
         setFilters({ ...emptyBookingFilters });
+        setDateBasis("created");
         setPage(1);
         setDelay(0);
         setLoading(true);
@@ -293,32 +304,32 @@ export default function AdminBookings() {
 
     const cards = [
         [
-            "Total Bookings",
+            t("Total Bookings"),
             "total",
             CalendarDays,
             "green",
-            "All booking records"
+            t("All booking records")
         ],
         [
-            "Confirmed",
+            t("Confirmed"),
             "confirmed",
             CalendarCheck,
             "gold",
-            "Confirmed reservations"
+            t("Confirmed reservations")
         ],
         [
-            "Completed",
+            t("Completed"),
             "completed",
             CircleCheck,
             "green",
-            "Completed reservations"
+            t("Completed reservations")
         ],
         [
-            "Pending Payment",
+            t("Pending Payment"),
             "pending_payment",
             Clock,
             "gold",
-            "Awaiting payment"
+            t("Awaiting payment")
         ]
     ];
 
@@ -327,26 +338,29 @@ export default function AdminBookings() {
     if (dateError) {
         tableMessage = dateError;
     } else if (loading) {
-        tableMessage = "Loading bookings...";
+        tableMessage = t("Loading bookings...");
     } else if (error) {
-        tableMessage = "Unable to load bookings.";
+        tableMessage = t("Unable to load bookings.");
     } else if (!bookings.length) {
-        tableMessage = "No bookings found.";
+        tableMessage = t("No bookings found.");
     }
 
     return (
         <div
             id="bookingsManagement"
             className="management-page"
+            lang={language}
+            dir={language === "ar" ? "rtl" : "ltr"}
         >
             <div className="management-header">
                 <div>
-                    <h1>Bookings Management</h1>
+                    <h1>{t("Bookings Management")}</h1>
 
                     <p>
-                        Monitor and manage platform reservations.
+                        {t("Monitor and manage platform reservations.")}
                     </p>
                 </div>
+                <button type="button" className="management-secondary-btn" onClick={toggleLanguage}>{language === "ar" ? "English" : "العربية"}</button>
             </div>
 
             <div className="dashboard-statistics">
@@ -354,11 +368,11 @@ export default function AdminBookings() {
                     ([label, key, Icon, color, description]) => (
                         <DashboardStatCard
                             key={key}
-                            label={label}
+                            label={t(label)}
                             value={statistics[key]}
                             icon={Icon}
                             color={color}
-                            description={description}
+                            description={t(description)}
                         />
                     )
                 )}
@@ -366,13 +380,20 @@ export default function AdminBookings() {
 
             <div className="management-card">
                 <div className="management-filters">
+                    <select className="form-select" aria-label={t("Records per page")} value={perPage} onChange={event => { setPerPage(catalogPageSize(event.target.value)); setPage(1); setLoading(!dateError); setError(""); setVersion(v => v+1); }}>
+                        {catalogPageSizes.map(size => <option key={size} value={size}>{size}</option>)}
+                    </select>
+                    <select className="form-select" aria-label={t("Date filter basis")} value={dateBasis} onChange={event => { setDateBasis(event.target.value); setPage(1); setLoading(!dateError); setError(""); }}>
+                        <option value="created">{t("Created date")}</option>
+                        <option value="scheduled">{t("Scheduled date")}</option>
+                    </select>
                     <div className="management-search">
                         <Search
                             size={17}
                             aria-hidden="true"
                             style={{
                                 position: "absolute",
-                                left: 12,
+                                insetInlineStart: 12,
                                 top: "50%",
                                 transform: "translateY(-50%)",
                                 color: "#718078",
@@ -383,8 +404,8 @@ export default function AdminBookings() {
                         <input
                             type="search"
                             className="form-control"
-                            placeholder="Search bookings..."
-                            aria-label="Search bookings"
+                            placeholder={t("Search bookings...")}
+                            aria-label={t("Search bookings")}
                             maxLength={200}
                             value={filters.search}
                             onChange={event =>
@@ -398,7 +419,7 @@ export default function AdminBookings() {
 
                     <select
                         className="form-select"
-                        aria-label="Booking status"
+                        aria-label={t("Booking status")}
                         value={filters.status}
                         onChange={event =>
                             changeFilter(
@@ -407,21 +428,21 @@ export default function AdminBookings() {
                             )
                         }
                     >
-                        <option value="">All Statuses</option>
+                        <option value="">{t("All Statuses")}</option>
 
                         {bookingStatuses.map(status => (
                             <option
                                 key={status}
                                 value={status}
                             >
-                                {formatLabel(status)}
+                                {t(formatLabel(status))}
                             </option>
                         ))}
                     </select>
 
                     <select
                         className="form-select"
-                        aria-label="Payment type"
+                        aria-label={t("Payment type")}
                         value={filters.payment_type}
                         onChange={event =>
                             changeFilter(
@@ -431,19 +452,19 @@ export default function AdminBookings() {
                         }
                     >
                         <option value="">
-                            All Payment Types
+                            {t("All Payment Types")}
                         </option>
 
                         {bookingPaymentTypes.map(type => (
                             <option key={type} value={type}>
-                                {formatLabel(type)}
+                                {t(formatLabel(type))}
                             </option>
                         ))}
                     </select>
 
                     <div className="booking-date-filter">
                         <label htmlFor="bookingDateFrom">
-                            Created From
+                            {t("From (Jordan time)")}
                         </label>
 
                         <input
@@ -464,7 +485,7 @@ export default function AdminBookings() {
 
                     <div className="booking-date-filter">
                         <label htmlFor="bookingDateTo">
-                            Created To
+                            {t("To (Jordan time)")}
                         </label>
 
                         <input
@@ -489,7 +510,7 @@ export default function AdminBookings() {
                         onClick={reset}
                     >
                         <RotateCcw size={16} />
-                        Reset
+                        {t("Reset")}
                     </button>
                 </div>
 
@@ -498,14 +519,14 @@ export default function AdminBookings() {
                         className="alert alert-danger"
                         role="alert"
                     >
-                        {error}
+                        {t(error)}
 
                         <button
                             type="button"
                             className="management-secondary-btn ms-3"
                             onClick={retry}
                         >
-                            Retry
+                            {t("Retry")}
                         </button>
                     </div>
                 )}
@@ -518,19 +539,19 @@ export default function AdminBookings() {
                         <thead>
                             <tr>
                                 {[
-                                    "Booking Number",
-                                    "Customer",
-                                    "Business",
-                                    "Service",
-                                    "Scheduled At",
-                                    "Quantity",
-                                    "Total Amount",
-                                    "Payment Type",
-                                    "Status",
-                                    "Actions"
+                                    t("Booking Number"),
+                                    t("Customer"),
+                                    t("Business"),
+                                    t("Service"),
+                                    t("Scheduled At"),
+                                    t("Quantity"),
+                                    t("Total Amount"),
+                                    t("Payment Type"),
+                                    t("Status"),
+                                    t("Actions")
                                 ].map(label => (
                                     <th key={label} scope="col">
-                                        {label}
+                                        {t(label)}
                                     </th>
                                 ))}
                             </tr>
@@ -543,7 +564,7 @@ export default function AdminBookings() {
                                         colSpan={10}
                                         className="text-center py-4"
                                     >
-                                        {tableMessage}
+                                        {t(tableMessage)}
                                     </td>
                                 </tr>
                             ) : bookings.map(booking => {
@@ -561,7 +582,7 @@ export default function AdminBookings() {
 
                                         <td>
                                             <div className="fw-semibold">
-                                                {fullName(booking.user)}
+                                                {t(fullName(booking.user))}
                                             </div>
 
                                             <small className="text-muted">
@@ -570,11 +591,11 @@ export default function AdminBookings() {
                                         </td>
 
                                         <td>
-                                            {business?.name_en || "—"}
+                                            {catalogName(business, language) || "—"}
                                         </td>
 
                                         <td>
-                                            {service?.name_en || "—"}
+                                            {catalogName(service, language) || "—"}
                                         </td>
 
                                         <td>
@@ -593,13 +614,14 @@ export default function AdminBookings() {
                                         </td>
 
                                         <td>
-                                            {formatLabel(
+                                            {t(formatLabel(
                                                 booking.payment_type
-                                            )}
+                                            ))}
                                         </td>
 
                                         <td>
                                             <BookingBadge
+                                                language={language}
                                                 status={booking.status}
                                             />
                                         </td>
@@ -608,9 +630,9 @@ export default function AdminBookings() {
                                             <button
                                                 type="button"
                                                 className="management-action-btn"
-                                                title="View Booking"
+                                                title={t("View Booking")}
                                                 aria-label={
-                                                    `View booking ${booking.booking_number}`
+                                                    `${t("View Booking")} ${booking.booking_number}`
                                                 }
                                                 onClick={() =>
                                                     setSelectedId(booking.id)
@@ -626,50 +648,12 @@ export default function AdminBookings() {
                     </table>
                 </div>
 
-                <div className="management-pagination">
-                    <span aria-live="polite">
-                        {dateError
-                            ? "Invalid date range"
-                            : loading
-                                ? "Loading..."
-                                : error
-                                    ? "Unable to load"
-                                    : `Showing ${pagination?.from ?? 0}–${pagination?.to ?? 0} of ${pagination?.total ?? 0} bookings`}
-                    </span>
-
-                    <div className="d-flex align-items-center gap-2">
-                        <button
-                            type="button"
-                            className="management-action-btn"
-                            aria-label="Previous page"
-                            disabled={blocked || page <= 1}
-                            onClick={() => changePage(page - 1)}
-                        >
-                            <ChevronLeft size={17} />
-                        </button>
-
-                        <span className="management-current-page">
-                            {page}
-                        </span>
-
-                        <button
-                            type="button"
-                            className="management-action-btn"
-                            aria-label="Next page"
-                            disabled={
-                                blocked ||
-                                page >= (pagination?.last_page ?? 1)
-                            }
-                            onClick={() => changePage(page + 1)}
-                        >
-                            <ChevronRight size={17} />
-                        </button>
-                    </div>
-                </div>
+                <ManagementPagination pagination={pagination} loading={blocked} onChange={changePage} language={language} entity="bookings" />
             </div>
 
             {selectedId !== null && (
                 <BookingDetails
+                    language={language}
                     key={selectedId}
                     bookingId={selectedId}
                     onClose={() => setSelectedId(null)}

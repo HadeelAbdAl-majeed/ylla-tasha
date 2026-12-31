@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useOwnerLanguage } from "../../hooks/useOwnerLanguage";
 
 import {
     BriefcaseBusiness, CircleCheck, CalendarCheck,
@@ -134,6 +135,7 @@ function ServiceForm({
     service, ownershipLocked,
     businesses, categories, onClose, onSaved
 }) {
+    const { ar } = useOwnerLanguage();
     const editing = Boolean(service);
 
     const [form, setForm] = useState(
@@ -251,7 +253,7 @@ function ServiceForm({
 
     return (
         <ManagementModal
-            title={editing ? "Edit Service" : "Add Service"}
+            title={editing ? (ar ? "تعديل الخدمة" : "Edit Service") : (ar ? "إضافة خدمة" : "Add Service")}
             onClose={onClose}
             busy={busy}
             large
@@ -266,8 +268,9 @@ function ServiceForm({
                         )}
 
                         <fieldset disabled={busy}>
+                            <div className="alert alert-info" role="status">{ar ? "حدد وحدة التسعير وشروط الحجز بعناية. السعر بالدينار الأردني لكل وحدة مختارة." : "Choose the pricing unit and booking requirements carefully. Prices are in JOD per selected unit."}</div>
                             <h6 className="fw-bold mb-3">
-                                Basic Information
+                                {ar ? "المعلومات الأساسية" : "Basic Information"}
                             </h6>
 
                             <div className="row g-3">
@@ -469,6 +472,7 @@ function ServiceDetails({ service, onClose }) {
 }
 
 export default function OwnerServices() {
+    const { ar } = useOwnerLanguage();
     const [filters, setFilters] = useState(emptyFilters);
     const [page, setPage] = useState(1);
     const [version, setVersion] = useState(0);
@@ -647,8 +651,8 @@ export default function OwnerServices() {
         <div id="servicesManagement" className="management-page">
             <header className="management-header">
                 <div>
-                    <h1>My Services</h1>
-                    <p>Manage your business services, pricing and booking settings.</p>
+                    <h1>{ar ? "خدماتي وتجربتي" : "My Services & Experiences"}</h1>
+                    <p>{ar ? "إدارة الخدمات والأسعار وإعدادات الحجز لمنشآتك." : "Manage your business services, pricing and booking settings."}</p>
                 </div>
 
                 <button
@@ -664,7 +668,7 @@ export default function OwnerServices() {
                     onClick={() => setModal({ mode: "create" })}
                 >
                     <Plus size={18} />
-                    Add Service
+                    {ar ? "إضافة خدمة" : "Add Service"}
                 </button>
             </header>
 
@@ -700,8 +704,8 @@ export default function OwnerServices() {
                         <input
                             type="search"
                             className="form-control"
-                            placeholder="Search services..."
-                            aria-label="Search services"
+                            placeholder={ar ? "ابحث عن خدمة..." : "Search services..."}
+                            aria-label={ar ? "البحث عن الخدمات" : "Search services"}
                             maxLength={200}
                             value={filters.search}
                             onChange={event =>
@@ -776,7 +780,7 @@ export default function OwnerServices() {
                             <tr>
                                 {[
                                     "ID", "Service", "Business", "Type",
-                                    "Price", "Payment", "Bookable",
+                                    "Price (JOD)", "Payment", "Bookable",
                                     "Status", "Actions"
                                 ].map(label => (
                                     <th key={label} scope="col">{label}</th>
@@ -794,7 +798,7 @@ export default function OwnerServices() {
                                                 ? "Loading services..."
                                                 : error
                                                     ? "Unable to load services."
-                                                    : "No services found."}
+                                                    : (ar ? "لا توجد خدمات مطابقة." : "No services found.")}
                                     </td>
                                 </tr>
                             ) : services.map(service => (
@@ -808,15 +812,15 @@ export default function OwnerServices() {
                                             </div>
 
                                             <div>
-                                                <strong>{service.name_en}</strong>
+                                                <strong>{ar ? service.name_ar || service.name_en : service.name_en}</strong>
                                                 <small>
-                                                    {service.category?.name_en ?? "No category"}
+                                                    {(ar ? service.category?.name_ar || service.category?.name_en : service.category?.name_en) ?? (ar ? "بدون تصنيف" : "No category")}
                                                 </small>
                                             </div>
                                         </div>
                                     </td>
 
-                                    <td>{service.business?.name_en ?? "—"}</td>
+                                    <td>{(ar ? service.business?.name_ar || service.business?.name_en : service.business?.name_en) ?? "—"}</td>
                                     <td>{formatLabel(service.type)}</td>
 
                                     <td>

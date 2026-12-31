@@ -32,5 +32,7 @@ class AppServiceProvider extends ServiceProvider
             'review' => Review::class,
             'user' => User::class,
         ]);
+
+        \App\Services\Customer\CustomerActivity::register();
     }
 }

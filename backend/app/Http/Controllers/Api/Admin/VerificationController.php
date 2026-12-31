@@ -26,11 +26,12 @@ class VerificationController extends Controller
             'type' => 'nullable|in:owner,business',
             'status' => 'nullable|in:pending,approved,rejected,cancelled',
             'page' => 'nullable|integer|min:1',
+            'per_page' => 'nullable|integer|in:10,25,50',
         ]);
 
         $query = VerificationRequest::with([
             'user:id,first_name,last_name,email',
-            'business:id,name_en,verification_status',
+            'business:id,name_en,name_ar,verification_status',
             'reviewer:id,first_name,last_name',
         ])->withCount('documents');
 
@@ -69,7 +70,7 @@ class VerificationController extends Controller
 
         $verifications = $query
             ->latest('id')
-            ->paginate(10);
+            ->paginate((int) ($validated['per_page'] ?? 10));
 
         // Statistics
 
@@ -116,13 +117,18 @@ class VerificationController extends Controller
 
             'reviewer:id,first_name,last_name',
 
-            'documents:id,verification_request_id,document_type,created_at',
+            'documents:id,verification_request_id,document_type,file_path,created_at',
         ]);
+
+        foreach ($verification->documents as $document) {
+            $document->setAttribute('file_available', $this->documentAvailable($document));
+            $document->makeHidden('file_path');
+        }
 
         return response()->json([
             'success' => true,
             'data' => $verification,
-        ]);
+        ])->header('Cache-Control', 'private, no-store');
     }
 
 
@@ -254,13 +260,18 @@ class VerificationController extends Controller
         $disk = Storage::disk('local');
 
         abort_unless(
-            $disk->exists($document->file_path),
+            $this->documentAvailable($document),
             404,
             'Document file not found.'
         );
 
         return response()->download(
-            $disk->path($document->file_path)
+            $disk->path($document->file_path),
+            null,
+            [
+                'Cache-Control' => 'private, no-store',
+                'X-Content-Type-Options' => 'nosniff',
+            ]
         );
     }
 
@@ -283,6 +294,14 @@ class VerificationController extends Controller
     // HELPER - CHECK DOCUMENTS
     // ==================================================
 
+    private function documentAvailable(VerificationDocument $document): bool
+    {
+        $disk = Storage::disk('local');
+
+        return $disk->exists($document->file_path)
+            && is_file($disk->path($document->file_path));
+    }
+
     private function ensureDocumentsExist(
         VerificationRequest $verification
     ): void {
@@ -300,9 +319,7 @@ class VerificationController extends Controller
         foreach ($documents as $document) {
 
             if (
-                !Storage::disk('local')->exists(
-                    $document->file_path
-                )
+                !$this->documentAvailable($document)
             ) {
 
                 throw ValidationException::withMessages([

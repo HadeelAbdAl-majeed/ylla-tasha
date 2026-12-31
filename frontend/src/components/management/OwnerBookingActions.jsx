@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from "react";
+import { useOwnerLanguage } from "../../hooks/useOwnerLanguage";
+import { ownerText, bookingActionHint } from "../../utils/ownerScheduleRules";
 
 import {
     LogIn,
@@ -24,7 +26,9 @@ export default function OwnerBookingActions({
     onChanged,
     onBusyChange,
 }) {
-    const [now, setNow] = useState(null);
+    const { ar } = useOwnerLanguage();
+    const t = value => ownerText(ar, value);
+    const [now, setNow] = useState(() => Date.now());
     const [busy, setBusy] = useState(false);
     const [selected, setSelected] = useState("");
     const [reason, setReason] = useState("");
@@ -77,13 +81,10 @@ export default function OwnerBookingActions({
     async function submit() {
         if (!current || lock.current) return;
 
-        const freshActions = getBookingActions(
-            booking,
-            now
-        );
-
-        if (!freshActions[selected]) {
-            setError("This action is no longer available.");
+        // Use the same ticking clock snapshot as the rendered action buttons.
+        // The API remains authoritative for time-sensitive booking transitions.
+        if (!actions[selected]) {
+            setError(t("This action is no longer available."));
             return;
         }
 
@@ -91,7 +92,7 @@ export default function OwnerBookingActions({
             selected === "cancel"
             && !validateCancellationReason(reason)
         ) {
-            setError("Reason must not exceed 1000 characters.");
+            setError(t("Reason must not exceed 1000 characters."));
             return;
         }
 
@@ -121,7 +122,7 @@ export default function OwnerBookingActions({
 
     return (
         <section className="booking-details-section mt-3">
-            <h6>Booking Actions</h6>
+            <h6>{t("Booking Actions")}</h6>
 
             {error && (
                 <div className="alert alert-danger" role="alert">
@@ -129,9 +130,9 @@ export default function OwnerBookingActions({
                 </div>
             )}
 
-            {!Object.values(actions).some(Boolean) && !selected && (
+            {!selected && (
                 <p className="text-muted small">
-                    No booking actions are currently available.
+                    {t(bookingActionHint(booking, now))}
                 </p>
             )}
 
@@ -151,19 +152,19 @@ export default function OwnerBookingActions({
                         onClick={() => select(key)}
                     >
                         <Icon size={16} />
-                        {" "}{label}
+                        {" "}{t(label)}
                     </button>
                 ))}
             </div>
 
             {current && (
                 <div className="border rounded p-3 mt-3">
-                    <strong>Confirm {current.label}</strong>
+                    <strong>{t("Confirm")}: {t(current.label)}</strong>
 
                     <p className="small text-muted mt-2">
-                        {selected === "cancel"
+                        {t(selected === "cancel"
                             ? "Cancellation is subject to payment reconciliation and the booking cancellation policy."
-                            : "Confirm that this booking is ready for the selected action."}
+                            : "Confirm that this booking is ready for the selected action.")}
                     </p>
 
                     {selected === "cancel" && (
@@ -172,7 +173,7 @@ export default function OwnerBookingActions({
                                 htmlFor="bookingCancellationReason"
                                 className="form-label"
                             >
-                                Cancellation Reason
+                                {t("Cancellation Reason")}
                             </label>
 
                             <textarea
@@ -196,7 +197,7 @@ export default function OwnerBookingActions({
                             disabled={busy}
                             onClick={() => select("")}
                         >
-                            Back
+                            {t("Back")}
                         </button>
 
                         <button
@@ -209,7 +210,7 @@ export default function OwnerBookingActions({
                             disabled={busy || !actions[selected]}
                             onClick={submit}
                         >
-                            {busy ? "Processing..." : "Confirm"}
+                            {t(busy ? "Processing..." : "Confirm")}
                         </button>
                     </div>
                 </div>

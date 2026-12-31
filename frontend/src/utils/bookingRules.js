@@ -131,7 +131,8 @@ export function getBookingRelations(booking) {
     };
 }
 
-export function getBookingDetailSections(booking) {
+export function getBookingDetailSections(booking, language = "en") {
+    const name = item => language === "ar" ? item?.name_ar || item?.name_en : item?.name_en || item?.name_ar;
     const {
         slot,
         service,
@@ -150,7 +151,7 @@ export function getBookingDetailSections(booking) {
                 ["Status", booking.status, "status"],
                 ["Created At", formatDate(booking.created_at)],
                 ["Quantity", booking.quantity],
-                ["Offer", booking.offer?.title_en || "No Offer"]
+                ["Offer", (language === "ar" ? booking.offer?.title_ar || booking.offer?.title_en : booking.offer?.title_en || booking.offer?.title_ar) || "No Offer"]
             ]
         },
         {
@@ -164,8 +165,8 @@ export function getBookingDetailSections(booking) {
         {
             title: "Service & Schedule",
             fields: [
-                ["Business", business?.name_en],
-                ["Service", service?.name_en],
+                ["Business", name(business)],
+                ["Service", name(service)],
                 ["Service Type", formatLabel(service?.type)],
                 ["Pricing Unit", formatLabel(service?.pricing_unit)],
                 ["Starts At", formatDate(slot?.starts_at)],

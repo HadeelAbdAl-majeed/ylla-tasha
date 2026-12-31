@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Booking;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
+use Carbon\CarbonImmutable;
 
 class BookingController extends Controller
 {
@@ -29,6 +30,8 @@ class BookingController extends Controller
             ],
 
             'page' => 'nullable|integer|min:1',
+            'per_page' => 'nullable|integer|in:10,25,50',
+            'date_basis' => 'nullable|in:created,scheduled',
         ]);
 
         $query = Booking::query()->with([
@@ -38,10 +41,10 @@ class BookingController extends Controller
             'availabilitySlot:id,service_id,starts_at,ends_at',
 
             'availabilitySlot.service' => fn ($q) => $q->withTrashed()
-                ->select('id', 'business_id', 'name_en'),
+                ->select('id', 'business_id', 'name_en', 'name_ar'),
 
             'availabilitySlot.service.business' => fn ($q) => $q->withTrashed()
-                ->select('id', 'name_en'),
+                ->select('id', 'name_en', 'name_ar'),
         ]);
 
         // Search
@@ -72,7 +75,10 @@ class BookingController extends Controller
                 ->orWhereHas('availabilitySlot.service', function ($serviceQuery) use ($search) {
 
                     $serviceQuery->withTrashed()
-                        ->where('name_en', 'like', "%{$search}%");
+                        ->where(function ($names) use ($search) {
+                            $names->where('name_en', 'like', "%{$search}%")
+                                ->orWhere('name_ar', 'like', "%{$search}%");
+                        });
 
                 })
 
@@ -82,7 +88,10 @@ class BookingController extends Controller
                         ->whereHas('business', function ($businessQuery) use ($search) {
 
                             $businessQuery->withTrashed()
-                                ->where('name_en', 'like', "%{$search}%");
+                                ->where(function ($names) use ($search) {
+                            $names->where('name_en', 'like', "%{$search}%")
+                                ->orWhere('name_ar', 'like', "%{$search}%");
+                        });
 
                         });
 
@@ -104,27 +113,26 @@ class BookingController extends Controller
             }
         }
 
-        if ($request->filled('date_from')) {
-
-            $query->whereDate(
-                'created_at',
-                '>=',
-                $validated['date_from']
-            );
+        $zone = config('app.timezone', 'UTC');
+        $start = isset($validated['date_from'])
+            ? CarbonImmutable::createFromFormat('!Y-m-d', $validated['date_from'], 'Asia/Amman')->setTimezone($zone)
+            : null;
+        $end = isset($validated['date_to'])
+            ? CarbonImmutable::createFromFormat('!Y-m-d', $validated['date_to'], 'Asia/Amman')->addDay()->setTimezone($zone)
+            : null;
+        if ($start || $end) {
+            if (($validated['date_basis'] ?? 'created') === 'scheduled') {
+                $query->whereHas('availabilitySlot', function ($slot) use ($start, $end) {
+                    if ($start) $slot->where('starts_at', '>=', $start);
+                    if ($end) $slot->where('starts_at', '<', $end);
+                });
+            } else {
+                if ($start) $query->where('created_at', '>=', $start);
+                if ($end) $query->where('created_at', '<', $end);
+            }
         }
 
-        if ($request->filled('date_to')) {
-
-            $query->whereDate(
-                'created_at',
-                '<=',
-                $validated['date_to']
-            );
-        }
-
-        $bookings = $query
-            ->latest('id')
-            ->paginate(10);
+        $bookings = $query->latest('id')->paginate((int) ($validated['per_page'] ?? 10));
 
         // Statistics
 
@@ -174,14 +182,15 @@ class BookingController extends Controller
                     'id',
                     'business_id',
                     'name_en',
+                    'name_ar',
                     'type',
                     'pricing_unit'
                 ),
 
             'availabilitySlot.service.business' => fn ($q) => $q->withTrashed()
-                ->select('id', 'name_en'),
+                ->select('id', 'name_en', 'name_ar'),
 
-            'offer:id,title_en',
+            'offer:id,title_en,title_ar',
         ]);
 
         return response()->json([
@@ -190,4 +199,3 @@ class BookingController extends Controller
         ]);
     }
 }
-

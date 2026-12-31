@@ -1,16 +1,19 @@
-﻿import { useState } from "react";
+import { useState } from "react";
 import Swal from "sweetalert2";
 
 import ManagementModal from "./ManagementModal";
 import { adminUsersService } from "../../services/adminUsersService";
+import { adminUserPayload, validateAdminUserPassword } from "../../utils/adminUserRules.mjs";
 import { getApiError } from "../../utils/management";
 
 export default function UserFormModal({
   user,
   onClose,
   onSaved,
+  language = "en",
 }) {
   const editing = Boolean(user?.id);
+  const t = (en, arabic) => language === "ar" ? arabic : en;
 
   const [form, setForm] = useState({
     first_name: user?.first_name ?? "",
@@ -38,6 +41,10 @@ export default function UserFormModal({
     event.preventDefault();
 
     if (busy) return;
+    if (!validateAdminUserPassword(form.password, editing)) {
+      setError(t("Password must contain at least 8 characters and at most 72 UTF-8 bytes.", "يجب أن تحتوي كلمة المرور على 8 أحرف على الأقل وألا تتجاوز 72 بايت."));
+      return;
+    }
 
     setBusy(true);
     setError("");
@@ -45,12 +52,12 @@ export default function UserFormModal({
     try {
       if (editing) {
         const confirmation = await Swal.fire({
-          title: "Save Changes?",
-          text: `Are you sure you want to update ${form.first_name} ${form.last_name}?`,
+          title: t("Save Changes?", "حفظ التعديلات؟"),
+          text: t(`Update ${form.first_name} ${form.last_name}? Changing the password or restricting account access signs the user out.`, `تعديل ${form.first_name} ${form.last_name}؟ تغيير كلمة المرور أو تقييد الحساب ينهي جلسات المستخدم.`),
           icon: "warning",
           showCancelButton: true,
-          confirmButtonText: "Yes, Update",
-          cancelButtonText: "Cancel",
+          confirmButtonText: t("Yes, Update", "نعم، عدّل"),
+          cancelButtonText: t("Cancel", "إلغاء"),
           confirmButtonColor: "#197653",
           cancelButtonColor: "#718078",
           reverseButtons: true,
@@ -61,11 +68,7 @@ export default function UserFormModal({
         if (!confirmation.isConfirmed) return;
       }
 
-      const payload = { ...form };
-
-      if (!payload.password) {
-        delete payload.password;
-      }
+      const payload = adminUserPayload(form, editing);
 
       const response = editing
         ? await adminUsersService.update(user.id, payload)
@@ -88,9 +91,10 @@ export default function UserFormModal({
 
   return (
     <ManagementModal
-      title={editing ? "Edit User" : "Add User"}
+      title={editing ? t("Edit User", "تعديل المستخدم") : t("Add User", "إضافة مستخدم")}
       onClose={onClose}
       large
+      language={language}
       busy={busy}
     >
       {(close) => (
@@ -111,7 +115,7 @@ export default function UserFormModal({
                       className="form-label"
                       htmlFor={field.name}
                     >
-                      {field.label}
+                      {t(field.label, ({first_name:"الاسم الأول",last_name:"اسم العائلة",email:"البريد الإلكتروني",phone:"الهاتف"})[field.name])}
                     </label>
 
                     <input
@@ -130,7 +134,7 @@ export default function UserFormModal({
 
                 <div className="col-12">
                   <label htmlFor="userPassword" className="form-label">
-                    Password
+                    {t("Password", "كلمة المرور")}
                   </label>
 
                   <input
@@ -149,14 +153,14 @@ export default function UserFormModal({
 
                   <small className="text-muted">
                     {editing
-                      ? "Leave empty to keep the current password."
-                      : "Minimum 8 characters."}
+                      ? t("Leave empty to keep the current password.", "اتركها فارغة للاحتفاظ بكلمة المرور الحالية.")
+                      : t("Minimum 8 characters.", "8 أحرف على الأقل، 72 بايت كحد أقصى.")}
                   </small>
                 </div>
 
                 <div className="col-md-6">
                   <label htmlFor="userStatus" className="form-label">
-                    Account Status
+                    {t("Account Status", "حالة الحساب")}
                   </label>
 
                   <select
@@ -168,15 +172,15 @@ export default function UserFormModal({
                     disabled={busy}
                     required
                   >
-                    <option value="active">Active</option>
-                    <option value="suspended">Suspended</option>
-                    <option value="banned">Banned</option>
+                    <option value="active">{t("Active", "نشط")}</option>
+                    <option value="suspended">{t("Suspended", "موقوف")}</option>
+                    <option value="banned">{t("Banned", "محظور")}</option>
                   </select>
                 </div>
 
                 <div className="col-md-6">
                   <label htmlFor="userLanguage" className="form-label">
-                    Preferred Language
+                    {t("Preferred Language", "اللغة المفضلة")}
                   </label>
 
                   <select
@@ -188,8 +192,8 @@ export default function UserFormModal({
                     disabled={busy}
                     required
                   >
-                    <option value="en">English</option>
-                    <option value="ar">Arabic</option>
+                    <option value="en">{t("English", "الإنجليزية")}</option>
+                    <option value="ar">{t("Arabic", "العربية")}</option>
                   </select>
                 </div>
 
@@ -204,7 +208,7 @@ export default function UserFormModal({
               disabled={busy}
               onClick={close}
             >
-              Cancel
+              {t("Cancel", "إلغاء")}
             </button>
 
             <button
@@ -214,10 +218,10 @@ export default function UserFormModal({
               disabled={busy}
             >
               {busy
-                ? "Saving..."
+                ? t("Saving...", "جارٍ الحفظ...")
                 : editing
-                  ? "Save Changes"
-                  : "Save User"}
+                  ? t("Save Changes", "حفظ التعديلات")
+                  : t("Save User", "حفظ المستخدم")}
             </button>
           </div>
         </>

@@ -18,6 +18,10 @@ import "sweetalert2/dist/sweetalert2.min.css";
 
 import DashboardStatCard from "../../components/dashboard/DashboardStatCard";
 import ManagementModal from "../../components/management/ManagementModal";
+import ManagementPagination from "../../components/management/ManagementPagination";
+import useAdminCatalogLanguage from "../../hooks/useAdminCatalogLanguage";
+import { catalogPageSizes, catalogPageSize, catalogDeleteReason, catalogText, catalogName } from "../../utils/adminCatalogRules.mjs";
+import "../../styles/legacy/admin/admin-catalog.css";
 
 import {
     getCategories,
@@ -81,8 +85,10 @@ function CategoryForm({
     category,
     parents,
     onClose,
-    onSaved
+    onSaved,
+    language = "en"
 }) {
+    const t = text => catalogText(language, text);
     const editing = Boolean(category);
 
     const [form, setForm] = useState(() => ({
@@ -124,12 +130,12 @@ function CategoryForm({
         try {
             if (editing) {
                 const confirmation = await Swal.fire({
-                    title: "Save Changes?",
-                    text: "Are you sure you want to update this category?",
+                    title: t("Save Changes?"),
+                    text: t("Are you sure you want to update this category?"),
                     icon: "warning",
                     showCancelButton: true,
-                    confirmButtonText: "Yes, Update",
-                    cancelButtonText: "Cancel",
+                    confirmButtonText: t("Yes, Update"),
+                    cancelButtonText: t("Cancel"),
                     confirmButtonColor: "#197653",
                     cancelButtonColor: "#718078",
                     reverseButtons: true,
@@ -165,28 +171,30 @@ function CategoryForm({
     const fields = [
         {
             name: "name_en",
-            label: "English Name",
+            label: t("English Name"),
             maxLength: 150,
             required: true
         },
         {
             name: "name_ar",
-            label: "Arabic Name",
+            label: t("Arabic Name"),
             maxLength: 150,
+            required: true,
             dir: "rtl"
         },
         {
             name: "slug",
-            label: "Slug",
+            label: t("Slug"),
             maxLength: 150,
-            placeholder: "Automatically generated"
+            placeholder: t("Automatically generated")
         }
     ];
 
     return (
         <ManagementModal
-            title={editing ? "Edit Category" : "Add Category"}
+            title={editing ? t("Edit Category") : t("Add Category")}
             onClose={onClose}
+            language={language}
             busy={busy}
             large
         >
@@ -215,7 +223,7 @@ function CategoryForm({
                                             className="form-label"
                                             htmlFor={`category-${field.name}`}
                                         >
-                                            {field.label}
+                                            {t(field.label)}
                                         </label>
 
                                         <input
@@ -226,7 +234,7 @@ function CategoryForm({
                                             onChange={handleChange}
                                             maxLength={field.maxLength}
                                             required={field.required}
-                                            placeholder={field.placeholder}
+                                            placeholder={t(field.placeholder)}
                                             dir={field.dir}
                                         />
                                     </div>
@@ -237,7 +245,7 @@ function CategoryForm({
                                         className="form-label"
                                         htmlFor="category-parent"
                                     >
-                                        Parent Category
+                                        {t("Parent Category")}
                                     </label>
 
                                     <select
@@ -249,7 +257,7 @@ function CategoryForm({
                                         disabled={hasChildren}
                                     >
                                         <option value="">
-                                            None - Main Category
+                                            {t("None - Main Category")}
                                         </option>
 
                                         {parents
@@ -262,7 +270,7 @@ function CategoryForm({
                                                     key={parent.id}
                                                     value={parent.id}
                                                 >
-                                                    {parent.name_en}
+                                                    {catalogName(parent, language)}
                                                 </option>
                                             ))
                                         }
@@ -274,14 +282,14 @@ function CategoryForm({
                                         className="form-label"
                                         htmlFor="category-icon"
                                     >
-                                        Icon
+                                        {t("Icon")}
                                     </label>
 
                                     <input
                                         id="category-icon"
                                         name="icon"
                                         className="form-control"
-                                        placeholder="e.g. hotel"
+                                        placeholder={t("e.g. hotel")}
                                         maxLength={255}
                                         value={form.icon}
                                         onChange={handleChange}
@@ -293,7 +301,7 @@ function CategoryForm({
                                         className="form-label"
                                         htmlFor="category-status"
                                     >
-                                        Status
+                                        {t("Status")}
                                     </label>
 
                                     <select
@@ -303,19 +311,19 @@ function CategoryForm({
                                         value={form.is_active}
                                         onChange={handleChange}
                                     >
-                                        <option value="1">Active</option>
-                                        <option value="0">Inactive</option>
+                                        <option value="1">{t("Active")}</option>
+                                        <option value="0">{t("Inactive")}</option>
                                     </select>
                                 </div>
 
                                 {[
                                     {
                                         name: "description_en",
-                                        label: "English Description"
+                                        label: t("English Description")
                                     },
                                     {
                                         name: "description_ar",
-                                        label: "Arabic Description",
+                                        label: t("Arabic Description"),
                                         dir: "rtl"
                                     }
                                 ].map(field => (
@@ -327,7 +335,7 @@ function CategoryForm({
                                             className="form-label"
                                             htmlFor={`category-${field.name}`}
                                         >
-                                            {field.label}
+                                            {t(field.label)}
                                         </label>
 
                                         <textarea
@@ -354,7 +362,7 @@ function CategoryForm({
                             onClick={close}
                             disabled={busy}
                         >
-                            Cancel
+                            {t("Cancel")}
                         </button>
 
                         <button
@@ -363,10 +371,10 @@ function CategoryForm({
                             disabled={busy}
                         >
                             {busy
-                                ? "Saving..."
+                                ? t("Saving...")
                                 : editing
-                                    ? "Save Changes"
-                                    : "Save Category"}
+                                    ? t("Save Changes")
+                                    : t("Save Category")}
                         </button>
                     </div>
                 </form>
@@ -375,24 +383,26 @@ function CategoryForm({
     );
 }
 
-function CategoryDetails({ category, onClose }) {
+function CategoryDetails({ category, onClose, language = "en" }) {
+    const t = text => catalogText(language, text);
     const details = {
         ID: category.id,
         "English Name": category.name_en,
         "Arabic Name": category.name_ar,
         Slug: category.slug,
-        Parent: category.parent?.name_en ?? "Main Category",
+        Parent: catalogName(category.parent, language) ?? t("Main Category"),
         Subcategories: category.children_count,
         Icon: category.icon,
-        Status: category.is_active ? "Active" : "Inactive",
+        Status: category.is_active ? t("Active") : t("Inactive"),
         "English Description": category.description_en,
         "Arabic Description": category.description_ar
     };
 
     return (
         <ManagementModal
-            title="Category Details"
+            title={t("Category Details")}
             onClose={onClose}
+            language={language}
         >
             {close => (
                 <>
@@ -402,7 +412,7 @@ function CategoryDetails({ category, onClose }) {
                                 className="management-detail-row"
                                 key={label}
                             >
-                                <span>{label}</span>
+                                <span>{t(label)}</span>
                                 <strong>{value ?? "-"}</strong>
                             </div>
                         ))}
@@ -414,7 +424,7 @@ function CategoryDetails({ category, onClose }) {
                             className="management-btn-secondary"
                             onClick={close}
                         >
-                            Close
+                            {t("Close")}
                         </button>
                     </div>
                 </>
@@ -424,6 +434,9 @@ function CategoryDetails({ category, onClose }) {
 }
 
 export default function AdminCategories() {
+    const { language, toggleLanguage } = useAdminCatalogLanguage();
+    const t = text => catalogText(language, text);
+    const [perPage, setPerPage] = useState(10);
     const [filters, setFilters] = useState(emptyFilters);
     const [page, setPage] = useState(1);
     const [version, setVersion] = useState(0);
@@ -439,21 +452,19 @@ export default function AdminCategories() {
         const controller = new AbortController();
 
         async function load() {
-            setLoading(true);
-            setError("");
-
+            let correctingPage = false;
             try {
                 const data = await getCategories({
                     ...filters,
-                    page
+                    page, per_page: perPage
                 }, controller.signal);
 
                 if (controller.signal.aborted) return;
 
                 if (
-                    data.data.data.length === 0 &&
-                    page > 1
+                    page > data.data.last_page
                 ) {
+                    correctingPage = true;
                     setPage(Math.max(1, data.data.last_page));
                     return;
                 }
@@ -464,7 +475,7 @@ export default function AdminCategories() {
 
                 setError(getError(requestError));
             } finally {
-                if (!controller.signal.aborted) {
+                if (!controller.signal.aborted && !correctingPage) {
                     setLoading(false);
                 }
             }
@@ -476,9 +487,11 @@ export default function AdminCategories() {
             clearTimeout(timer);
             controller.abort();
         };
-    }, [filters, page, version]);
+    }, [filters, page, version, perPage]);
 
     function changeFilter(name, value) {
+        setLoading(true);
+        setError("");
         setFilters(previous => ({
             ...previous,
             [name]: value
@@ -488,11 +501,16 @@ export default function AdminCategories() {
     }
 
     function resetFilters() {
+        setLoading(true);
+        setError("");
         setFilters({ ...emptyFilters });
+        setPerPage(10);
         setPage(1);
     }
 
     function refresh() {
+        setLoading(true);
+        setError("");
         setVersion(previous => previous + 1);
     }
 
@@ -523,18 +541,18 @@ export default function AdminCategories() {
     }
 
     async function handleDelete(category) {
-        if (actionBusy) return;
+        if (actionBusy || catalogDeleteReason(category, "category")) return;
 
         setActionBusy(true);
 
         try {
             const confirmation = await Swal.fire({
-                title: "Delete Category?",
+                title: t("Delete Category?"),
                 text: `Are you sure you want to delete ${category.name_en}?`,
                 icon: "warning",
                 showCancelButton: true,
-                confirmButtonText: "Yes, Delete",
-                cancelButtonText: "Cancel",
+                confirmButtonText: t("Yes, Delete"),
+                cancelButtonText: t("Cancel"),
                 confirmButtonColor: "#B33A3A",
                 cancelButtonColor: "#718078",
                 reverseButtons: true,
@@ -562,46 +580,50 @@ export default function AdminCategories() {
 
     const cards = [
         {
-            label: "Total Categories",
+            label: t("Total Categories"),
             value: statistics.total,
             icon: Layers,
             color: "green",
-            description: "All platform categories"
+            description: t("All platform categories")
         },
         {
-            label: "Main Categories",
+            label: t("Main Categories"),
             value: statistics.main,
             icon: Folder,
             color: "gold",
-            description: "Parent categories"
+            description: t("Parent categories")
         },
         {
-            label: "Subcategories",
+            label: t("Subcategories"),
             value: statistics.sub,
             icon: FolderTree,
             color: "green",
-            description: "Child categories"
+            description: t("Child categories")
         },
         {
-            label: "Active Categories",
+            label: t("Active Categories"),
             value: statistics.active,
             icon: CircleCheck,
             color: "gold",
-            description: "Available categories"
+            description: t("Available categories")
         }
     ];
 
     return (
         <div
             id="categoriesManagement"
-            className="management-page"
+            className="management-page yt-admin-catalog"
+            lang={language}
+            dir={language === "ar" ? "rtl" : "ltr"}
         >
             <header className="management-header">
                 <div>
-                    <h1>Categories Management</h1>
-                    <p>Manage tourism categories and subcategories.</p>
+                    <h1>{t("Categories Management")}</h1>
+                    <p>{t("Manage tourism categories and subcategories.")}</p>
                 </div>
 
+                <div className="yt-admin-catalog-actions">
+                <button type="button" className="management-btn-secondary" onClick={toggleLanguage} disabled={actionBusy}>{language === "ar" ? "English" : "العربية"}</button>
                 <button
                     type="button"
                     className="management-btn-primary"
@@ -609,8 +631,9 @@ export default function AdminCategories() {
                     onClick={() => setModal({ mode: "create" })}
                 >
                     <Plus size={18} />
-                    Add Category
+                    {t("Add Category")}
                 </button>
+                </div>
             </header>
 
             <div className="dashboard-statistics">
@@ -618,7 +641,7 @@ export default function AdminCategories() {
                     <DashboardStatCard
                         key={card.label}
                         {...card}
-                        value={card.value ?? 0}
+                        value={card.value}
                     />
                 ))}
             </div>
@@ -627,8 +650,8 @@ export default function AdminCategories() {
 
                 <div className="management-card-header">
                     <div>
-                        <h2>All Categories</h2>
-                        <p>Organize platform categories.</p>
+                        <h2>{t("All Categories")}</h2>
+                        <p>{t("Organize platform categories.")}</p>
                     </div>
                 </div>
 
@@ -643,7 +666,7 @@ export default function AdminCategories() {
                             aria-hidden="true"
                             style={{
                                 position: "absolute",
-                                left: 12,
+                                insetInlineStart: 12,
                                 top: "50%",
                                 transform: "translateY(-50%)",
                                 color: "#718078",
@@ -654,8 +677,8 @@ export default function AdminCategories() {
                         <input
                             type="search"
                             className="form-control"
-                            placeholder="Search categories..."
-                            aria-label="Search categories"
+                            placeholder={t("Search categories...")}
+                            aria-label={t("Search categories")}
                             maxLength={150}
                             value={filters.search}
                             onChange={event =>
@@ -666,28 +689,28 @@ export default function AdminCategories() {
 
                     <select
                         className="form-select"
-                        aria-label="Category type"
+                        aria-label={t("Category type")}
                         value={filters.type}
                         onChange={event =>
                             changeFilter("type", event.target.value)
                         }
                     >
-                        <option value="">All Types</option>
-                        <option value="main">Main Category</option>
-                        <option value="sub">Subcategory</option>
+                        <option value="">{t("All Types")}</option>
+                        <option value="main">{t("Main Category")}</option>
+                        <option value="sub">{t("Subcategory")}</option>
                     </select>
 
                     <select
                         className="form-select"
-                        aria-label="Category status"
+                        aria-label={t("Category status")}
                         value={filters.status}
                         onChange={event =>
                             changeFilter("status", event.target.value)
                         }
                     >
-                        <option value="">All Statuses</option>
-                        <option value="active">Active</option>
-                        <option value="inactive">Inactive</option>
+                        <option value="">{t("All Statuses")}</option>
+                        <option value="active">{t("Active")}</option>
+                        <option value="inactive">{t("Inactive")}</option>
                     </select>
 
                     <button
@@ -696,7 +719,7 @@ export default function AdminCategories() {
                         onClick={resetFilters}
                     >
                         <RotateCcw size={16} />
-                        Reset
+                        {t("Reset")}
                     </button>
                 </div>
 
@@ -709,26 +732,32 @@ export default function AdminCategories() {
                             className="management-btn-secondary ms-3"
                             onClick={refresh}
                         >
-                            Retry
+                            {t("Retry")}
                         </button>
                     </div>
                 )}
 
+                <div className="yt-admin-catalog-page-size">
+                    <label htmlFor="category-page-size">{t("Records per page")}</label>
+                    <select id="category-page-size" className="form-select" value={perPage} onChange={event => { setLoading(true); setError(""); setPage(1); setPerPage(catalogPageSize(event.target.value)); }}>
+                        {catalogPageSizes.map(size => <option key={size} value={size}>{size}</option>)}
+                    </select>
+                </div>
                 <div className="table-responsive">
                     <table className="table management-table align-middle">
                         <thead>
                             <tr>
                                 {[
-                                    "ID",
-                                    "Category",
-                                    "Arabic Name",
-                                    "Parent",
-                                    "Subcategories",
-                                    "Status",
-                                    "Actions"
+                                    t("ID"),
+                                    t("Category"),
+                                    t("Arabic Name"),
+                                    t("Parent"),
+                                    t("Subcategories"),
+                                    t("Status"),
+                                    t("Actions")
                                 ].map(label => (
                                     <th key={label} scope="col">
-                                        {label}
+                                        {t(label)}
                                     </th>
                                 ))}
                             </tr>
@@ -742,10 +771,10 @@ export default function AdminCategories() {
                                         className="text-center text-muted py-5"
                                     >
                                         {loading
-                                            ? "Loading categories..."
+                                            ? t("Loading categories...")
                                             : error
-                                                ? "Unable to load categories."
-                                                : "No categories found."}
+                                                ? t("Unable to load categories.")
+                                                : t("No categories found.")}
                                     </td>
                                 </tr>
                             ) : categories.map(category => (
@@ -776,8 +805,8 @@ export default function AdminCategories() {
                                     </td>
 
                                     <td>
-                                        {category.parent?.name_en
-                                            ?? "Main Category"}
+                                        {catalogName(category.parent, language)
+                                            ?? t("Main Category")}
                                     </td>
 
                                     <td>{category.children_count}</td>
@@ -789,8 +818,8 @@ export default function AdminCategories() {
                                                 : "neutral"
                                         }`}>
                                             {category.is_active
-                                                ? "Active"
-                                                : "Inactive"}
+                                                ? t("Active")
+                                                : t("Inactive")}
                                         </span>
                                     </td>
 
@@ -799,8 +828,8 @@ export default function AdminCategories() {
                                             <button
                                                 type="button"
                                                 className="management-action"
-                                                title="View Category"
-                                                aria-label="View Category"
+                                                title={t("View Category")}
+                                                aria-label={t("View Category")}
                                                 disabled={actionBusy}
                                                 onClick={() =>
                                                     openCategory(category.id, "view")
@@ -812,8 +841,8 @@ export default function AdminCategories() {
                                             <button
                                                 type="button"
                                                 className="management-action"
-                                                title="Edit Category"
-                                                aria-label="Edit Category"
+                                                title={t("Edit Category")}
+                                                aria-label={t("Edit Category")}
                                                 disabled={actionBusy}
                                                 onClick={() =>
                                                     openCategory(category.id, "edit")
@@ -825,15 +854,16 @@ export default function AdminCategories() {
                                             <button
                                                 type="button"
                                                 className="management-action delete"
-                                                title="Delete Category"
-                                                aria-label="Delete Category"
-                                                disabled={actionBusy}
+                                                title={t("Delete Category")}
+                                                aria-label={t("Delete Category")}
+                                                disabled={actionBusy || Boolean(catalogDeleteReason(category, "category"))}
                                                 onClick={() =>
                                                     handleDelete(category)
                                                 }
                                             >
                                                 <Trash2 size={16} />
                                             </button>
+                                            {catalogDeleteReason(category, "category") && <small className="yt-admin-catalog-note">{t(catalogDeleteReason(category, "category") === "linked" ? t("Linked records exist") : t("Deletion unavailable"))}</small>}
                                         </div>
                                     </td>
 
@@ -843,48 +873,13 @@ export default function AdminCategories() {
                     </table>
                 </div>
 
-                <div className="management-pagination">
-                    <span>
-                        Showing {pagination?.from ?? 0} to{" "}
-                        {pagination?.to ?? 0} of{" "}
-                        {pagination?.total ?? 0} categories
-                    </span>
-
-                    <div className="pagination-buttons">
-                        <button
-                            type="button"
-                            className="management-btn-secondary"
-                            disabled={loading || Boolean(error) || page <= 1}
-                            onClick={() =>
-                                setPage(previous => previous - 1)
-                            }
-                        >
-                            Previous
-                        </button>
-
-                        <span>{page}</span>
-
-                        <button
-                            type="button"
-                            className="management-btn-secondary"
-                            disabled={
-                                loading ||
-                                Boolean(error) ||
-                                page >= (pagination?.last_page ?? 1)
-                            }
-                            onClick={() =>
-                                setPage(previous => previous + 1)
-                            }
-                        >
-                            Next
-                        </button>
-                    </div>
-                </div>
+                <ManagementPagination pagination={pagination} loading={loading || Boolean(error)} onChange={next => { setLoading(true); setError(""); setPage(next); }} language={language} entity="categories" />
             </section>
 
             {modal?.mode === "view" && (
                 <CategoryDetails
                     category={modal.category}
+                    language={language}
                     onClose={() => setModal(null)}
                 />
             )}
@@ -893,6 +888,7 @@ export default function AdminCategories() {
                 modal?.mode === "edit") && (
                 <CategoryForm
                     category={modal.category}
+                    language={language}
                     parents={parents}
                     onClose={() => setModal(null)}
                     onSaved={handleSaved}

@@ -10,6 +10,7 @@ import DiscoveryImage from "./DiscoveryImage";
 
 import { Link } from "react-router-dom";
 import { resolveMedia } from "../../../utils/discoveryMedia";
+import { activityPath } from "../../../utils/unifiedOutingRules.mjs";
 import { experiencePath, pricingUnit } from "../../../utils/experienceDetailsRules.mjs";
 
 export default function ExperienceCard({
@@ -26,7 +27,7 @@ export default function ExperienceCard({
         ? experience.name_ar || experience.name_en
         : experience.name_en || experience.name_ar;
 
-    const businessLocation = experience.business?.location;
+    const businessLocation = experience.location ?? experience.business?.location;
 
     const location = ar
         ? businessLocation?.name_ar || businessLocation?.name_en
@@ -58,7 +59,7 @@ export default function ExperienceCard({
         && price >= 0;
 
     const unit = pricingUnit(experience.pricing_unit, ar);
-    const target = experiencePath(experience.id, date);
+    const target = experience.kind ? activityPath(experience,date) : experiencePath(experience.id,date);
     const linkState = { returnTo };
 
     const priceContent = hasPrice ? (
@@ -152,7 +153,7 @@ export default function ExperienceCard({
                     <div className="yt-explore-card-footer">
                         {priceContent}
                         <Link to={target} state={linkState} className="yt-explore-details">
-                            {ar ? "التفاصيل" : "View details"}
+                            {ar?"تحقق من الحجز":"Check availability"}
                             <ArrowRight size={14} aria-hidden="true" />
                         </Link>
                     </div>

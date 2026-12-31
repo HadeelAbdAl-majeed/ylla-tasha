@@ -1,0 +1,34 @@
+/* Saved items use existing public design tokens, no changes to shared palette. */
+.yt-public .yt-favorite-control { display:flex; flex-direction:column; align-items:flex-end; gap:4px; flex:none; }
+.yt-public .yt-favorite-button { display:inline-flex; align-items:center; justify-content:center; gap:7px; flex:none; width:44px; height:44px; border-radius:50%; border:1px solid var(--yt-ds-control-border); background:var(--yt-ds-surface); color:var(--yt-ds-primary); cursor:pointer; }
+.yt-public .yt-favorite-button.with-label { width:auto; min-width:44px; padding:0 13px; border-radius:var(--yt-ds-radius-control); font-weight:700; }
+.yt-public .yt-favorite-button.is-saved, .yt-public .yt-favorite-button:not(:disabled):hover { background:var(--yt-ds-soft); color:var(--yt-ds-primary); }
+.yt-public .yt-favorite-button:disabled { opacity:.62; cursor:wait; }
+.yt-public .yt-favorite-button:focus-visible { outline:3px solid var(--yt-ds-primary); outline-offset:3px; }
+.yt-public .yt-favorite-error { max-width:105px; font-size:11px; line-height:1.3; color:var(--yt-ds-danger); text-align:end; overflow-wrap:anywhere; }
+.yt-public .yt-mega-explore-card-top .yt-mega-explore-card-copy { flex:1; min-width:0; }
+.yt-public .yt-detail-title-actions .yt-favorite-button { color:var(--yt-ds-primary); }
+.yt-public .yt-saved-toolbar { display:flex; align-items:center; justify-content:space-between; gap:15px; flex-wrap:wrap; margin-bottom:19px; }
+.yt-public .yt-saved-toolbar .yt-account-filters { border:0; padding:0; margin:0; }
+.yt-public .yt-saved-toolbar > span { font-size:13px; color:var(--yt-ds-muted); }
+.yt-public .yt-saved-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:15px; }
+.yt-public .yt-saved-card { display:flex; flex-direction:column; gap:15px; min-width:0; padding:20px; border-radius:var(--yt-ds-radius-panel); border:1px solid var(--yt-ds-border); background:var(--yt-ds-surface); }
+.yt-public .yt-saved-top { display:flex; align-items:flex-start; gap:12px; min-width:0; }
+.yt-public .yt-saved-photo { display:grid; place-items:center; width:56px; height:56px; flex:none; border-radius:11px; color:var(--yt-ds-primary); background:var(--yt-ds-soft); overflow:hidden; }
+.yt-public .yt-saved-photo img { width:100%; height:100%; object-fit:cover; }
+.yt-public .yt-saved-copy { flex:1; min-width:0; }
+.yt-public .yt-saved-copy p { font-size:13px; color:var(--yt-ds-muted); margin:4px 0 0; overflow-wrap:anywhere; }
+.yt-public .yt-saved-copy p.yt-saved-type { margin:0 0 4px; font-weight:700; font-size:11px; text-transform:uppercase; letter-spacing:.04em; }
+.yt-public .yt-saved-copy h3 { font-size:19px; margin:0; }
+.yt-public .yt-saved-bottom { display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-top:auto; padding-top:13px; border-top:1px solid var(--yt-ds-border); }
+.yt-public .yt-saved-bottom strong { color:var(--yt-ds-primary); font-size:16px; }
+.yt-public .yt-saved-bottom small { color:var(--yt-ds-muted); font-size:12px; }
+.yt-public .yt-saved-notice { display:flex; justify-content:space-between; align-items:center; gap:12px; color:var(--yt-ds-surface); background:var(--yt-ds-deep); border-radius:12px; padding:13px 16px; margin-bottom:15px; }
+.yt-public .yt-saved-notice.error { background:var(--yt-ds-danger-bg); color:var(--yt-ds-danger); }
+.yt-public .yt-saved-notice button { min-height:44px; color:var(--yt-ds-accent); background:transparent; border:0; font-weight:700; cursor:pointer; }
+.yt-public .yt-saved-shortcut { display:flex; align-items:center; flex-wrap:wrap; gap:15px; }
+.yt-public .yt-saved-shortcut > div { flex:1; min-width:140px; }
+.yt-public .yt-saved-shortcut h2 { margin:0; font-size:20px; }
+.yt-public .yt-saved-shortcut p { margin:5px 0 0; }
+@media(max-width:1000px) { .yt-public .yt-saved-grid { grid-template-columns:minmax(0,1fr); } }
+@media(max-width:767px) { .yt-public .yt-saved-card { padding:15px; } .yt-public .yt-saved-photo { width:48px; height:48px; } .yt-public .yt-saved-copy h3 { font-size:17px; } .yt-public .yt-saved-top { gap:9px; } .yt-public .yt-saved-grid { gap:12px; } .yt-public .yt-favorite-error { max-width:65px; } }

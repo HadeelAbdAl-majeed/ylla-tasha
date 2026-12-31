@@ -1,3 +1,4 @@
+import { actionText } from "../../utils/adminFinanceActionPresentation.mjs";
 import { useRef, useState } from "react";
 
 import ManagementModal from "./ManagementModal";
@@ -11,7 +12,7 @@ import {
 import {
     formatMoney,
     formatDate,
-    formatLabel
+    formatLabel as rawLabel
 } from "../../utils/adminPaymentRules";
 
 import { getApiError } from "../../utils/management";
@@ -25,8 +26,8 @@ export default function AdminWithdrawalModal({
     action,
     sandbox,
     onClose,
-    onSuccess
-}) {
+    onSuccess, language = "en" }) {
+    const t=text=>actionText(language,text);
     const [reason, setReason] = useState("");
     const [confirmed, setConfirmed] = useState(false);
     const [busy, setBusy] = useState(false);
@@ -98,12 +99,12 @@ export default function AdminWithdrawalModal({
     }
 
     return (
-        <ManagementModal
+        <ManagementModal language={language}
             title={viewing
-                ? "Withdrawal Details"
+                ? t("Withdrawal Details")
                 : rejecting
-                    ? "Reject Withdrawal"
-                    : "Complete Withdrawal"}
+                    ? t("Reject Withdrawal")
+                    : t("Complete Withdrawal")}
             large
             busy={busy}
             onClose={onClose}
@@ -111,9 +112,7 @@ export default function AdminWithdrawalModal({
             <form onSubmit={submit}>
                 <div className="modal-body">
                     <div className="border rounded p-3 mb-4">
-                        <div className="text-muted small">
-                            Requested Amount
-                        </div>
+                        <div className="text-muted small">{t("Requested Amount")}</div>
 
                         <h3 className="mt-2 mb-0">
                             {formatMoney(record.amount, record.currency)}
@@ -123,18 +122,18 @@ export default function AdminWithdrawalModal({
                     <dl className="row">
                         {[
                             ["Withdrawal ID", `#${record.id}`],
-                            ["Business", record.business?.name_en],
+                            ["Business", (language==="ar" ? record.business?.name_ar || record.business?.name_en : record.business?.name_en)],
                             ["Owner", personName(record.business?.owner)],
                             ["Owner Email", record.business?.owner?.email],
-                            ["Method", formatLabel(record.method)],
-                            ["Status", formatLabel(record.status)],
+                            ["Method", t(rawLabel(record.method))],
+                            ["Status", t(rawLabel(record.status))],
                             ["Requested At", formatDate(record.created_at)],
                             ["Processed At", formatDate(record.processed_at)],
                             ["Reviewed By", personName(record.reviewer)],
-                            ["Ledger Status", formatLabel(ledger)]
+                            ["Ledger Status", t(rawLabel(ledger))]
                         ].map(([label, value]) => (
                             <div className="col-md-6 mb-3" key={label}>
-                                <dt className="small text-muted">{label}</dt>
+                                <dt className="small text-muted">{t(label)}</dt>
                                 <dd className="fw-semibold text-break">
                                     {value ?? "—"}
                                 </dd>
@@ -144,7 +143,7 @@ export default function AdminWithdrawalModal({
 
                     {record.rejection_reason && (
                         <div className="alert alert-warning">
-                            <strong>Rejection Reason</strong>
+                            <strong>{t("Rejection Reason")}</strong>
                             <div className="text-break mt-2">
                                 {record.rejection_reason}
                             </div>
@@ -152,22 +151,17 @@ export default function AdminWithdrawalModal({
                     )}
 
                     {ledger === "review_required" && (
-                        <div className="alert alert-danger">
-                            Ledger reconciliation is required.
-                        </div>
+                        <div className="alert alert-danger">{t("Ledger reconciliation is required.")}</div>
                     )}
 
                     {!viewing && (
                         <>
-                            <div className="alert alert-warning">
-                                Sandbox operation. No actual bank or mobile
-                                wallet transfer will occur.
-                            </div>
+                            <div className="alert alert-warning">{t("Sandbox operation. No actual bank or mobile wallet transfer will occur.")}</div>
 
                             <p>
                                 {rejecting
-                                    ? "Rejecting releases the reserved amount without debiting the wallet."
-                                    : "Completing records one withdrawal debit and releases the reservation."}
+                                    ? t("Rejecting releases the reserved amount without debiting the wallet.")
+                                    : t("Completing records one withdrawal debit and releases the reservation.")}
                             </p>
 
                             {rejecting && (
@@ -175,9 +169,7 @@ export default function AdminWithdrawalModal({
                                     <label
                                         className="form-label"
                                         htmlFor="withdrawal-reason"
-                                    >
-                                        Rejection Reason
-                                    </label>
+                                    >{t("Rejection Reason")}</label>
 
                                     <textarea
                                         id="withdrawal-reason"
@@ -211,23 +203,19 @@ export default function AdminWithdrawalModal({
                                 <label
                                     className="form-check-label"
                                     htmlFor="withdrawal-confirmation"
-                                >
-                                    I confirm this withdrawal decision.
-                                </label>
+                                >{t("I confirm this withdrawal decision.")}</label>
                             </div>
                         </>
                     )}
 
                     {error && (
                         <div className="alert alert-danger mt-3" role="alert">
-                            {error}
+                            {t(error)}
                         </div>
                     )}
 
                     {uncertain && (
-                        <p className="text-danger small">
-                            Close this window and refresh before retrying.
-                        </p>
+                        <p className="text-danger small">{t("Close this window and refresh before retrying.")}</p>
                     )}
                 </div>
 
@@ -237,9 +225,7 @@ export default function AdminWithdrawalModal({
                         className="management-btn-secondary"
                         disabled={busy}
                         onClick={onClose}
-                    >
-                        Close
-                    </button>
+                    >{t("Close")}</button>
 
                     {!viewing && (
                         <button
@@ -258,10 +244,10 @@ export default function AdminWithdrawalModal({
                             }
                         >
                             {busy
-                                ? "Processing..."
+                                ? t("Processing...")
                                 : rejecting
-                                    ? "Reject Withdrawal"
-                                    : "Complete Withdrawal"}
+                                    ? t("Reject Withdrawal")
+                                    : t("Complete Withdrawal")}
                         </button>
                     )}
                 </div>

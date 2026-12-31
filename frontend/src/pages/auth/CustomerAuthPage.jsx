@@ -4,6 +4,7 @@ import { Link, Navigate, useLocation, useNavigate, useSearchParams } from "react
 import useAuth from "../../hooks/useAuth";
 import { canAccessPortal, getUserPortal } from "../../utils/authRules";
 import { registerCustomer } from "../../services/authService";
+import { GoogleAuthButton, GoogleAuthCompletion } from "../../components/public/auth/GoogleAuth";
 import { customerAuthPath, customerPayload, customerRequestError, safeCustomerReturn, safeExploreContext, validateCustomer } from "../../utils/customerAuthRules.mjs";
 import "../../styles/public/typography.css";
 import "../../styles/public/pages/customer-auth.css";
@@ -58,7 +59,7 @@ function AuthField({ name, value, onChange, t, error, type = "text", placeholder
     </div>;
 }
 
-function CustomerAuthForm({ registering, language, t, destination, explore, initialEmail, accountCreated }) {
+function CustomerAuthForm({ registering, language, t, destination, explore, initialEmail, accountCreated, googleResult }) {
     const { login } = useAuth();
     const navigate = useNavigate();
     const [form, setForm] = useState({
@@ -68,6 +69,7 @@ function CustomerAuthForm({ registering, language, t, destination, explore, init
     const [errors, setErrors] = useState({});
     const [message, setMessage] = useState("");
     const [submitting, setSubmitting] = useState(false);
+    const [googleBusy, setGoogleBusy] = useState(false);
     const locked = useRef(false);
     const mounted = useRef(true);
     useEffect(() => {
@@ -84,7 +86,7 @@ function CustomerAuthForm({ registering, language, t, destination, explore, init
 
     async function submit(event) {
         event.preventDefault();
-        if (locked.current) return;
+        if (locked.current || googleBusy) return;
         const nextErrors = validateCustomer(form, registering, language);
         setErrors(nextErrors);
         setMessage("");
@@ -118,7 +120,7 @@ function CustomerAuthForm({ registering, language, t, destination, explore, init
     }
 
     function field(name, other = {}) {
-        return <AuthField name={name} value={form[name]} onChange={change} t={t} error={errors[name]} disabled={submitting} {...other} />;
+        return <AuthField name={name} value={form[name]} onChange={change} t={t} error={errors[name]} disabled={submitting || googleBusy} {...other} />;
     }
 
     const Arrow = language === "ar" ? ArrowLeft : ArrowRight;
@@ -135,10 +137,12 @@ function CustomerAuthForm({ registering, language, t, destination, explore, init
             {registering && field("phone", { type: "tel", placeholder: "+962 7X XXX XXXX", autoComplete: "tel", maxLength: 20 })}
             {field("password", { type: "password", placeholder: t.passwordPlaceholder, autoComplete: registering ? "new-password" : "current-password", maxLength: 72 })}
             {registering ? field("password_confirmation", { type: "password", placeholder: t.confirmPlaceholder, autoComplete: "new-password", maxLength: 72 })
-                : <label className="yt-auth-remember"><input type="checkbox" name="remember" checked={form.remember} onChange={change} disabled={submitting} />{t.remember}</label>}
+                : <label className="yt-auth-remember"><input type="checkbox" name="remember" checked={form.remember} onChange={change} disabled={submitting || googleBusy} />{t.remember}</label>}
+            {!registering && <p className="yt-auth-switch"><Link to="/forgot-password">{language === "ar" ? "نسيت كلمة المرور؟" : "Forgot password?"}</Link></p>}
             {message && <p className="yt-auth-error" role="alert">{message}</p>}
-            <button type="submit" className="yt-auth-submit" disabled={submitting}>{submitting ? t.working : registering ? t.create : t.signIn}<Arrow size={19} aria-hidden="true" /></button>
+            <button type="submit" className="yt-auth-submit" disabled={submitting || googleBusy}>{submitting ? t.working : registering ? t.create : t.signIn}<Arrow size={19} aria-hidden="true" /></button>
         </form>
+        <GoogleAuthButton language={language} destination={destination} explore={explore} result={googleResult} disabled={submitting} onBusyChange={setGoogleBusy} />
         <p className="yt-auth-switch">{registering ? t.existing : t.newUser}{" "}
             {submitting ? <span>{registering ? t.signIn : t.registerLink}</span> : <Link to={customerAuthPath(registering ? "login" : "register", destination, explore)} replace>
                 {registering ? t.signIn : t.registerLink}</Link>}
@@ -150,6 +154,7 @@ export default function CustomerAuthPage({ mode = "login" }) {
     const registering = mode === "register";
     const [language, setLanguage] = useState(() => localStorage.getItem("yt-language") === "ar" ? "ar" : "en");
     const [params] = useSearchParams();
+    const googleResult = params.get("google");
     const location = useLocation();
     const { user, loading, sessionError, logout } = useAuth();
     const [signingOut, setSigningOut] = useState(false);
@@ -213,8 +218,8 @@ export default function CustomerAuthPage({ mode = "login" }) {
                         {logoutError && <p className="yt-auth-error" role="alert">{logoutError}</p>}
                         <button type="button" className="yt-auth-submit" disabled={signingOut} onClick={signOut}>{t.signOut}<LogOut size={18} /></button>
                         <p className="yt-auth-switch"><Link to={`/${portal}/dashboard`}>{t.dashboard}</Link></p>
-                    </> : <CustomerAuthForm key={mode} registering={registering} language={language} t={t} destination={destination}
-                        explore={explore} initialEmail={location.state?.email} accountCreated={location.state?.accountCreated === true} />}
+                    </> : googleResult === "complete" ? <GoogleAuthCompletion language={language} destination={destination} explore={explore} /> : <CustomerAuthForm key={mode} registering={registering} language={language} t={t} destination={destination}
+                        explore={explore} initialEmail={location.state?.email} accountCreated={location.state?.accountCreated === true} googleResult={googleResult} />}
             </section>
         </div>
         <footer className="yt-auth-footer">© 2026 Ylla Tasha</footer>

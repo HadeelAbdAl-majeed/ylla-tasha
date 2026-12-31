@@ -7,6 +7,9 @@ use App\Models\User;
 use App\Models\Business;
 use App\Models\Service;
 use App\Models\Booking;
+use App\Models\VerificationRequest;
+use App\Models\Withdrawal;
+use App\Models\Report;
 use Illuminate\Http\JsonResponse;
 
 class DashboardController extends Controller
@@ -117,6 +120,11 @@ class DashboardController extends Controller
 
             'data' => [
                 'statistics' => $statistics,
+                'action_queue' => [
+                    'verification_requests' => VerificationRequest::where('status', 'pending')->count(),
+                    'withdrawals' => Withdrawal::where('status', 'pending')->count(),
+                    'reports' => Report::whereIn('status', ['pending', 'reviewing'])->count(),
+                ],
                 'booking_status' => $bookingStatus,
                 'booking_activity' => $bookingActivity,
                 'recent_bookings' => $recentBookings,

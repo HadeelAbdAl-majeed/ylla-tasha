@@ -7,8 +7,13 @@ export function safeCustomerReturn(value) {
     if (typeof value !== "string" || value.length > 1800 || !value.startsWith("/")
         || value.startsWith("//") || /[\\\u0000-\u001f\u007f]/.test(value)) return FALLBACK;
     const path = value.split(/[?#]/, 1)[0];
-    if (path !== "/" && path !== "/explore" && !/^\/experiences\/\d+$/.test(path)) return FALLBACK;
+    if (path === "/destinations") return value;
+    if (/^\/(?:places|activities)(?:\/[^/]+)?$/.test(path)) return "/explore";
+    if (path !== "/planner" && path !== "/" && path !== "/explore" && path !== "/account" && path !== "/account/bookings" && path !== "/account/owner-application" && path !== "/account/settings" && path !== "/account/saved" && path !== "/account/reviews" && path !== "/account/reports" && path !== "/account/payments" && path !== "/account/notifications" && path !== "/outings" && path !== "/outings/new" && path !== "/account/outings"
+        && !/^\/experiences\/\d+$/.test(path) && !/^\/account\/bookings\/\d+$/.test(path) && !/^\/outings\/\d+(?:\/edit)?$/.test(path) && !/^\/account\/outings\/\d+$/.test(path)) return FALLBACK;
     if (path.startsWith("/experiences/") && !validId(path.split("/")[2])) return FALLBACK;
+    if (path.startsWith("/account/bookings/") && !validId(path.split("/")[3])) return FALLBACK;
+    if (/^\/(?:account\/)?outings\/\d+/.test(path) && !validId(path.split("/")[path.startsWith("/account/") ? 3 : 2])) return FALLBACK;
     return value;
 }
 

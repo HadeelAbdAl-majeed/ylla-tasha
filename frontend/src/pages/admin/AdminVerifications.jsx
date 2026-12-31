@@ -11,9 +11,7 @@ import {
     Eye,
     FileText,
     Check,
-    X,
-    ChevronLeft,
-    ChevronRight
+    X
 } from "lucide-react";
 
 import Swal from "sweetalert2";
@@ -21,6 +19,10 @@ import "sweetalert2/dist/sweetalert2.min.css";
 
 import DashboardStatCard from "../../components/dashboard/DashboardStatCard";
 import ManagementModal from "../../components/management/ManagementModal";
+import ManagementPagination from "../../components/management/ManagementPagination";
+import useAdminCatalogLanguage from "../../hooks/useAdminCatalogLanguage";
+import { catalogName, catalogPageSizes, catalogPageSize } from "../../utils/adminCatalogRules.mjs";
+import { verificationText } from "../../utils/adminVerificationPresentation.mjs";
 
 import {
     getVerifications,
@@ -48,12 +50,12 @@ import {
     documentFilename
 } from "../../utils/verificationRules";
 
-function notify(icon, text, target = document.body) {
+function notify(language, icon, text, target = document.body) {
     return Swal.fire({
         target,
         icon,
-        title: icon === "success" ? "Success" : "Error",
-        text,
+        title: verificationText(language, icon === "success" ? "Success" : "Error"),
+        text: verificationText(language, text),
         confirmButtonColor: "#197653"
     });
 }
@@ -62,8 +64,10 @@ function VerificationDetails({
     verification,
     onClose,
     onProcessed,
-    onConflict
+    onConflict,
+    language
 }) {
+    const t = text => verificationText(language, text);
     const [processing, setProcessing] = useState(false);
     const [downloading, setDownloading] = useState(null);
 
@@ -77,27 +81,27 @@ function VerificationDetails({
     }
 
     const details = [
-        ["Request ID", verification.id],
-        ["Applicant", fullName(verification.user)],
-        ["Email", verification.user?.email],
-        ["Phone", verification.user?.phone],
-        ["Account Status", formatLabel(verification.user?.status)],
-        ["Owner Status", formatLabel(verification.user?.owner_status)],
-        ["Verification Type", formatLabel(verification.type)],
-        ["Business", verification.business?.name_en],
-        ["Business Verification", formatLabel(
+        [t("Request ID"), verification.id],
+        [t("Applicant"), fullName(verification.user)],
+        [t("Email"), verification.user?.email],
+        [t("Phone"), verification.user?.phone],
+        [t("Account Status"), t(formatLabel(verification.user?.status))],
+        [t("Owner Status"), t(formatLabel(verification.user?.owner_status))],
+        [t("Verification Type"), t(formatLabel(verification.type))],
+        [t("Business"), catalogName(verification.business, language)],
+        [t("Business Verification"), t(formatLabel(
             verification.business?.verification_status
-        )],
-        ["Request Status", formatLabel(verification.status)],
-        ["Notes", verification.notes],
-        ["Rejection Reason", verification.rejection_reason],
-        ["Submitted At", formatDate(verification.created_at)],
-        ["Reviewed By", fullName(verification.reviewer)],
-        ["Reviewed At", formatDate(verification.reviewed_at)]
+        ))],
+        [t("Request Status"), t(formatLabel(verification.status))],
+        [t("Notes"), verification.notes],
+        [t("Rejection Reason"), verification.rejection_reason],
+        [t("Submitted At"), formatDate(verification.created_at)],
+        [t("Reviewed By"), fullName(verification.reviewer)],
+        [t("Reviewed At"), formatDate(verification.reviewed_at)]
     ];
 
     async function downloadDocument(documentId) {
-        if (busy) return;
+        if (busy || !documents.some(item => item.id === documentId && item.file_available === true)) return;
 
         setDownloading(documentId);
 
@@ -131,7 +135,7 @@ function VerificationDetails({
                 }, 1000);
             }
         } catch (error) {
-            let message = "Unable to download the document.";
+            let message = t("Unable to download the document.");
 
             if (error.response?.data instanceof Blob) {
                 try {
@@ -147,15 +151,14 @@ function VerificationDetails({
                 message = getApiError(error);
             }
 
-            await notify("error", message, modalTarget());
+            await notify(language, "error", message, modalTarget());
         } finally {
             setDownloading(null);
         }
     }
 
     async function handleDecisionError(error) {
-        await notify(
-            "error",
+        await notify(language, "error",
             getApiError(error),
             modalTarget()
         );
@@ -173,12 +176,12 @@ function VerificationDetails({
         try {
             const confirmation = await Swal.fire({
                 target: modalTarget(),
-                title: "Approve Verification?",
-                text: "Confirm that you have reviewed the supporting documents.",
+                title: t("Approve Verification?"),
+                text: t("Confirm that you have reviewed the supporting documents."),
                 icon: "question",
                 showCancelButton: true,
-                confirmButtonText: "Yes, Approve",
-                cancelButtonText: "Cancel",
+                confirmButtonText: t("Yes, Approve"),
+                cancelButtonText: t("Cancel"),
                 confirmButtonColor: "#197653",
                 reverseButtons: true,
                 focusCancel: true,
@@ -193,7 +196,7 @@ function VerificationDetails({
 
             onProcessed();
 
-            await notify("success", response.message);
+            await notify(language, "success", response.message);
         } catch (error) {
             await handleDecisionError(error);
         } finally {
@@ -209,22 +212,22 @@ function VerificationDetails({
         try {
             const confirmation = await Swal.fire({
                 target: modalTarget(),
-                title: "Reject Verification?",
+                title: t("Reject Verification?"),
                 input: "textarea",
-                inputLabel: "Rejection Reason",
-                inputPlaceholder: "Enter the reason for rejection...",
+                inputLabel: t("Rejection Reason"),
+                inputPlaceholder: t("Enter the reason for rejection..."),
                 inputAttributes: {
                     maxlength: "5000"
                 },
                 icon: "warning",
                 showCancelButton: true,
-                confirmButtonText: "Yes, Reject",
-                cancelButtonText: "Cancel",
+                confirmButtonText: t("Yes, Reject"),
+                cancelButtonText: t("Cancel"),
                 confirmButtonColor: "#dc3545",
                 reverseButtons: true,
                 returnFocus: false,
                 inputValidator: value =>
-                    validateRejectionReason(value) || undefined
+                    t(validateRejectionReason(value)) || undefined
             });
 
             if (!confirmation.isConfirmed) return;
@@ -237,8 +240,7 @@ function VerificationDetails({
                 validateRejectionReason(reason);
 
             if (validationError) {
-                await notify(
-                    "error",
+                await notify(language, "error",
                     validationError,
                     modalTarget()
                 );
@@ -253,7 +255,7 @@ function VerificationDetails({
 
             onProcessed();
 
-            await notify("success", response.message);
+            await notify(language, "success", response.message);
         } catch (error) {
             await handleDecisionError(error);
         } finally {
@@ -263,7 +265,8 @@ function VerificationDetails({
 
     return (
         <ManagementModal
-            title="Verification Details"
+            language={language}
+            title={t("Verification Details")}
             onClose={onClose}
             busy={busy}
             large
@@ -274,9 +277,9 @@ function VerificationDetails({
                         {details.map(([label, value]) => (
                             <div
                                 className="management-detail-row"
-                                key={label}
+                                key={t(label)}
                             >
-                                <strong>{label}</strong>
+                                <strong>{t(label)}</strong>
 
                                 <span style={{
                                     overflowWrap: "anywhere",
@@ -292,12 +295,15 @@ function VerificationDetails({
                         <hr className="my-4" />
 
                         <h6 className="verification-section-title">
-                            Supporting Documents
+                            {t("Supporting Documents")}
                         </h6>
 
+                        {isPending(verification) && !canApprove(verification) && (
+                            <div className="alert alert-warning" role="status">{t("All supporting documents must be available before approval.")}</div>
+                        )}
                         {!documents.length ? (
                             <p className="text-muted">
-                                No supporting documents uploaded.
+                                {t("No supporting documents uploaded.")}
                             </p>
                         ) : documents.map(item => (
                             <div
@@ -308,21 +314,22 @@ function VerificationDetails({
                                     <FileText size={18} />
 
                                     <span>
-                                        {formatLabel(item.document_type)}
+                                        {t(formatLabel(item.document_type))}
+                                        {item.file_available !== true && <small className="text-danger d-block">{t("Missing file")}</small>}
                                     </span>
                                 </div>
 
                                 <button
                                     type="button"
                                     className="management-secondary-btn"
-                                    disabled={busy}
+                                    disabled={busy || item.file_available !== true}
                                     onClick={() =>
                                         downloadDocument(item.id)
                                     }
                                 >
                                     {downloading === item.id
-                                        ? "Downloading..."
-                                        : "Download"}
+                                        ? t("Downloading...")
+                                        : t("Download")}
                                 </button>
                             </div>
                         ))}
@@ -335,7 +342,7 @@ function VerificationDetails({
                             disabled={busy}
                             onClick={close}
                         >
-                            Close
+                            {t("Close")}
                         </button>
 
                         {isPending(verification) && (
@@ -347,7 +354,7 @@ function VerificationDetails({
                                     onClick={reject}
                                 >
                                     <X size={17} />
-                                    Reject
+                                    {t("Reject")}
                                 </button>
 
                                 <button
@@ -357,7 +364,7 @@ function VerificationDetails({
                                     onClick={approve}
                                 >
                                     <Check size={17} />
-                                    Approve
+                                    {t("Approve")}
                                 </button>
                             </>
                         )}
@@ -369,8 +376,11 @@ function VerificationDetails({
 }
 
 export default function AdminVerifications() {
+    const { language, toggleLanguage } = useAdminCatalogLanguage();
+    const t = text => verificationText(language, text);
     const [filters, setFilters] = useState(emptyFilters);
     const [page, setPage] = useState(1);
+    const [perPage, setPerPage] = useState(10);
     const [version, setVersion] = useState(0);
     const [result, setResult] = useState(null);
     const [loading, setLoading] = useState(true);
@@ -384,7 +394,7 @@ export default function AdminVerifications() {
         async function load() {
             try {
                 const response = await getVerifications(
-                    makeFilterParams(filters, page),
+                    { ...makeFilterParams(filters, page), per_page: perPage },
                     controller.signal
                 );
 
@@ -417,7 +427,7 @@ export default function AdminVerifications() {
             clearTimeout(timer);
             controller.abort();
         };
-    }, [filters, page, version]);
+    }, [filters, page, perPage, version]);
 
     function changeFilter(name, value) {
         setFilters(previous => ({
@@ -464,8 +474,7 @@ export default function AdminVerifications() {
 
             setSelected(verification);
         } catch (requestError) {
-            await notify(
-                "error",
+            await notify(language, "error",
                 getApiError(requestError)
             );
         } finally {
@@ -479,20 +488,20 @@ export default function AdminVerifications() {
 
     const cards = [
         [
-            "Total Requests", "total", Shield,
-            "green", "All verification requests"
+            t("Total Requests"), "total", Shield,
+            "green", t("All verification requests")
         ],
         [
-            "Pending Requests", "pending", Clock,
-            "gold", "Awaiting admin review"
+            t("Pending Requests"), "pending", Clock,
+            "gold", t("Awaiting admin review")
         ],
         [
-            "Approved Requests", "approved", ShieldCheck,
-            "green", "Approved verifications"
+            t("Approved Requests"), "approved", ShieldCheck,
+            "green", t("Approved verifications")
         ],
         [
-            "Rejected Requests", "rejected", ShieldX,
-            "gold", "Rejected verifications"
+            t("Rejected Requests"), "rejected", ShieldX,
+            "gold", t("Rejected verifications")
         ]
     ];
 
@@ -500,39 +509,45 @@ export default function AdminVerifications() {
         <div
             id="verificationsManagement"
             className="management-page"
+            lang={language}
+            dir={language === "ar" ? "rtl" : "ltr"}
         >
             <header className="management-header">
                 <div>
-                    <h1>Verification Management</h1>
+                    <h1>{t("Verification Management")}</h1>
 
                     <p>
-                        Review owner and business verification requests.
+                        {t("Review owner and business verification requests.")}
                     </p>
                 </div>
+                <button type="button" className="management-secondary-btn" onClick={toggleLanguage} disabled={detailsLoading}>{language === "ar" ? "English" : "العربية"}</button>
             </header>
 
             <div className="dashboard-statistics">
                 {cards.map(([label, key, Icon, color, description]) => (
                     <DashboardStatCard
                         key={key}
-                        label={label}
+                        label={t(label)}
                         value={statistics[key]}
                         icon={Icon}
                         color={color}
-                        description={description}
+                        description={t(description)}
                     />
                 ))}
             </div>
 
             <section className="management-card">
                 <div className="management-filters">
+                    <select className="form-select" aria-label={t("Records per page")} value={perPage} onChange={event => { setPerPage(catalogPageSize(event.target.value)); setPage(1); setLoading(true); setError(""); }}>
+                        {catalogPageSizes.map(size => <option key={size} value={size}>{size}</option>)}
+                    </select>
                     <div className="management-search">
                         <Search
                             size={17}
                             aria-hidden="true"
                             style={{
                                 position: "absolute",
-                                left: 12,
+                                insetInlineStart: 12,
                                 top: "50%",
                                 transform: "translateY(-50%)",
                                 color: "#718078",
@@ -543,8 +558,8 @@ export default function AdminVerifications() {
                         <input
                             type="search"
                             className="form-control"
-                            placeholder="Search applicant or business..."
-                            aria-label="Search applicant or business"
+                            placeholder={t("Search applicant or business...")}
+                            aria-label={t("Search applicant or business")}
                             maxLength={200}
                             value={filters.search}
                             onChange={event =>
@@ -558,7 +573,7 @@ export default function AdminVerifications() {
 
                     <select
                         className="form-select"
-                        aria-label="Verification type"
+                        aria-label={t("Verification type")}
                         value={filters.type}
                         onChange={event =>
                             changeFilter(
@@ -567,21 +582,21 @@ export default function AdminVerifications() {
                             )
                         }
                     >
-                        <option value="">All Types</option>
+                        <option value="">{t("All Types")}</option>
 
                         {verificationTypes.map(type => (
                             <option
                                 key={type.value}
                                 value={type.value}
                             >
-                                {type.label}
+                                {t(type.label)}
                             </option>
                         ))}
                     </select>
 
                     <select
                         className="form-select"
-                        aria-label="Verification status"
+                        aria-label={t("Verification status")}
                         value={filters.status}
                         onChange={event =>
                             changeFilter(
@@ -590,11 +605,11 @@ export default function AdminVerifications() {
                             )
                         }
                     >
-                        <option value="">All Statuses</option>
+                        <option value="">{t("All Statuses")}</option>
 
                         {verificationStatuses.map(status => (
                             <option key={status} value={status}>
-                                {formatLabel(status)}
+                                {t(formatLabel(status))}
                             </option>
                         ))}
                     </select>
@@ -605,20 +620,20 @@ export default function AdminVerifications() {
                         onClick={reset}
                     >
                         <RotateCcw size={16} />
-                        Reset
+                        {t("Reset")}
                     </button>
                 </div>
 
                 {error && (
                     <div className="alert alert-danger" role="alert">
-                        {error}
+                        {t(error)}
 
                         <button
                             type="button"
                             className="management-secondary-btn ms-3"
                             onClick={refresh}
                         >
-                            Retry
+                            {t("Retry")}
                         </button>
                     </div>
                 )}
@@ -628,17 +643,17 @@ export default function AdminVerifications() {
                         <thead>
                             <tr>
                                 {[
-                                    "ID",
-                                    "Applicant",
-                                    "Type",
-                                    "Business",
-                                    "Documents",
-                                    "Status",
-                                    "Submitted At",
-                                    "Actions"
+                                    t("ID"),
+                                    t("Applicant"),
+                                    t("Type"),
+                                    t("Business"),
+                                    t("Documents"),
+                                    t("Status"),
+                                    t("Submitted At"),
+                                    t("Actions")
                                 ].map(label => (
                                     <th key={label} scope="col">
-                                        {label}
+                                        {t(label)}
                                     </th>
                                 ))}
                             </tr>
@@ -652,10 +667,10 @@ export default function AdminVerifications() {
                                         className="text-center py-4 text-muted"
                                     >
                                         {loading
-                                            ? "Loading verification requests..."
+                                            ? t("Loading verification requests...")
                                             : error
-                                                ? "Unable to load verification requests."
-                                                : "No verification requests found."}
+                                                ? t("Unable to load verification requests.")
+                                                : t("No verification requests found.")}
                                     </td>
                                 </tr>
                             ) : verifications.map(verification => (
@@ -681,11 +696,11 @@ export default function AdminVerifications() {
                                     </td>
 
                                     <td>
-                                        {formatLabel(verification.type)}
+                                        {t(formatLabel(verification.type))}
                                     </td>
 
                                     <td>
-                                        {verification.business?.name_en ?? "—"}
+                                        {catalogName(verification.business, language) ?? "—"}
                                     </td>
 
                                     <td>
@@ -696,7 +711,7 @@ export default function AdminVerifications() {
                                         <span className={
                                             `management-badge ${badgeColor(verification.status)}`
                                         }>
-                                            {formatLabel(verification.status)}
+                                            {t(formatLabel(verification.status))}
                                         </span>
                                     </td>
 
@@ -708,8 +723,8 @@ export default function AdminVerifications() {
                                         <button
                                             type="button"
                                             className="management-action-btn"
-                                            title="Review Verification"
-                                            aria-label="Review Verification"
+                                            title={t("Review Verification")}
+                                            aria-label={t("Review Verification")}
                                             disabled={detailsLoading}
                                             onClick={() =>
                                                 openDetails(verification.id)
@@ -724,47 +739,12 @@ export default function AdminVerifications() {
                     </table>
                 </div>
 
-                <div className="management-pagination">
-                    <span>
-                        Showing {pagination?.from ?? 0}–
-                        {pagination?.to ?? 0} of{" "}
-                        {pagination?.total ?? 0} requests
-                    </span>
-
-                    <div className="d-flex align-items-center gap-2">
-                        <button
-                            type="button"
-                            className="management-secondary-btn"
-                            aria-label="Previous page"
-                            disabled={loading || Boolean(error) || page <= 1}
-                            onClick={() => changePage(page - 1)}
-                        >
-                            <ChevronLeft size={17} />
-                        </button>
-
-                        <span className="management-current-page">
-                            {page}
-                        </span>
-
-                        <button
-                            type="button"
-                            className="management-secondary-btn"
-                            aria-label="Next page"
-                            disabled={
-                                loading ||
-                                Boolean(error) ||
-                                page >= (pagination?.last_page ?? 1)
-                            }
-                            onClick={() => changePage(page + 1)}
-                        >
-                            <ChevronRight size={17} />
-                        </button>
-                    </div>
-                </div>
+                <ManagementPagination pagination={pagination} loading={loading || Boolean(error)} onChange={changePage} language={language} entity="requests" />
             </section>
 
             {selected && (
                 <VerificationDetails
+                    language={language}
                     key={selected.id}
                     verification={selected}
                     onClose={() => setSelected(null)}

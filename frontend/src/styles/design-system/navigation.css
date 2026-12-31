@@ -1,0 +1,55 @@
+/* Scoped public navigation. Keep the approved theme and actual destinations. */
+.yt-public .yt-mega-nav .yt-mega-desktop-links { display:flex; align-items:center; gap:clamp(12px,1.6vw,30px); }
+.yt-public .yt-mega-nav .yt-mega-mobile-links { display:none; }
+.yt-public .yt-mega-nav a[data-active] { color:var(--yt-ds-accent); }
+.yt-public .yt-mega-nav .yt-new-account[open] .yt-new-account-panel { display:grid; }
+.yt-public .yt-mega-nav .yt-new-account:not([open]) .yt-new-account-panel { display:none; }
+.yt-public .yt-mega-nav .yt-new-account-panel { width:min(280px,calc(100vw - 32px)); min-width:0; overflow-wrap:anywhere; }
+.yt-public .yt-mega-nav .yt-new-account-panel a,
+.yt-public .yt-mega-nav .yt-new-account-panel button { min-height:44px; display:flex; align-items:center; padding:10px 0; border-bottom:1px solid var(--yt-ds-border); }
+.yt-public .yt-mega-nav .yt-new-account-panel :focus-visible { outline-color:var(--yt-ds-primary); }
+.yt-public .yt-mega-nav .yt-new-nav-inner { gap:clamp(12px,2vw,32px); }
+.yt-public .yt-mega-nav .yt-new-nav-actions { gap:clamp(10px,1.25vw,20px); }
+@media(max-width:1240px) {
+    .yt-public .yt-mega-nav .yt-new-nav-inner { justify-content:space-between; gap:10px; }
+    .yt-public .yt-mega-nav .yt-new-navigation { display:none; position:absolute; top:100%; inset-inline:0; flex-direction:column; align-items:stretch; padding:12px 24px 20px; background:var(--yt-ds-deep); max-height:calc(100vh - 82px); max-height:calc(100dvh - 82px); overflow-y:auto; box-shadow:0 12px 20px #0002; }
+    .yt-public .yt-mega-nav .yt-new-navigation.is-open { display:flex; }
+    .yt-public .yt-mega-nav .yt-mega-desktop-links,
+    .yt-public .yt-mega-nav .yt-new-currency,
+    .yt-public .yt-mega-nav .yt-new-join,
+    .yt-public .yt-mega-nav .yt-mega-guest-login { display:none; }
+    .yt-public .yt-mega-nav .yt-mega-mobile-links { display:grid; }
+    .yt-public .yt-mega-nav .yt-mega-mobile-links a { display:flex; align-items:center; justify-content:space-between; min-height:48px; padding:12px 0; border-bottom:1px solid #ffffff20; white-space:normal; }
+    .yt-public .yt-mega-nav .yt-mega-mobile-links .yt-new-mobile-join { display:flex; justify-content:center; color:var(--yt-ds-deep); padding:12px; margin-top:12px; text-align:center; }
+    .yt-public .yt-mega-nav .yt-mega-mobile-heading { font-size:12px; font-weight:700; color:#c9ddd2; margin-top:16px; }
+    .yt-public .yt-mega-nav .yt-mega-mobile-currency { color:#c9ddd2; font-size:12px; margin-top:16px; }
+    .yt-public .yt-mega-nav .yt-new-menu { display:inline-flex; min-width:44px; }
+}
+@media(max-width:680px) {
+    .yt-public .yt-mega-nav .yt-new-navigation { padding-inline:18px; max-height:calc(100vh - 70px); max-height:calc(100dvh - 70px); }
+    .yt-public .yt-mega-nav .yt-mega-account-label { display:none; }
+    .yt-public .yt-mega-nav .yt-new-account-panel { inset-inline-end:0; width:min(230px,calc(100vw - 96px)); }
+    .yt-public .yt-mega-nav .yt-new-nav-actions { gap:7px; }
+}
+@media(max-width:360px) {
+    .yt-public .yt-mega-nav .yt-new-account summary > svg:last-child { display:none; }
+}
+/* Scoped portal group styling; existing sidebar shell and route guards stay intact. */
+.admin-sidebar .yt-portal-group { border-bottom:1px solid #ffffff19; }
+.admin-sidebar .yt-portal-group:last-child { border-bottom:0; }
+.admin-sidebar .yt-portal-group summary { min-height:44px; display:flex; align-items:center; justify-content:space-between; gap:8px; padding:9px 12px; cursor:pointer; color:#c9ddd2; font-weight:700; font-size:12px; list-style:none; }
+.admin-sidebar .yt-portal-group summary::-webkit-details-marker { display:none; }
+.admin-sidebar .yt-portal-group summary svg { width:16px; height:16px; flex-shrink:0; }
+.admin-sidebar .yt-portal-group[open] summary svg { transform:rotate(180deg); }
+.admin-sidebar .yt-portal-group summary:focus-visible { outline:2px solid var(--yt-ds-accent); outline-offset:-2px; }
+.admin-sidebar .yt-portal-group .sidebar-link { padding-inline-start:16px; min-height:44px; }
+.admin-sidebar .sidebar-menu .sidebar-link.active { background:var(--yt-ds-soft); color:var(--yt-ds-deep); box-shadow:inset 3px 0 var(--yt-ds-accent); }
+.admin-sidebar .sidebar-menu .sidebar-link.active [data-lucide] { color:var(--yt-ds-primary); }
+
+.admin-sidebar .yt-portal-close { display:none; }
+@media(max-width:991px) {
+    .admin-sidebar:not(.is-open) { visibility:hidden; }
+    .admin-sidebar.is-open { visibility:visible; }
+    .admin-sidebar .yt-portal-close { display:grid; place-items:center; flex-shrink:0; width:44px; height:44px; margin:8px 10px 0 auto; border:1px solid #ffffff66; border-radius:10px; background:transparent; color:white; }
+    .admin-sidebar .yt-portal-close:focus-visible { outline:2px solid var(--yt-ds-accent); outline-offset:2px; }
+}

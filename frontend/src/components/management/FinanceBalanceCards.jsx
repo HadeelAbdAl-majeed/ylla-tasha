@@ -14,27 +14,28 @@ export default function FinanceBalanceCards({
     loading,
     error,
     withdrawalMode,
+    ar, t,
 }) {
     const visible = wallet && !loading && !error;
 
     const cards = [
         {
             label: "Balance",
-            value: formatMoney(wallet?.balance),
+            value: formatMoney(wallet?.balance, "JOD", ar),
             icon: Wallet,
             color: "green",
             description: "Recorded cash balance",
         },
         {
             label: "Reserved Balance",
-            value: formatMoney(wallet?.reserved),
+            value: formatMoney(wallet?.reserved, "JOD", ar),
             icon: Clock,
             color: "gold",
             description: "Reserved withdrawal funds",
         },
         {
             label: "Available Balance",
-            value: formatMoney(wallet?.available),
+            value: formatMoney(wallet?.available, "JOD", ar),
             icon: CircleCheck,
             color: "green",
             description: "Available for withdrawal",
@@ -68,14 +69,14 @@ export default function FinanceBalanceCards({
 
                         <div className="stat-card-content">
                             <span className="stat-card-label">
-                                {card.label}
+                                {t(card.label)}
                             </span>
 
                             <h2>
                                 {visible ? card.value : "—"}
                             </h2>
 
-                            <p>{card.description}</p>
+                            <p>{t(card.description)}</p>
                         </div>
                     </article>
                 );

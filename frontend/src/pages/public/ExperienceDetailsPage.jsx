@@ -1,14 +1,19 @@
+import ReportButton from "../../components/public/reports/ReportButton";
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useOutletContext, useParams, useSearchParams } from "react-router-dom";
-import { ArrowRight, CalendarDays, ChevronRight, ChevronLeft, Clock, Heart, MapPin,
+import { ArrowRight, CalendarDays, ChevronRight, ChevronLeft, Clock, MapPin,
     Share, ShieldCheck, Star, Sun, Users, X, Image as PhotoIcon, CreditCard, Compass } from "lucide-react";
+import useExperienceFavorites from "../../hooks/useExperienceFavorites";
+import FavoriteButton from "../../components/public/favorites/FavoriteButton";
 import DiscoveryImage from "../../components/public/cards/DiscoveryImage";
-import ExperienceCard from "../../components/public/cards/ExperienceCard";
+import ExploreResultCard from "../../components/public/explore/ExploreResultCard";
+import CheckoutPage from "./CheckoutPage";
 import ExperienceBooking from "../../components/public/details/ExperienceBooking";
 import { getExperience, getExperienceReviews } from "../../services/experienceDetailsService";
-import { searchExperiences } from "../../services/discoveryService";
+import { searchExploreOutings } from "../../services/discoveryService";
 import { resolveMedia } from "../../utils/discoveryMedia";
 import { validExperienceId, safeExploreReturn, formatFils, priceInFils } from "../../utils/experienceDetailsRules.mjs";
+import { publicExperienceDescription } from "../../utils/photoAttributions.mjs";
 import "../../styles/public/components/discovery.css";
 import "../../styles/public/pages/explore.css";
 import "../../styles/public/pages/experience-details.css";
@@ -30,7 +35,7 @@ function Gallery({ experience, language }) {
     const dialogRef = useRef(null);
     const [active, setActive] = useState(0);
     const photos = [...new Map([experience.primary_media, ...(Array.isArray(experience.media) ? experience.media : [])]
-        .filter(item => resolveMedia(item)).map(item => [String(item.id), item])).values()];
+        .filter(item => resolveMedia(item)).map(item => [resolveMedia(item), item])).values()];
     const name = localized(experience, "name", ar);
     const current = photos[active] || photos[0];
 
@@ -43,12 +48,13 @@ function Gallery({ experience, language }) {
         return <DiscoveryImage src={resolveMedia(item)} alt={localized(item, "alt_text", ar) || name} />;
     }
 
+    if (!photos.length) return null;
+
     return (
         <>
             <div className={`yt-detail-gallery${photos.length < 2 ? " is-single" : ""}`}>
-                {photos.length ? <button type="button" className="yt-detail-photo" onClick={() => show(0)}
+                <button type="button" className="yt-detail-photo" onClick={() => show(0)}
                     aria-label={ar ? "افتح الصورة الأولى" : "Open first photo"}>{picture(photos[0])}</button>
-                    : <div className="yt-detail-photo yt-detail-photo-empty"><PhotoIcon size={42} aria-hidden="true" /><span>{ar ? "لا توجد صور لهذه التجربة" : "No photos for this experience"}</span></div>}
                 {photos.length > 1 && <button type="button" className="yt-detail-photo yt-detail-photo-secondary"
                     onClick={() => show(1)} aria-label={ar ? "افتح الصورة الثانية" : "Open second photo"}>{picture(photos[1])}</button>}
                 {photos.length > 0 && <button type="button" className="yt-detail-gallery-all" onClick={() => show(0)}>
@@ -102,7 +108,7 @@ function DetailsInfo({ experience, language }) {
         <>
             <section className="yt-detail-section yt-detail-about">
                 <h2>{ar ? "عن هذه التجربة" : "About this experience"}</h2>
-                <p className="yt-detail-description">{localized(experience, "description", ar) || (ar ? "لم يضف مقدم الخدمة وصفاً للتجربة." : "The provider has not added a description yet.")}</p>
+                <p className="yt-detail-description">{publicExperienceDescription(localized(experience, "description", ar)) || (ar ? "لم يضف مقدم الخدمة وصفاً للتجربة." : "The provider has not added a description yet.")}</p>
                 <div className="yt-detail-facts">
                     <Fact icon={Clock} label={ar ? "المدة" : "Duration"} value={duration(experience.duration_minutes, ar)} />
                     <Fact icon={Sun} label={ar ? "البيئة" : "Environment"} value={environment[experience.environment]?.[ar ? 1 : 0]} />
@@ -121,6 +127,7 @@ function DetailsInfo({ experience, language }) {
                     </div>
                     {verified && <span className="yt-detail-verified"><ShieldCheck size={17} aria-hidden="true" /> {ar ? "مقدم خدمة موثّق" : "Verified provider"}</span>}
                 </div>
+                <ReportButton ar={ar} type="business" id={business.id} name={localized(business, "name", ar)} label={ar ? "الإبلاغ عن مقدم الخدمة" : "Report provider"} />
             </section>}
             <section className="yt-detail-section">
                 <h2>{ar ? "معلومات مهمة" : "Good to know"}</h2>
@@ -184,6 +191,7 @@ function Reviews({ experience, language }) {
             </div>
             {item.comment && <p>{item.comment}</p>}
             {item.owner_reply && <div className="yt-detail-review-reply"><b>{ar ? "رد مقدم الخدمة" : "Provider response"}</b><p>{item.owner_reply}</p></div>}
+            <ReportButton ar={ar} type="review" id={item.id} />
         </article>)}
         {state.status === "loading" && <p role="status">{ar ? "جاري تحميل التقييمات…" : "Loading reviews…"}</p>}
         {state.status === "error" && <div role="alert"><p>{ar ? "تعذر تحميل التقييمات." : "Unable to load reviews."}</p>
@@ -199,11 +207,12 @@ function Reviews({ experience, language }) {
 function Related({ experience, language }) {
     const ar = language === "ar";
     const [items, setItems] = useState([]);
+    const favorite = useExperienceFavorites(items.map(item => item.id));
     useEffect(() => {
         const controller = new AbortController();
         const params = { per_page: 4, sort: "latest" };
         if (experience.category_id) params.category_id = experience.category_id;
-        searchExperiences(params, controller.signal).then(result => {
+        searchExploreOutings(params, controller.signal).then(result => {
             if (!controller.signal.aborted && Array.isArray(result?.data)) setItems(result.data.filter(item => String(item.id) !== String(experience.id)).slice(0, 3));
         }).catch(() => {});
         return () => controller.abort();
@@ -212,7 +221,7 @@ function Related({ experience, language }) {
     return items.length > 0 && <section className="yt-detail-related">
         <div className="yt-detail-section-heading"><h2>{ar ? "تجارب أخرى للاستكشاف" : "More experiences to explore"}</h2>
             <Link className="yt-detail-text-button" to="/explore">{ar ? "عرض جميع التجارب" : "View all experiences"} <ArrowRight size={16} aria-hidden="true" /></Link></div>
-        <div className="yt-detail-related-grid">{items.map(item => <ExperienceCard key={item.id} experience={item} language={language} variant="explore" />)}</div>
+        <div className="yt-detail-related-grid">{items.map(item => <ExploreResultCard key={item.id} experience={item} language={language} favorite={favorite} returnTo="/explore" />)}</div>
     </section>;
 }
 
@@ -221,6 +230,7 @@ function DetailContent({ id, language, searchDate, returnTo, resumeSlot, resumeQ
     const [state, setState] = useState({ status: "loading", experience: null });
     const [retry, setRetry] = useState(0);
     const [shareNote, setShareNote] = useState("");
+    const favorite = useExperienceFavorites([id]);
     useEffect(() => {
         const controller = new AbortController();
         getExperience(id, controller.signal).then(experience => {
@@ -273,15 +283,18 @@ function DetailContent({ id, language, searchDate, returnTo, resumeSlot, resumeQ
                 </div>
             </div>
             <div className="yt-detail-title-actions">
-                <button type="button" disabled title={ar ? "المفضلة في مرحلة الحساب" : "Favorites are planned with customer accounts"}><Heart size={18} aria-hidden="true" /> {ar ? "حفظ" : "Save"}</button>
+                <FavoriteButton favorite={favorite} id={id} name={name} language={language} withLabel />
                 <button type="button" onClick={share}><Share size={18} aria-hidden="true" /> {ar ? "مشاركة" : "Share"}</button>
             </div>
         </div>
         {shareNote && <p className="yt-detail-book-note" role="status">{shareNote}</p>}
-        <Gallery experience={experience} language={language} />
         <div className="yt-detail-grid">
-            <div className="yt-detail-content"><DetailsInfo experience={experience} language={language} /><Reviews experience={experience} language={language} /></div>
             <ExperienceBooking experience={experience} language={language} searchDate={searchDate} resumeSlot={resumeSlot} resumeQuantity={resumeQuantity} exploreReturn={returnTo} />
+            <div className="yt-detail-content">
+                <Gallery experience={experience} language={language} />
+                <DetailsInfo experience={experience} language={language} />
+                <Reviews experience={experience} language={language} />
+            </div>
         </div>
         <Related experience={experience} language={language} />
     </>;
@@ -295,6 +308,11 @@ export default function ExperienceDetailsPage() {
     const [params] = useSearchParams();
     const returnTo = safeExploreReturn(location.state?.returnTo);
     const Chevron = ar ? ChevronLeft : ChevronRight;
+
+    if (params.get("checkout") === "1" && validExperienceId(id)) {
+        return <CheckoutPage key={`${id}:${params.get("date")}:${params.get("slot")}:${params.get("qty")}:${params.get("booking") || ""}`}
+            id={String(Number(id))} language={language} params={params} returnTo={returnTo} />;
+    }
 
     return <div className="yt-container yt-detail">
         <nav className="yt-detail-breadcrumb" aria-label={ar ? "مسار التنقل" : "Breadcrumb"}>

@@ -1,3 +1,6 @@
+import { actionText, actionParams } from "../../utils/adminFinanceActionPresentation.mjs";
+import useAdminCatalogLanguage from "../../hooks/useAdminCatalogLanguage";
+import { catalogPageSize, catalogPageSizes } from "../../utils/adminCatalogRules.mjs";
 import { useEffect, useState } from "react";
 
 import {
@@ -32,12 +35,15 @@ import {
 import {
     formatMoney,
     formatDate,
-    formatLabel
+    formatLabel as rawLabel
 } from "../../utils/adminPaymentRules";
 
 import { getApiError } from "../../utils/management";
 
 export default function AdminWithdrawals() {
+    const {language,toggleLanguage}=useAdminCatalogLanguage();
+    const [perPage,setPerPage]=useState(10);
+    const t=text=>actionText(language,text);
     const [filters, setFilters] = useState(emptyWithdrawalFilters);
     const [page, setPage] = useState(1);
     const [result, setResult] = useState(null);
@@ -60,7 +66,7 @@ export default function AdminWithdrawals() {
         const timer = setTimeout(async () => {
             try {
                 const data = await getAdminWithdrawals(
-                    makeWithdrawalParams(filters, page),
+                    actionParams(makeWithdrawalParams(filters, page), perPage),
                     controller.signal
                 );
 
@@ -89,7 +95,7 @@ export default function AdminWithdrawals() {
             clearTimeout(timer);
             controller.abort();
         };
-    }, [filters, page, version, dateError]);
+    }, [filters, page, version, dateError, perPage]);
 
     function refresh() {
         setLoading(true);
@@ -117,7 +123,7 @@ export default function AdminWithdrawals() {
 
     function handleSuccess(status) {
         setSelected(null);
-        setSuccess(`Withdrawal ${status} successfully.`);
+        setSuccess(status === "completed" ? "Withdrawal completed successfully." : "Withdrawal rejected successfully.");
         refresh();
     }
 
@@ -128,20 +134,16 @@ export default function AdminWithdrawals() {
     const blocked = loading || Boolean(error || dateError);
 
     return (
-        <div className="management-page">
+        <div className="management-page" lang={language} dir={language==="ar"?"rtl":"ltr"}>
             <header className="dashboard-header">
                 <div className="dashboard-header-content">
-                    <span className="dashboard-welcome">
-                        YLLA-TASHA ADMIN PORTAL
-                    </span>
+                    <span className="dashboard-welcome">{t("YLLA-TASHA ADMIN PORTAL")}</span>
 
-                    <h1>Withdrawals Management</h1>
+                    <h1>{t("Withdrawals Management")}</h1>
 
-                    <p>
-                        Review owner withdrawal requests and manage
-                        wallet disbursements.
-                    </p>
+                    <p>{t("Review owner withdrawal requests and manage wallet disbursements.")}</p>
                 </div>
+                <button type="button" className="management-btn-secondary" onClick={toggleLanguage}>{language==="ar"?"English":"العربية"}</button>
             </header>
 
             <div className="dashboard-statistics mb-4">
@@ -153,11 +155,11 @@ export default function AdminWithdrawals() {
                 ].map(([label, value, Icon, color]) => (
                     <DashboardStatCard
                         key={label}
-                        label={label}
+                        label={t(label)}
                         value={value ?? 0}
                         icon={Icon}
                         color={color}
-                        description={result ? "All withdrawal records" : "Loading statistics"}
+                        description={result ? t("All withdrawal records") : t("Loading statistics")}
                     />
                 ))}
             </div>
@@ -169,7 +171,7 @@ export default function AdminWithdrawals() {
                 ].map(([label, amount]) => (
                     <div className="col-md-6" key={label}>
                         <section className="dashboard-card h-100">
-                            <p className="text-muted mb-2">{label}</p>
+                            <p className="text-muted mb-2">{t(label)}</p>
                             <h3 className="mb-0">
                                 {formatMoney(amount)}
                             </h3>
@@ -181,14 +183,14 @@ export default function AdminWithdrawals() {
             {result && (
                 <div className={`alert ${sandbox ? "alert-warning" : "alert-danger"}`}>
                     {sandbox
-                        ? "Sandbox mode: withdrawal decisions affect the internal ledger only."
-                        : "Withdrawal processing is disabled outside the sandbox."}
+                        ? t("Sandbox mode: withdrawal decisions affect the internal ledger only.")
+                        : t("Withdrawal processing is disabled outside the sandbox.")}
                 </div>
             )}
 
             {success && (
                 <div className="alert alert-success" role="status">
-                    {success}
+                    {t(success)}
                 </div>
             )}
 
@@ -198,14 +200,12 @@ export default function AdminWithdrawals() {
                         <label
                             htmlFor="withdrawal-search"
                             className="form-label"
-                        >
-                            Search
-                        </label>
+                        >{t("Search")}</label>
 
                         <input
                             id="withdrawal-search"
                             className="form-control"
-                            placeholder="ID, business or owner"
+                            placeholder={t("ID, business or owner")}
                             maxLength={200}
                             value={filters.search}
                             onChange={event =>
@@ -222,7 +222,7 @@ export default function AdminWithdrawals() {
                                 className="form-label"
                                 htmlFor={`withdrawal-${key}`}
                             >
-                                {label}
+                                {t(label)}
                             </label>
 
                             <select
@@ -232,11 +232,11 @@ export default function AdminWithdrawals() {
                                 onChange={event =>
                                     changeFilter(key, event.target.value)}
                             >
-                                <option value="">All {label}s</option>
+                                <option value="">{t(label === "Status" ? "All Statuses" : "All Methods")}</option>
 
                                 {options.map(option => (
                                     <option key={option} value={option}>
-                                        {formatLabel(option)}
+                                        {t(rawLabel(option))}
                                     </option>
                                 ))}
                             </select>
@@ -252,7 +252,7 @@ export default function AdminWithdrawals() {
                                 className="form-label"
                                 htmlFor={`withdrawal-${key}`}
                             >
-                                {label}
+                                {t(label)}
                             </label>
 
                             <input
@@ -271,32 +271,37 @@ export default function AdminWithdrawals() {
                             className="management-btn-secondary"
                             onClick={reset}
                         >
-                            <RotateCcw size={16} /> Reset
-                        </button>
+                            <RotateCcw size={16} />{t("Reset")}</button>
 
                         <button
                             className="management-btn-secondary"
                             disabled={Boolean(dateError)}
                             onClick={refresh}
-                        >
-                            Refresh
-                        </button>
+                        >{t("Refresh")}</button>
                     </div>
                 </div>
 
                 {dateError && (
                     <div className="text-danger mt-3" role="alert">
-                        {dateError}
+                        {t(dateError)}
                     </div>
                 )}
             </section>
 
             <section className="dashboard-card">
-                <h5 className="mb-3">Withdrawal Requests</h5>
+                <div className="mb-3">
+                    <label className="form-label" htmlFor="adminwithdrawals-page-size">{t("Records per page")}</label>
+                    <select className="form-select" id="adminwithdrawals-page-size" value={perPage} onChange={e=>{setPerPage(catalogPageSize(e.target.value));setPage(1);refresh();}}>
+                        {catalogPageSizes.map(size=><option key={size} value={size}>{size}</option>)}
+                    </select>
+                    <p className="text-muted small mt-2">{t("Date filters use Jordan time (Asia/Amman).")} {t("Recorded values are not proof of real bank transfers.")}</p>
+                </div>
+                
+                <h5 className="mb-3">{t("Withdrawal Requests")}</h5>
 
                 {error && (
                     <div className="alert alert-danger" role="alert">
-                        {error}
+                        {t(error)}
                     </div>
                 )}
 
@@ -304,14 +309,14 @@ export default function AdminWithdrawals() {
                     <table className="table management-table align-middle">
                         <thead>
                             <tr>
-                                <th>ID</th>
-                                <th>Business</th>
-                                <th>Owner</th>
-                                <th>Amount</th>
-                                <th>Method</th>
-                                <th>Status</th>
-                                <th>Requested At</th>
-                                <th>Actions</th>
+                                <th>{t("ID")}</th>
+                                <th>{t("Business")}</th>
+                                <th>{t("Owner")}</th>
+                                <th>{t("Amount")}</th>
+                                <th>{t("Method")}</th>
+                                <th>{t("Status")}</th>
+                                <th>{t("Requested At")}</th>
+                                <th>{t("Actions")}</th>
                             </tr>
                         </thead>
 
@@ -320,33 +325,31 @@ export default function AdminWithdrawals() {
                                 <tr>
                                     <td colSpan={8} className="text-center py-5">
                                         {dateError
-                                            ? "Correct the date filters."
+                                            ? t("Correct the date filters.")
                                             : loading
-                                                ? "Loading withdrawals..."
+                                                ? t("Loading withdrawals...")
                                                 : error
-                                                    ? "Unable to load records."
-                                                    : "No withdrawal requests found."}
+                                                    ? t("Unable to load records.")
+                                                    : t("No withdrawal requests found.")}
                                     </td>
                                 </tr>
                             ) : records.map(record => (
                                 <tr key={record.id}>
                                     <td>#{record.id}</td>
-                                    <td>{record.business?.name_en ?? "—"}</td>
+                                    <td>{(language==="ar" ? record.business?.name_ar || record.business?.name_en : record.business?.name_en) ?? "—"}</td>
                                     <td>{personName(record.business?.owner)}</td>
                                     <td>
                                         {formatMoney(record.amount, record.currency)}
                                     </td>
-                                    <td>{formatLabel(record.method)}</td>
+                                    <td>{t(rawLabel(record.method))}</td>
 
                                     <td>
                                         <span className={`badge text-bg-${withdrawalBadge(record.status)}`}>
-                                            {formatLabel(record.status)}
+                                            {t(rawLabel(record.status))}
                                         </span>
 
                                         {withdrawalLedgerStatus(record) === "review_required" && (
-                                            <small className="d-block text-danger mt-1">
-                                                Review required
-                                            </small>
+                                            <small className="d-block text-danger mt-1">{t("Review required")}</small>
                                         )}
                                     </td>
 
@@ -356,7 +359,7 @@ export default function AdminWithdrawals() {
                                         <div className="d-flex flex-wrap gap-2">
                                             <button
                                                 className="management-btn-secondary"
-                                                aria-label={`View withdrawal ${record.id}`}
+                                                aria-label={`${t("View withdrawal")} ${record.id}`}
                                                 onClick={() =>
                                                     setSelected({ record, action: "view" })}
                                             >
@@ -372,9 +375,7 @@ export default function AdminWithdrawals() {
                                                         )}
                                                         onClick={() =>
                                                             setSelected({ record, action: "complete" })}
-                                                    >
-                                                        Complete
-                                                    </button>
+                                                    >{t("Complete")}</button>
 
                                                     <button
                                                         className="btn btn-sm btn-outline-danger"
@@ -383,9 +384,7 @@ export default function AdminWithdrawals() {
                                                         )}
                                                         onClick={() =>
                                                             setSelected({ record, action: "reject" })}
-                                                    >
-                                                        Reject
-                                                    </button>
+                                                    >{t("Reject")}</button>
                                                 </>
                                             )}
                                         </div>
@@ -397,7 +396,7 @@ export default function AdminWithdrawals() {
                 </div>
 
                 {!blocked && (
-                    <ManagementPagination
+                    <ManagementPagination language={language}
                         pagination={pagination}
                         loading={loading}
                         entity="withdrawals"
@@ -411,7 +410,7 @@ export default function AdminWithdrawals() {
             </section>
 
             {selected && (
-                <AdminWithdrawalModal
+                <AdminWithdrawalModal language={language}
                     record={selected.record}
                     action={selected.action}
                     sandbox={sandbox}

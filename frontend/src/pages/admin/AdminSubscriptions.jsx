@@ -1,3 +1,6 @@
+import useAdminCatalogLanguage from "../../hooks/useAdminCatalogLanguage";
+import { catalogPageSize, catalogPageSizes } from "../../utils/adminCatalogRules.mjs";
+import { monetizationText, monetizationName, monetizationParams, subscriptionPeriods } from "../../utils/adminMonetizationPresentation.mjs";
 import { useEffect, useState } from "react";
 
 import {
@@ -33,12 +36,13 @@ import {
 import {
     formatMoney,
     formatDate,
-    formatLabel
+    formatLabel as rawLabel
 } from "../../utils/adminPaymentRules";
 
 import { getApiError } from "../../utils/management";
 
-function StatusBadge({ status }) {
+function StatusBadge({ status, language }) {
+    const formatLabel=value=>monetizationText(language,rawLabel(value));
     return (
         <span className={`badge text-bg-${subscriptionBadge(status)}`}>
             {formatLabel(status)}
@@ -47,6 +51,10 @@ function StatusBadge({ status }) {
 }
 
 export default function AdminSubscriptions() {
+    const {language,toggleLanguage}=useAdminCatalogLanguage();
+    const t=text=>monetizationText(language,text);
+    const formatLabel=value=>t(rawLabel(value));
+    const [perPage,setPerPage]=useState(10);
     const [plans, setPlans] = useState([]);
     const [plansLoading, setPlansLoading] = useState(true);
     const [plansError, setPlansError] = useState("");
@@ -110,7 +118,7 @@ export default function AdminSubscriptions() {
         const timer = setTimeout(async () => {
             try {
                 const response = await getAdminSubscriptions(
-                    makeSubscriptionParams(filters, page),
+                    monetizationParams(({...makeSubscriptionParams(filters, page),...(subscriptionPeriods.includes(filters.period)?{period:filters.period}:{})}), perPage),
                     controller.signal
                 );
 
@@ -141,7 +149,7 @@ export default function AdminSubscriptions() {
             clearTimeout(timer);
             controller.abort();
         };
-    }, [filters, page, version, dateError]);
+    }, [filters, page, version, dateError, perPage]);
 
     function refreshPlans() {
         setPlansLoading(true);
@@ -177,22 +185,23 @@ export default function AdminSubscriptions() {
     const blocked = loading || Boolean(error || dateError);
 
     return (
-        <div className="management-page">
+        <div className="management-page" lang={language} dir={language==="ar"?"rtl":"ltr"}>
             <header className="dashboard-header">
                 <div className="dashboard-header-content">
                     <span className="dashboard-welcome">
-                        YLLA-TASHA ADMIN PORTAL
+                        {t("YLLA-TASHA ADMIN PORTAL")}
                     </span>
 
-                    <h1>Subscriptions Management</h1>
+                    <h1>{t("Subscriptions Management")}</h1>
 
                     <p>
-                        Manage subscription pricing and monitor
-                        business subscription records.
+                        {t("Manage subscription pricing and monitor business subscription records.")}
                     </p>
                 </div>
+                <button type="button" className="management-secondary-btn" onClick={toggleLanguage}>{language==="ar"?"English":"العربية"}</button>
             </header>
 
+            <p className="text-muted small">{t("Platform totals (not affected by filters)")}</p>
             <div className="dashboard-statistics mb-4">
                 {[
                     ["Total Subscriptions", stats.total, CreditCard, "green"],
@@ -201,19 +210,19 @@ export default function AdminSubscriptions() {
                     ["Cancelled Records", stats.cancelled, Wallet, "gold"]
                 ].map(([label, value, Icon, color]) => (
                     <DashboardStatCard
-                        key={label}
-                        label={label}
+                        key={t(label)}
+                        label={t(label)}
                         value={value ?? 0}
                         icon={Icon}
                         color={color}
-                        description="Subscription records"
+                        description={t("Subscription records")}
                     />
                 ))}
             </div>
 
             {success && (
                 <div className="alert alert-success" role="status">
-                    {success}
+                    {t(success)}
                 </div>
             )}
 
@@ -221,7 +230,7 @@ export default function AdminSubscriptions() {
                 <div className="row g-3">
                     <div className="col-md-4">
                         <small className="text-muted">
-                            Gross Subscription Payments
+                            {t("Gross Subscription Payments")}
                         </small>
 
                         <h3 className="mt-2">
@@ -231,13 +240,13 @@ export default function AdminSubscriptions() {
                         </h3>
 
                         <small className="text-muted">
-                            Before refunds, JOD payments only
+                            {t("Before refunds, JOD payments only")}<br/>{t("Snapshot payment records may include sandbox transactions.")}
                         </small>
                     </div>
 
                     <div className="col-md-4">
                         <small className="text-muted">
-                            Pending Subscriptions
+                            {t("Pending Subscriptions")}
                         </small>
 
                         <h3 className="mt-2">{stats.pending ?? "—"}</h3>
@@ -245,7 +254,7 @@ export default function AdminSubscriptions() {
 
                     <div className="col-md-4">
                         <small className="text-muted">
-                            Ended Periods Awaiting Status Update
+                            {t("Ended Periods Awaiting Status Update")}
                         </small>
 
                         <h3 className="mt-2">
@@ -257,25 +266,25 @@ export default function AdminSubscriptions() {
 
             <section className="dashboard-card mb-4">
                 <div className="d-flex justify-content-between align-items-center mb-3">
-                    <h5 className="mb-0">Subscription Plans</h5>
+                    <h5 className="mb-0">{t("Subscription Plans")}</h5>
 
                     <button
                         className="management-btn-secondary"
                         disabled={plansLoading}
                         onClick={refreshPlans}
                     >
-                        Refresh
+                        {t("Refresh")}
                     </button>
                 </div>
 
                 {plansError && (
                     <div className="alert alert-danger" role="alert">
-                        {plansError}
+                        {t(plansError)}
                     </div>
                 )}
 
                 {plansLoading ? (
-                    <p className="text-muted">Loading plans...</p>
+                    <p className="text-muted">{t("Loading plans...")}</p>
                 ) : !plansError && (
                     <div className="row g-3">
                         {plans.map(plan => (
@@ -287,17 +296,17 @@ export default function AdminSubscriptions() {
                                     <div className="d-flex justify-content-between gap-2">
                                         <CreditCard size={24} />
 
-                                        <StatusBadge
+                                        <StatusBadge language={language}
                                             status={plan.is_active ? "active" : "inactive"}
                                         />
                                     </div>
 
                                     <h5 className="mt-3">
-                                        {plan.name_en}
+                                        {monetizationName(plan,language)}
                                     </h5>
 
                                     <p className="text-muted">
-                                        {plan.description_en}
+                                        {monetizationName(plan,language,"description_en","description_ar")}
                                     </p>
 
                                     <h3>
@@ -305,18 +314,18 @@ export default function AdminSubscriptions() {
                                     </h3>
 
                                     <small className="text-muted">
-                                        Per month
+                                        {t("Per month")}
                                     </small>
 
                                     <hr />
 
                                     <p>
-                                        Commission:{" "}
+                                        {t("Commission:")}{" "}
                                         <strong>{plan.commission_rate}%</strong>
                                     </p>
 
                                     <p>
-                                        Advertising Credit:{" "}
+                                        {t("Advertising Credit:")}{" "}
                                         <strong>
                                             {formatMoney(plan.advertising_credit)}
                                         </strong>
@@ -326,7 +335,7 @@ export default function AdminSubscriptions() {
                                         className="management-btn-secondary w-100"
                                         onClick={() => setEditing(plan)}
                                     >
-                                        <Pencil size={16} /> Edit Pricing
+                                        <Pencil size={16} /> {t("Edit Pricing")}
                                     </button>
                                 </div>
                             </div>
@@ -334,7 +343,7 @@ export default function AdminSubscriptions() {
 
                         {!plans.length && (
                             <p className="text-muted">
-                                No subscription plans found.
+                                {t("No subscription plans found.")}
                             </p>
                         )}
                     </div>
@@ -342,7 +351,7 @@ export default function AdminSubscriptions() {
             </section>
 
             <section className="dashboard-card mb-4">
-                <h5 className="mb-3">Filter Subscriptions</h5>
+                <h5 className="mb-3">{t("Filter Subscriptions")}</h5>
 
                 <div className="row g-3">
                     <div className="col-lg-4">
@@ -350,13 +359,13 @@ export default function AdminSubscriptions() {
                             htmlFor="subscription-search"
                             className="form-label"
                         >
-                            Search
+                            {t("Search")}
                         </label>
 
                         <input
                             id="subscription-search"
                             className="form-control"
-                            placeholder="Business, owner, plan or ID"
+                            placeholder={t("Business, owner, plan or ID")}
                             maxLength={200}
                             value={filters.search}
                             onChange={event =>
@@ -369,7 +378,7 @@ export default function AdminSubscriptions() {
                             htmlFor="subscription-status"
                             className="form-label"
                         >
-                            Recorded Status
+                            {t("Recorded Status")}
                         </label>
 
                         <select
@@ -379,7 +388,7 @@ export default function AdminSubscriptions() {
                             onChange={event =>
                                 changeFilter("status", event.target.value)}
                         >
-                            <option value="">All Statuses</option>
+                            <option value="">{t("All Statuses")}</option>
 
                             {subscriptionStatuses.map(status => (
                                 <option value={status} key={status}>
@@ -394,7 +403,7 @@ export default function AdminSubscriptions() {
                             htmlFor="subscription-plan"
                             className="form-label"
                         >
-                            Subscription Plan
+                            {t("Subscription Plan")}
                         </label>
 
                         <select
@@ -405,11 +414,11 @@ export default function AdminSubscriptions() {
                             onChange={event =>
                                 changeFilter("plan_id", event.target.value)}
                         >
-                            <option value="">All Plans</option>
+                            <option value="">{t("All Plans")}</option>
 
                             {plans.map(plan => (
                                 <option value={plan.id} key={plan.id}>
-                                    {plan.name_en}
+                                    {monetizationName(plan,language)}
                                 </option>
                             ))}
                         </select>
@@ -424,7 +433,7 @@ export default function AdminSubscriptions() {
                                 htmlFor={`subscription-${key}`}
                                 className="form-label"
                             >
-                                {label}
+                                {t(label)}
                             </label>
 
                             <input
@@ -438,12 +447,25 @@ export default function AdminSubscriptions() {
                         </div>
                     ))}
 
+                    <div className="col-md-3">
+                        <label className="form-label" htmlFor="admin-monetization-size">{t("Records per page")}</label>
+                        <select className="form-select" id="admin-monetization-size" value={perPage} onChange={event=>{setPerPage(catalogPageSize(event.target.value));setPage(1);refreshSubscriptions();}}>
+                            {catalogPageSizes.map(size=><option value={size} key={size}>{size}</option>)}
+                        </select>
+                    </div>
+                    <div className="col-md-3">
+                        <label className="form-label" htmlFor="subscription-period">{t("Period Status")}</label>
+                        <select id="subscription-period" className="form-select" value={filters.period??""} onChange={event=>changeFilter("period",event.target.value)}>
+                            <option value="">{t("All Periods")}</option>
+                            {subscriptionPeriods.map(period=><option key={period} value={period}>{formatLabel(period)}</option>)}
+                        </select>
+                    </div>
                     <div className="col-md-4 d-flex align-items-end gap-2">
                         <button
                             className="management-btn-secondary"
                             onClick={reset}
                         >
-                            <RotateCcw size={16} /> Reset
+                            <RotateCcw size={16} /> {t("Reset")}
                         </button>
 
                         <button
@@ -451,24 +473,24 @@ export default function AdminSubscriptions() {
                             disabled={Boolean(dateError)}
                             onClick={refreshSubscriptions}
                         >
-                            Refresh
+                            {t("Refresh")}
                         </button>
                     </div>
                 </div>
 
                 {dateError && (
                     <div className="text-danger mt-3" role="alert">
-                        {dateError}
+                        {t(dateError)}
                     </div>
                 )}
             </section>
 
             <section className="dashboard-card">
-                <h5 className="mb-3">Business Subscriptions</h5>
+                <h5 className="mb-3">{t("Business Subscriptions")}</h5>
 
                 {error && (
                     <div className="alert alert-danger" role="alert">
-                        {error}
+                        {t(error)}
                     </div>
                 )}
 
@@ -476,16 +498,16 @@ export default function AdminSubscriptions() {
                     <table className="table management-table align-middle">
                         <thead>
                             <tr>
-                                <th>ID</th>
-                                <th>Business</th>
-                                <th>Plan</th>
-                                <th>Price</th>
-                                <th>Commission</th>
-                                <th>Start Date</th>
-                                <th>End Date</th>
-                                <th>Status</th>
-                                <th>Payment</th>
-                                <th>Actions</th>
+                                <th>{t("ID")}</th>
+                                <th>{t("Business")}</th>
+                                <th>{t("Plan")}</th>
+                                <th>{t("Price")}</th>
+                                <th>{t("Commission")}</th>
+                                <th>{t("Start Date")}</th>
+                                <th>{t("End Date")}</th>
+                                <th>{t("Status")}</th>
+                                <th>{t("Payment")}</th>
+                                <th>{t("Actions")}</th>
                             </tr>
                         </thead>
 
@@ -497,12 +519,12 @@ export default function AdminSubscriptions() {
                                         className="text-center py-5"
                                     >
                                         {dateError
-                                            ? "Correct the date filters."
+                                            ? t("Correct the date filters.")
                                             : loading
-                                                ? "Loading subscriptions..."
+                                                ? t("Loading subscriptions...")
                                                 : error
-                                                    ? "Unable to load records."
-                                                    : "No subscriptions found."}
+                                                    ? t("Unable to load records.")
+                                                    : t("No subscriptions found.")}
                                     </td>
                                 </tr>
                             ) : subscriptions.map(s => {
@@ -511,25 +533,25 @@ export default function AdminSubscriptions() {
                                 return (
                                     <tr key={s.id}>
                                         <td>#{s.id}</td>
-                                        <td>{s.business?.name_en ?? "—"}</td>
-                                        <td>{s.subscription_plan?.name_en ?? "—"}</td>
+                                        <td>{monetizationName(s.business,language)}</td>
+                                        <td>{monetizationName(s.subscription_plan,language)}</td>
                                         <td>{formatMoney(s.price)}</td>
                                         <td>{s.commission_rate}%</td>
                                         <td>{formatDate(s.starts_at)}</td>
                                         <td>{formatDate(s.ends_at)}</td>
 
                                         <td>
-                                            <StatusBadge status={state} />
+                                            <StatusBadge language={language} status={state} />
 
                                             {state !== s.status && (
                                                 <small className="d-block text-muted">
-                                                    Recorded: {formatLabel(s.status)}
+                                                    {t("Recorded:")} {formatLabel(s.status)}
                                                 </small>
                                             )}
                                         </td>
 
                                         <td>
-                                            <StatusBadge
+                                            <StatusBadge language={language}
                                                 status={subscriptionPaymentState(s)}
                                             />
                                         </td>
@@ -537,7 +559,7 @@ export default function AdminSubscriptions() {
                                         <td>
                                             <button
                                                 className="management-btn-secondary"
-                                                aria-label={`View subscription ${s.id}`}
+                                                aria-label={`${t("View subscription")} ${s.id}`}
                                                 onClick={() => setSelected(s)}
                                             >
                                                 <Eye size={16} />
@@ -552,6 +574,7 @@ export default function AdminSubscriptions() {
 
                 {!blocked && (
                     <ManagementPagination
+                        language={language}
                         pagination={pagination}
                         loading={loading}
                         entity="subscriptions"
@@ -566,6 +589,7 @@ export default function AdminSubscriptions() {
 
             {editing && (
                 <AdminPlanPricingModal
+                    language={language}
                     plan={editing}
                     onClose={() => {
                         setEditing(null);
@@ -582,6 +606,7 @@ export default function AdminSubscriptions() {
 
             {selected && (
                 <AdminSubscriptionDetails
+                    language={language}
                     subscription={selected}
                     now={now}
                     onClose={() => setSelected(null)}

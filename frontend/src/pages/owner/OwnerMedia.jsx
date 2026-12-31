@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from "react";
+import { useOwnerLanguage } from "../../hooks/useOwnerLanguage";
+import { mediaText, mediaName } from "../../utils/ownerMediaPresentation";
 
 import {
     Images, Image, Video, Star,
@@ -18,6 +20,7 @@ import {
     createMedia,
     updateMedia,
     deleteMedia,
+    setPrimaryMedia,
 } from "../../services/ownerMediaService";
 
 import {
@@ -26,7 +29,11 @@ import {
     makeMediaForm,
     validateMedia,
     mediaStatistics,
-    sortMedia,
+    filterGallery,
+    validateMediaFile,
+    validateMediaDimensions,
+    canSetPrimary,
+    galleryScopeValid,
     safeMediaUrl,
 } from "../../utils/ownerMediaRules";
 
@@ -35,16 +42,17 @@ import { getApiError } from "../../utils/management";
 const apiBase = import.meta.env.VITE_API_URL
     || "http://localhost:8000";
 
-function MediaPreview({ media, large = false }) {
-    const [failed, setFailed] = useState(false);
+function MediaPreview({ media, large = false, ar, grid = false }) {
+    const [failedUrl, setFailedUrl] = useState(null);
     const url = safeMediaUrl(media.url, apiBase);
 
-    if (!url || failed || media.media_type !== "image") {
+    if (!url || failedUrl === url || media.media_type !== "image") {
         return (
-            <div className="management-avatar">
+            <div className="management-avatar" style={grid || large ? {width:"100%", height: grid ? 170 : 100, display:"grid", placeItems:"center", alignContent:"center", gap:6} : undefined} aria-label={mediaText(ar, media.media_type === "video" ? "Video record" : "Image unavailable")}>
                 {media.media_type === "video"
                     ? <Video size={22} />
                     : <Image size={22} />}
+                {(grid || large) && <span className="small">{mediaText(ar, media.media_type === "video" ? "Video record" : "Image unavailable")}</span>}
             </div>
         );
     }
@@ -52,14 +60,14 @@ function MediaPreview({ media, large = false }) {
     return (
         <img
             src={url}
-            alt={media.alt_text_en || media.alt_text_ar || "Gallery image"}
+            alt={mediaName(media.alt_text_en, media.alt_text_ar, ar) || mediaText(ar, "Gallery image")}
             loading="lazy"
             referrerPolicy="no-referrer"
-            onError={() => setFailed(true)}
+            onError={() => setFailedUrl(url)}
             style={{
-                width: large ? "100%" : 80,
-                height: large ? "auto" : 60,
-                maxHeight: large ? 420 : 60,
+                width: large || grid ? "100%" : 80,
+                height: large ? "auto" : grid ? 170 : 60,
+                maxHeight: large ? 420 : grid ? 170 : 60,
                 objectFit: large ? "contain" : "cover",
                 borderRadius: 8,
             }}
@@ -67,36 +75,36 @@ function MediaPreview({ media, large = false }) {
     );
 }
 
-function MediaForm({ media, businessId, serviceId, onClose, onSaved }) {
+function MediaForm({ media, businessId, serviceId, ar, t, onClose, onSaved }) {
     const editing = Boolean(media);
 
     const [form, setForm] = useState(() => makeMediaForm(media));
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState("");
-    const [preview, setPreview] = useState("");
+    const [decoded, setDecoded] = useState(null);
     const lock = useRef(false);
 
+    const selectedFile = form.file;
+    const fileError = selectedFile ? validateMediaFile(selectedFile) : "";
+    const preview = decoded?.file === selectedFile ? decoded : null;
+    const ready = editing || Boolean(preview?.url && !preview.error && !fileError);
+
     useEffect(() => {
-        if (!form.file) return;
-
-        const url = URL.createObjectURL(form.file);
-
+        if (!selectedFile || validateMediaFile(selectedFile)) return;
+        const url = URL.createObjectURL(selectedFile);
         const image = new window.Image();
-
-        image.onload = () => setPreview(url);
-
-        image.onerror = () => {
-            setError("Unable to read the selected image.");
+        image.onload = () => {
+            const error = validateMediaDimensions(image.naturalWidth, image.naturalHeight);
+            setDecoded({file: selectedFile, url, error, width: image.naturalWidth, height: image.naturalHeight});
         };
-
+        image.onerror = () => setDecoded({file: selectedFile, error: "Unable to read the selected image."});
         image.src = url;
-
         return () => {
             image.onload = null;
             image.onerror = null;
             URL.revokeObjectURL(url);
         };
-    }, [form.file]);
+    }, [selectedFile]);
 
     function change(name, value) {
         setForm(previous => ({ ...previous, [name]: value }));
@@ -106,7 +114,7 @@ function MediaForm({ media, businessId, serviceId, onClose, onSaved }) {
     async function submit(event) {
         event.preventDefault();
 
-        if (lock.current) return;
+        if (lock.current || !ready) return;
 
         const validation = validateMedia(form, editing);
 
@@ -120,20 +128,6 @@ function MediaForm({ media, businessId, serviceId, onClose, onSaved }) {
         setError("");
 
         try {
-            if (!editing) {
-                const bitmap = await createImageBitmap(form.file);
-
-                const tooLarge =
-                    bitmap.width > 4096 || bitmap.height > 4096;
-
-                bitmap.close();
-
-                if (tooLarge) {
-                    setError("Maximum image dimensions are 4096 x 4096.");
-                    return;
-                }
-            }
-
             if (editing) {
                 await updateMedia(
                     businessId, serviceId, media.id, form
@@ -153,17 +147,17 @@ function MediaForm({ media, businessId, serviceId, onClose, onSaved }) {
 
     return (
         <ManagementModal
-            title={editing ? "Edit Media" : "Upload Image"}
+            title={t(editing ? "Edit Media" : "Upload Image")}
             onClose={onClose}
             busy={busy}
             large
         >
             {close => (
-                <form onSubmit={submit}>
+                <form onSubmit={submit} dir={ar ? "rtl" : "ltr"}>
                     <div className="modal-body">
                         {error && (
                             <div className="alert alert-danger" role="alert">
-                                {error}
+                                {t(error)}
                             </div>
                         )}
 
@@ -171,7 +165,7 @@ function MediaForm({ media, businessId, serviceId, onClose, onSaved }) {
                             {!editing && (
                                 <div className="mb-3">
                                     <label htmlFor="media-file" className="form-label">
-                                        Image *
+                                        {t("Image *")}
                                     </label>
 
                                     <input
@@ -181,7 +175,7 @@ function MediaForm({ media, businessId, serviceId, onClose, onSaved }) {
                                         accept=".jpg,.jpeg,.png,.webp"
                                         required
                                         onChange={event => {
-                                            setPreview("");
+                                            setDecoded(null);
                                             change(
                                                 "file",
                                                 event.target.files?.[0] ?? null
@@ -190,23 +184,28 @@ function MediaForm({ media, businessId, serviceId, onClose, onSaved }) {
                                     />
 
                                     <small className="text-muted">
-                                        Maximum 5 MB and 4096 x 4096 pixels.
+                                        {t("Maximum 5 MB and 4096 x 4096 pixels.")}
                                     </small>
                                 </div>
                             )}
 
-                            {preview && form.file && (
+                            {(fileError || preview?.error) && <div className="text-danger small mb-3" role="alert">{t(fileError || preview.error)}</div>}
+                            {form.file && !fileError && !preview && <p className="text-muted small" role="status">{t("Checking image...")}</p>}
+                            {preview?.url && !preview.error && (
+                                <div className="mb-3">
                                 <img
-                                    src={preview}
-                                    alt="Selected image preview"
+                                    src={preview.url}
+                                    alt={t("Selected image preview")}
                                     className="img-fluid rounded mb-3"
                                     style={{ maxHeight: 280 }}
                                 />
+                                <div className="small text-muted">{preview.width} × {preview.height} px · {(form.file.size / 1024).toFixed(1)} KB</div>
+                                </div>
                             )}
 
                             {editing && (
                                 <div className="mb-3">
-                                    <MediaPreview media={media} large />
+                                    <MediaPreview media={media} large ar={ar} />
                                 </div>
                             )}
 
@@ -220,7 +219,7 @@ function MediaForm({ media, businessId, serviceId, onClose, onSaved }) {
                                             htmlFor={`media-${name}`}
                                             className="form-label"
                                         >
-                                            {label}
+                                            {t(label)}
                                         </label>
 
                                         <input
@@ -241,7 +240,7 @@ function MediaForm({ media, businessId, serviceId, onClose, onSaved }) {
                                         htmlFor="media-order"
                                         className="form-label"
                                     >
-                                        Sort Order
+                                        {t("Sort Order")}
                                     </label>
 
                                     <input
@@ -276,11 +275,11 @@ function MediaForm({ media, businessId, serviceId, onClose, onSaved }) {
                                         htmlFor="media-primary"
                                         className="form-check-label"
                                     >
-                                        Set as primary image
+                                        {t("Set as primary image")}
                                     </label>
 
                                     <p className="small text-muted mt-2">
-                                        This replaces the current primary selection.
+                                        {t("This replaces the current primary selection.")}
                                     </p>
                                 </div>
                             )}
@@ -294,17 +293,17 @@ function MediaForm({ media, businessId, serviceId, onClose, onSaved }) {
                             disabled={busy}
                             onClick={close}
                         >
-                            Cancel
+                            {t("Cancel")}
                         </button>
 
                         <button
                             type="submit"
                             className="management-primary-btn"
-                            disabled={busy}
+                            disabled={busy || !ready}
                         >
-                            {busy
+                            {t(busy
                                 ? "Saving..."
-                                : editing ? "Save Changes" : "Upload Image"}
+                                : editing ? "Save Changes" : "Upload Image")}
                         </button>
                     </div>
                 </form>
@@ -314,6 +313,8 @@ function MediaForm({ media, businessId, serviceId, onClose, onSaved }) {
 }
 
 export default function OwnerMedia() {
+    const { ar } = useOwnerLanguage();
+    const t = value => mediaText(ar, value);
     const [businesses, setBusinesses] = useState([]);
     const [businessId, setBusinessId] = useState("");
     const [serviceId, setServiceId] = useState("");
@@ -328,6 +329,8 @@ export default function OwnerMedia() {
     const [mediaError, setMediaError] = useState("");
     const [notice, setNotice] = useState("");
     const [filter, setFilter] = useState("");
+    const [search, setSearch] = useState("");
+    const mutationLock = useRef(false);
     const [modal, setModal] = useState(null);
     const [busy, setBusy] = useState(false);
 
@@ -402,13 +405,11 @@ export default function OwnerMedia() {
     const error = businessError || serviceError || mediaError;
 
     const writable =
-        !loading && !error && !busy && canManageMedia(business);
+        !loading && !error && !busy && canManageMedia(business) && galleryScopeValid(business, serviceId, services);
 
-    const statistics = mediaStatistics(records);
+    const statistics = mediaStatistics(loading || error ? [] : records);
 
-    const visibleRecords = sortMedia(records).filter(
-        item => !filter || item.media_type === filter
-    );
+    const visibleRecords = filterGallery(records, filter, search);
 
     function refresh() {
         setLoadingBusinesses(true);
@@ -447,17 +448,19 @@ export default function OwnerMedia() {
     }
 
     async function remove(media) {
-        if (!writable) return;
+        if (!writable || mutationLock.current) return;
 
+        mutationLock.current = true;
         setBusy(true);
 
         try {
             const confirmation = await Swal.fire({
-                title: "Delete Media?",
-                text: "This removes the selected media from the gallery.",
+                title: t("Delete Media?"),
+                text: t("This removes the selected media from the gallery."),
                 icon: "warning",
                 showCancelButton: true,
-                confirmButtonText: "Delete",
+                confirmButtonText: t("Delete"),
+                cancelButtonText: t("Cancel"),
                 confirmButtonColor: "#dc3545",
                 focusCancel: true,
             });
@@ -470,10 +473,29 @@ export default function OwnerMedia() {
         } catch (requestError) {
             await Swal.fire({
                 icon: "error",
-                title: "Error",
-                text: getApiError(requestError),
+                title: t("Error"),
+                text: t(getApiError(requestError)),
             });
+            refresh();
         } finally {
+            mutationLock.current = false;
+            setBusy(false);
+        }
+    }
+
+    async function makePrimary(media) {
+        if (!writable || mutationLock.current || !canSetPrimary(media)) return;
+        mutationLock.current = true;
+        setBusy(true);
+        try {
+            await setPrimaryMedia(businessId, serviceId, media.id);
+            setNotice("Primary image updated.");
+            refresh();
+        } catch (requestError) {
+            await Swal.fire({icon:"error", title:t("Error"), text:t(getApiError(requestError))});
+            refresh();
+        } finally {
+            mutationLock.current = false;
             setBusy(false);
         }
     }
@@ -486,11 +508,11 @@ export default function OwnerMedia() {
     ];
 
     return (
-        <div className="management-page">
+        <div className="management-page" dir={ar ? "rtl" : "ltr"}>
             <header className="management-header">
                 <div>
-                    <h1>Media Management</h1>
-                    <p>Manage your business and service galleries.</p>
+                    <h1>{t("Media Management")}</h1>
+                    <p>{t("Manage your business and service galleries.")}</p>
                 </div>
 
                 <button
@@ -500,7 +522,7 @@ export default function OwnerMedia() {
                     onClick={() => setModal({ mode: "create" })}
                 >
                     <Plus size={18} />
-                    Upload Image
+                    {t("Upload Image")}
                 </button>
             </header>
 
@@ -508,18 +530,18 @@ export default function OwnerMedia() {
                 {cards.map(([label, key, Icon, color, description]) => (
                     <DashboardStatCard
                         key={key}
-                        label={label}
+                        label={t(label)}
                         value={statistics[key]}
                         icon={Icon}
                         color={color}
-                        description={description}
+                        description={t(description)}
                     />
                 ))}
             </div>
 
             {notice && (
                 <div className="alert alert-success" role="status">
-                    {notice}
+                    {t(notice)}
                 </div>
             )}
 
@@ -527,179 +549,122 @@ export default function OwnerMedia() {
                 <div className="management-filters">
                     <select
                         className="form-select"
-                        aria-label="Select business"
+                        aria-label={t("Select business")}
                         value={businessId}
-                        disabled={busy || loadingBusinesses}
+                        disabled={busy || Boolean(modal) || loadingBusinesses}
                         onChange={event => changeBusiness(event.target.value)}
                     >
-                        <option value="">Select Business</option>
+                        <option value="">{t("Select Business")}</option>
 
                         {businesses.map(item => (
                             <option key={item.id} value={item.id}>
-                                {item.name_en}
+                                {mediaName(item.name_en, item.name_ar, ar)}
                             </option>
                         ))}
                     </select>
 
                     <select
                         className="form-select"
-                        aria-label="Select gallery"
+                        aria-label={t("Select gallery")}
                         value={serviceId}
-                        disabled={!businessId || loadingServices || busy}
+                        disabled={!businessId || loadingServices || busy || Boolean(modal)}
                         onChange={event => changeService(event.target.value)}
                     >
-                        <option value="">Business Gallery</option>
+                        <option value="">{t("Business Gallery")}</option>
 
                         {services.map(item => (
                             <option key={item.id} value={item.id}>
-                                {item.name_en}
+                                {mediaName(item.name_en, item.name_ar, ar)}
                             </option>
                         ))}
                     </select>
 
                     <select
                         className="form-select"
-                        aria-label="Media type"
+                        aria-label={t("Media type")}
                         value={filter}
                         onChange={event => setFilter(event.target.value)}
                     >
-                        <option value="">All Media</option>
-                        <option value="image">Images</option>
-                        <option value="video">Videos</option>
+                        <option value="">{t("All Media")}</option>
+                        <option value="image">{t("Images")}</option>
+                        <option value="video">{t("Videos")}</option>
                     </select>
 
+                    <input type="search" className="form-control" aria-label={t("Search gallery")} placeholder={t("Search gallery")} value={search} onChange={event => setSearch(event.target.value)} maxLength={255} />
                     <button
                         type="button"
                         className="management-secondary-btn"
-                        disabled={busy || loading}
+                        disabled={busy || loading || Boolean(modal)}
                         onClick={refresh}
                     >
                         <RotateCcw size={16} />
-                        Refresh
+                        {t("Refresh")}
                     </button>
                 </div>
 
                 {error && (
                     <div className="alert alert-danger" role="alert">
-                        {error}
+                        {t(error)}
                     </div>
                 )}
 
                 {business && !canManageMedia(business) && (
                     <div className="alert alert-warning">
-                        This gallery is read-only due to the business status.
+                        {t("This gallery is read-only due to the business status.")}
                     </div>
                 )}
 
                 {businessId && !loading && !error && (
                     <div className="px-3 py-2 text-muted small">
-                        Gallery capacity: {records.length}/{maxGallerySize}
+                        {t("Gallery capacity")}: {records.length}/{maxGallerySize}
                     </div>
                 )}
 
-                <div className="table-responsive">
-                    <table className="table management-table">
-                        <thead>
-                            <tr>
-                                {[
-                                    "ID", "Preview", "Type",
-                                    "Alternative Text", "Sort Order",
-                                    "Primary", "Actions",
-                                ].map(label => (
-                                    <th scope="col" key={label}>{label}</th>
-                                ))}
-                            </tr>
-                        </thead>
-
-                        <tbody>
-                            {loading || error || !businessId || !visibleRecords.length ? (
-                                <tr>
-                                    <td colSpan={7} className="text-center py-4 text-muted">
-                                        {loading ? "Loading gallery..."
-                                            : error ? "Unable to load gallery."
-                                            : !businessId ? "Select a business to view its gallery."
-                                            : "No media found."}
-                                    </td>
-                                </tr>
-                            ) : visibleRecords.map(item => (
-                                <tr key={item.id}>
-                                    <td>{item.id}</td>
-                                    <td><MediaPreview media={item} /></td>
-                                    <td className="text-capitalize">{item.media_type}</td>
-
-                                    <td>
-                                        <strong>{item.alt_text_en || "-"}</strong>
-                                        <div dir="rtl" className="small text-muted">
-                                            {item.alt_text_ar}
-                                        </div>
-                                    </td>
-
-                                    <td>{item.sort_order}</td>
-
-                                    <td>
-                                        <span className={`management-badge ${
-                                            item.is_primary ? "success" : "neutral"
-                                        }`}>
-                                            {item.is_primary ? "Primary" : "No"}
-                                        </span>
-                                    </td>
-
-                                    <td>
-                                        <div className="d-flex gap-2">
-                                            <button
-                                                type="button"
-                                                className="management-action-btn"
-                                                aria-label="View media"
-                                                title="View media"
-                                                onClick={() =>
-                                                    setModal({ mode: "view", media: item })
-                                                }
-                                            >
-                                                <Eye size={16} />
-                                            </button>
-
-                                            <button
-                                                type="button"
-                                                className="management-action-btn"
-                                                aria-label="Edit media"
-                                                title="Edit media"
-                                                disabled={!writable}
-                                                onClick={() =>
-                                                    setModal({ mode: "edit", media: item })
-                                                }
-                                            >
-                                                <Pencil size={16} />
-                                            </button>
-
-                                            <button
-                                                type="button"
-                                                className="management-action-btn danger"
-                                                aria-label="Delete media"
-                                                title="Delete media"
-                                                disabled={!writable}
-                                                onClick={() => remove(item)}
-                                            >
-                                                <Trash2 size={16} />
-                                            </button>
-                                        </div>
-                                    </td>
-                                </tr>
+                {businessId && !loading && !error && records.length >= maxGallerySize && (
+                    <div className="alert alert-info">{t("Gallery limit reached. Remove an item before uploading another image.")}</div>
+                )}
+                {businessId && !loading && !error && !galleryScopeValid(business, serviceId, services) && (
+                    <div className="alert alert-warning">{t("This gallery is no longer available. Select another gallery.")}</div>
+                )}
+                <div className="p-3" aria-busy={loading}>
+                    {loading || error || !businessId || !visibleRecords.length ? (
+                        <div className="text-center py-4 text-muted" role="status">
+                            {t(loading ? "Loading gallery..." : error ? "Unable to load gallery." :
+                                !businessId ? "Select a business to view its gallery." : "No media found.")}
+                        </div>
+                    ) : (
+                        <div style={{display:"grid", gridTemplateColumns:"repeat(auto-fill, minmax(min(100%, 245px), 1fr))", gap:16}}>
+                            {visibleRecords.map(item => (
+                                <article key={item.id} className="management-card p-3" style={{minWidth:0}}>
+                                    <MediaPreview media={item} grid ar={ar} />
+                                    <div className="d-flex align-items-center justify-content-between gap-2 mt-3">
+                                        <strong style={{overflowWrap:"anywhere"}}>{mediaName(item.alt_text_en, item.alt_text_ar, ar) || t("Untitled media")}</strong>
+                                        {item.is_primary && <span className="management-badge success">{t("Primary")}</span>}
+                                    </div>
+                                    <p className="small text-muted mt-1 mb-3">#{item.id} · {t(item.media_type)} · {t("Sort Order")}: {item.sort_order}</p>
+                                    <div className="d-flex flex-wrap align-items-center gap-2">
+                                        <button type="button" className="management-action-btn" aria-label={t("View media")} title={t("View media")} onClick={() => setModal({mode:"view",media:item})}><Eye size={16}/></button>
+                                        <button type="button" className="management-action-btn" disabled={!writable} aria-label={t("Edit media")} title={t("Edit media")} onClick={() => setModal({mode:"edit",media:item})}><Pencil size={16}/></button>
+                                        <button type="button" className="management-action-btn danger" disabled={!writable} aria-label={t("Delete media")} title={t("Delete media")} onClick={() => remove(item)}><Trash2 size={16}/></button>
+                                        {canSetPrimary(item) && <button type="button" className="management-secondary-btn" disabled={!writable} onClick={() => makePrimary(item)}><Star size={15}/>{t("Set primary")}</button>}
+                                    </div>
+                                </article>
                             ))}
-                        </tbody>
-                    </table>
+                        </div>
+                    )}
                 </div>
             </section>
 
             {modal?.mode === "view" && (
                 <ManagementModal
-                    title="Media Details"
+                    title={t("Media Details")}
                     large
                     onClose={() => setModal(null)}
                 >
                     {close => (
                         <>
-                            <div className="modal-body">
-                                <MediaPreview media={modal.media} large />
+                            <div className="modal-body" dir={ar ? "rtl" : "ltr"}>
+                                <MediaPreview media={modal.media} large ar={ar} />
 
                                 {[
                                     ["ID", modal.media.id],
@@ -710,19 +675,19 @@ export default function OwnerMedia() {
                                     ["Primary", modal.media.is_primary ? "Yes" : "No"],
                                 ].map(([label, value]) => (
                                     <div className="management-detail-row" key={label}>
-                                        <strong>{label}</strong>
-                                        <span>{value ?? "-"}</span>
+                                        <strong>{t(label)}</strong>
+                                        <span style={{overflowWrap:"anywhere"}}>{label === "Type" || label === "Primary" ? t(value) : value ?? "-"}</span>
                                     </div>
                                 ))}
                             </div>
 
-                            <div className="modal-footer">
+                            <div className="modal-footer" dir={ar ? "rtl" : "ltr"}>
                                 <button
                                     type="button"
                                     className="management-secondary-btn"
                                     onClick={close}
                                 >
-                                    Close
+                                    {t("Close")}
                                 </button>
                             </div>
                         </>
@@ -733,6 +698,8 @@ export default function OwnerMedia() {
             {(modal?.mode === "create" || modal?.mode === "edit") && (
                 <MediaForm
                     media={modal.media}
+                    ar={ar}
+                    t={t}
                     businessId={businessId}
                     serviceId={serviceId}
                     onClose={() => setModal(null)}

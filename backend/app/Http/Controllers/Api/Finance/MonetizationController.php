@@ -1,7 +1,7 @@
 <?php
 namespace App\Http\Controllers\Api\Finance;
 use App\Http\Controllers\Controller;
-use App\Models\{Business,User,Subscription,SubscriptionPlan,Advertisement,Payment,Refund,Offer};
+use App\Models\{Business,User,Subscription,SubscriptionPlan,Advertisement,Payment,Refund,Offer,Booking,Category,Service};
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -73,6 +73,7 @@ class MonetizationController extends Controller
     {
         $v = $r->validate([
             'page' => 'nullable|integer|min:1',
+            'per_page' => 'nullable|integer|in:10,15,25,50',
             'search' => 'nullable|string|max:200',
             'status' => 'nullable|in:pending,approved,rejected,active,expired,cancelled',
             'type' => 'nullable|in:featured,homepage_banner,category,sponsored_offer',
@@ -90,7 +91,7 @@ class MonetizationController extends Controller
         $query = Advertisement::query()->with([
             'business' => fn ($q) => $q->withTrashed()
                 ->select(
-                    'id','owner_id','category_id','name_en',
+                    'id','owner_id','category_id','name_en','name_ar',
                     'type','status','verification_status','deleted_at'
                 ),
             'business.owner' => fn ($q) => $q->withTrashed()
@@ -112,11 +113,11 @@ class MonetizationController extends Controller
         }
 
         if (isset($v['date_from'])) {
-            $query->whereDate('starts_at','>=',$v['date_from']);
+            $query->where('starts_at','>=',\Carbon\CarbonImmutable::parse($v['date_from'],'Asia/Amman')->startOfDay()->setTimezone(config('app.timezone','UTC')));
         }
 
         if (isset($v['date_to'])) {
-            $query->whereDate('starts_at','<=',$v['date_to']);
+            $query->where('starts_at','<',\Carbon\CarbonImmutable::parse($v['date_to'],'Asia/Amman')->startOfDay()->addDay()->setTimezone(config('app.timezone','UTC')));
         }
 
         $search = trim($v['search'] ?? '');
@@ -127,7 +128,7 @@ class MonetizationController extends Controller
                     ->orWhere('title_ar','like',"%{$search}%")
                     ->orWhereHas('business',function ($b) use ($search) {
                         $b->withTrashed()
-                            ->where('name_en','like',"%{$search}%");
+                            ->where(function ($names) use ($search) { $names->where('name_en','like',"%{$search}%")->orWhere('name_ar','like',"%{$search}%"); });
                     });
 
                 if (ctype_digit($search) && strlen($search) <= 18) {
@@ -153,7 +154,7 @@ class MonetizationController extends Controller
                 'expired' => (int) ($counts['expired'] ?? 0),
                 'cancelled' => (int) ($counts['cancelled'] ?? 0),
             ],
-            'data' => $query->latest('id')->paginate(15),
+            'data' => $query->latest('id')->paginate($v['per_page'] ?? 15),
         ]);
     }
     public function moderate(Request $r,int $ad)
@@ -286,16 +287,87 @@ class MonetizationController extends Controller
 
         },3);
     }
-    public function publicAds() {
-        return $this->result(Advertisement::active()->whereHas('business',fn($q)=>$q->where('type','commercial')->where('status','active')->where('verification_status','approved')->whereHas('category',fn($q)=>$q->where('is_active',true))->whereHas('owner',fn($q)=>$q->where('status','active')->where('role','customer')->where('owner_status','approved')))->whereHas('payments',fn($q)=>$q->paid())->where(fn($q)=>$q->whereNull('offer_id')->orWhereHas('offer',fn($q)=>$q->active()->whereColumn('offers.business_id','advertisements.business_id')))->select(['id','business_id','offer_id','title_en','title_ar','type','starts_at','ends_at'])->latest('id')->paginate(15));
+    public function publicAds(Request $r)
+    {
+        $v = $r->validate([
+            'type' => 'sometimes|in:featured,homepage_banner,category,sponsored_offer',
+            'category_id' => 'required_if:type,category|prohibited_unless:type,category|integer|min:1',
+            'per_page' => 'sometimes|integer|min:1|max:15',
+            'page' => 'sometimes|integer|min:1|max:10000',
+        ]);
+
+        $query = Advertisement::active()
+            ->whereHas('business', fn ($q) => $q->where('type', 'commercial')
+                ->where('status', 'active')->where('verification_status', 'approved')
+                ->whereHas('category', fn ($q) => $q->where('is_active', true))
+                ->whereHas('owner', fn ($q) => $q->where('status', 'active')
+                    ->where('role', 'customer')->where('owner_status', 'approved')))
+            ->whereHas('payments', fn ($q) => $q->paid())
+            ->where(function ($q) {
+                $q->where(fn ($q) => $q->whereIn('type', ['featured', 'homepage_banner', 'category'])
+                    ->whereNull('offer_id'))
+                    ->orWhere(fn ($q) => $q->where('type', 'sponsored_offer')
+                        ->whereHas('offer', function ($offer) {
+                            // Keep promotion links aligned with public, bookable offer cards.
+                            $used = Booking::query()->occupyingCapacity()
+                                ->whereColumn('bookings.offer_id', 'offers.id')->selectRaw('COUNT(*)');
+                            $base = 'ROUND(services.price*1000)*offers.minimum_quantity';
+                            $cut = "CASE WHEN offers.discount_type='percentage' THEN ROUND(($base)*offers.discount_value/100) ELSE ROUND(offers.discount_value*1000) END";
+                            $eligible = Service::query()->whereColumn('services.business_id', 'offers.business_id')
+                                ->where(fn ($s) => $s->whereNull('offers.service_id')
+                                    ->orWhereColumn('services.id', 'offers.service_id'))
+                                ->where('services.status', 'active')->where('is_bookable', true)
+                                ->where('price', '>', 0)->where('payment_type', '!=', 'free_reservation')
+                                ->where(fn ($s) => $s->whereNull('services.category_id')
+                                    ->orWhereHas('category', fn ($c) => $c->where('is_active', true)))
+                                ->where(fn ($s) => $s->whereNull('capacity')
+                                    ->orWhereColumn('services.capacity', '>=', 'offers.minimum_quantity'))
+                                ->whereRaw("($base)<=999999999999 AND ($cut)>0 AND (($base)-($cut))>=0")
+                                ->selectRaw('1');
+                            $offer->active()->whereColumn('offers.business_id', 'advertisements.business_id')
+                                ->where('discount_value', '>', 0)->whereBetween('minimum_quantity', [1, 1000])
+                                ->where(fn ($o) => $o->whereNull('usage_limit')
+                                    ->orWhereRaw('('.$used->toSql().') < offers.usage_limit', $used->getBindings()))
+                                ->whereExists($eligible->toBase());
+                        }));
+            });
+        if (isset($v['type'])) {
+            $query->where('type', $v['type']);
+        }
+        if (isset($v['category_id'])) {
+            $root = Category::where('is_active', true)->find($v['category_id']);
+            if (!$root) {
+                $query->whereRaw('1 = 0');
+            } else {
+                $ids = [$root->id];
+                $front = $ids;
+                while ($front) {
+                    $front = array_values(array_diff(Category::where('is_active', true)
+                        ->whereIn('parent_id', $front)->pluck('id')->all(), $ids));
+                    $ids = array_merge($ids, $front);
+                }
+                $query->whereHas('business', fn ($b) => $b->whereIn('category_id', $ids));
+            }
+        }
+
+        // Only public placement fields; never expose payments, owner contacts or moderation details.
+        return $this->result($query->select([
+            'id', 'business_id', 'offer_id', 'title_en', 'title_ar', 'type', 'starts_at', 'ends_at',
+        ])->with('business:id,name_en,name_ar')
+            ->withExists(['payments as is_sandbox' => fn ($p) => $p->paid()
+                ->where('provider', 'manual')
+                ->whereRaw("payments.idempotency_key = CONCAT('sandbox-ad-', advertisements.id)")])
+            ->latest('id')->paginate($v['per_page'] ?? 15)->withQueryString());
     }
     public function adminSubscriptions(Request $r)
     {
         $v = $r->validate([
             'page' => 'nullable|integer|min:1',
+            'per_page' => 'nullable|integer|in:10,15,25,50',
             'search' => 'nullable|string|max:200',
             'status' => 'nullable|in:pending,active,expired,cancelled',
             'plan_id' => 'nullable|integer|min:1',
+            'period' => 'nullable|in:current,scheduled,ended',
             'date_from' => 'nullable|date_format:Y-m-d',
             'date_to' => [
                 'nullable',
@@ -310,7 +382,7 @@ class MonetizationController extends Controller
 
         $query = Subscription::query()->with([
             'business' => fn ($q) => $q->withTrashed()
-                ->select('id','owner_id','name_en','status','deleted_at'),
+                ->select('id','owner_id','name_en','name_ar','status','deleted_at'),
             'business.owner' => fn ($q) => $q->withTrashed()
                 ->select('id','first_name','last_name','email'),
             'subscriptionPlan:id,name_en,name_ar,monthly_price,commission_rate,is_active',
@@ -325,12 +397,19 @@ class MonetizationController extends Controller
             $query->where('subscription_plan_id',$v['plan_id']);
         }
 
+        if (isset($v['period'])) {
+            $query->where('status','active');
+            if ($v['period'] === 'current') $query->where('starts_at','<=',$now)->where('ends_at','>',$now);
+            elseif ($v['period'] === 'scheduled') $query->where('starts_at','>',$now)->where('ends_at','>',$now);
+            else $query->where('ends_at','<=',$now);
+        }
+
         if (isset($v['date_from'])) {
-            $query->whereDate('starts_at','>=',$v['date_from']);
+            $query->where('starts_at','>=',\Carbon\CarbonImmutable::parse($v['date_from'],'Asia/Amman')->startOfDay()->setTimezone(config('app.timezone','UTC')));
         }
 
         if (isset($v['date_to'])) {
-            $query->whereDate('starts_at','<=',$v['date_to']);
+            $query->where('starts_at','<',\Carbon\CarbonImmutable::parse($v['date_to'],'Asia/Amman')->startOfDay()->addDay()->setTimezone(config('app.timezone','UTC')));
         }
 
         $search = trim($v['search'] ?? '');
@@ -339,7 +418,7 @@ class MonetizationController extends Controller
             $query->where(function ($q) use ($search) {
                 $q->whereHas('business',function ($b) use ($search) {
                     $b->withTrashed()
-                        ->where('name_en','like',"%{$search}%");
+                        ->where(function ($names) use ($search) { $names->where('name_en','like',"%{$search}%")->orWhere('name_ar','like',"%{$search}%"); });
                 })->orWhereHas('subscriptionPlan',function ($p) use ($search) {
                     $p->where('name_en','like',"%{$search}%")
                         ->orWhere('name_ar','like',"%{$search}%");
@@ -394,7 +473,7 @@ class MonetizationController extends Controller
                 'elapsed_active' => $elapsed,
                 'gross_payments_jod' => (string) $gross,
             ],
-            'data' => $query->latest('id')->paginate(15),
+            'data' => $query->latest('id')->paginate($v['per_page'] ?? 15),
         ]);
     }
 }

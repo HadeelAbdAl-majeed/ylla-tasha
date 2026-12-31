@@ -46,12 +46,12 @@ export function toFils(value) {
     return negative ? -amount : amount;
 }
 
-export function formatMoney(value, currency = "JOD") {
+export function formatMoney(value, currency = "JOD", ar = false) {
     const amount = toFils(value);
 
     if (amount === null) return "—";
 
-    return `${(amount / 1000).toLocaleString("en-US", {
+    return `${(amount / 1000).toLocaleString(ar ? "ar-JO" : "en-US", {
         minimumFractionDigits: 3,
         maximumFractionDigits: 3,
     })} ${currency}`;
@@ -65,14 +65,14 @@ export function formatLabel(value) {
         .replace(/\b\w/g, letter => letter.toUpperCase());
 }
 
-export function formatDate(value) {
+export function formatDate(value, ar = false) {
     if (!value) return "—";
 
     const date = new Date(value);
 
     if (Number.isNaN(date.getTime())) return "—";
 
-    return new Intl.DateTimeFormat("en-GB", {
+    return new Intl.DateTimeFormat(ar ? "ar-JO" : "en-GB", {
         dateStyle: "medium",
         timeStyle: "short",
         timeZone: "Asia/Amman",
@@ -110,13 +110,13 @@ export function validateWithdrawal(form, business, wallet) {
         return "This business is not eligible for withdrawals.";
     }
 
-    const amount = toFils(form.amount);
+    const amount = toFils(normalizeWithdrawalAmount(form.amount));
 
     if (amount === null || amount < 1) {
         return "Enter a valid amount with up to three decimal places.";
     }
 
-    if (amount > 999999999999) {
+    if (amount > MAX_WITHDRAWAL_FILS) {
         return "The amount exceeds the maximum allowed.";
     }
 
@@ -132,10 +132,10 @@ export function validateWithdrawal(form, business, wallet) {
 }
 
 export function makeWithdrawalPayload(form) {
-    const amount = toFils(form.amount);
+    const amount = toFils(normalizeWithdrawalAmount(form.amount));
 
-    if (amount === null) {
-        throw new Error("Invalid withdrawal amount.");
+    if (amount === null || amount < 1 || amount > MAX_WITHDRAWAL_FILS || !withdrawalMethods.includes(form.method)) {
+        throw new Error("Invalid withdrawal amount or method.");
     }
 
     return {
@@ -165,6 +165,8 @@ export function filterFinanceRecords(records, filters) {
         if (filters.type && record.transaction_type !== filters.type) {
             return false;
         }
+
+        if (filters.cashScope && ledgerScope(record) !== filters.cashScope) return false;
 
         if (!query) return true;
 
@@ -204,4 +206,62 @@ export function paginateFinance(records, requestedPage, perPage = 15) {
         from: total ? start + 1 : null,
         to: total ? start + data.length : null,
     };
+}
+
+
+const MAX_WITHDRAWAL_FILS = 999999999999;
+
+export function normalizeWithdrawalAmount(value) {
+    if (value === null || value === undefined) return "";
+    return String(value)
+        .replace(/[٠-٩]/g, digit => String(digit.charCodeAt(0) - 0x660))
+        .replace(/[۰-۹]/g, digit => String(digit.charCodeAt(0) - 0x6f0))
+        .replaceAll("٫", ".");
+}
+
+function positiveAvailable(wallet) {
+    const available = toFils(wallet?.available);
+    return available !== null && available > 0 ? available : null;
+}
+
+export function maximumWithdrawal(wallet) {
+    const available = positiveAvailable(wallet);
+    return available === null ? "" : (Math.min(available, MAX_WITHDRAWAL_FILS) / 1000).toFixed(3);
+}
+
+// A preview, not a new authoritative cash balance. The server rechecks under locks.
+export function withdrawalPreview(amount, wallet) {
+    const available = positiveAvailable(wallet);
+    const requested = toFils(normalizeWithdrawalAmount(amount));
+    if (available === null || requested === null || requested <= 0
+        || requested > available || requested > MAX_WITHDRAWAL_FILS) return null;
+    return ((available - requested) / 1000).toFixed(3);
+}
+
+export const ledgerScopes = Object.freeze([
+    "Included in cash balance",
+    "Advertising credit — non-cash",
+    "Pending — excluded",
+    "Reversed — excluded",
+    "Other currency — excluded",
+    "Unclassified entry",
+]);
+
+// Mirrors only the ledger inclusion criteria, never derives the displayed server balance.
+export function ledgerScope(record) {
+    if (!record?.transaction_type || !record.currency) return "Unclassified entry";
+    if (record.currency !== "JOD") return "Other currency — excluded";
+    if (record.transaction_type === "advertising_credit") return "Advertising credit — non-cash";
+    if (record.status === "pending") return "Pending — excluded";
+    if (record.status === "reversed") return "Reversed — excluded";
+    if (record.status === "available") return "Included in cash balance";
+    return "Unclassified entry";
+}
+
+export function withdrawalProgress(status) {
+    if (status === "pending") return "Pending review — funds reserved";
+    if (["approved", "processing"].includes(status)) return "Approved/processing — funds reserved";
+    if (status === "completed") return "Completed — simulated debit recorded by the server";
+    if (["rejected", "failed", "cancelled"].includes(status)) return "Rejected/failed/cancelled — no longer reserved";
+    return "Unknown status";
 }

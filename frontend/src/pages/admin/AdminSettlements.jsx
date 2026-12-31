@@ -1,3 +1,6 @@
+import { actionText, actionParams } from "../../utils/adminFinanceActionPresentation.mjs";
+import useAdminCatalogLanguage from "../../hooks/useAdminCatalogLanguage";
+import { catalogPageSize, catalogPageSizes } from "../../utils/adminCatalogRules.mjs";
 import { useEffect, useRef, useState } from "react";
 
 import {
@@ -31,7 +34,8 @@ import {
 
 import { getApiError } from "../../utils/management";
 
-function AmountDetails({ amounts }) {
+function AmountDetails({ amounts, language = "en" }) {
+    const t=text=>actionText(language,text);
     return (
         <div className="row g-3 mb-3">
             {[
@@ -41,7 +45,7 @@ function AmountDetails({ amounts }) {
             ].map(([label, value]) => (
                 <div className="col-md-4" key={label}>
                     <div className="border rounded p-3 h-100">
-                        <div className="text-muted small">{label}</div>
+                        <div className="text-muted small">{t(label)}</div>
                         <strong className="d-block mt-2">
                             {formatMoney(value)}
                         </strong>
@@ -57,8 +61,8 @@ function SettlementModal({
     history,
     sandbox,
     onClose,
-    onSuccess
-}) {
+    onSuccess, language = "en" }) {
+    const t=text=>actionText(language,text);
     const [confirmed, setConfirmed] = useState(false);
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState("");
@@ -125,8 +129,8 @@ function SettlementModal({
     }
 
     return (
-        <ManagementModal
-            title={history ? "Settlement Details" : "Confirm Settlement"}
+        <ManagementModal language={language}
+            title={history ? t("Settlement Details") : t("Confirm Settlement")}
             large
             busy={busy}
             onClose={onClose}
@@ -143,28 +147,21 @@ function SettlementModal({
                                 : record.booking?.completed_at)]
                         ].map(([label, value]) => (
                             <div className="col-md-6 mb-3" key={label}>
-                                <dt className="small text-muted">{label}</dt>
+                                <dt className="small text-muted">{t(label)}</dt>
                                 <dd className="fw-semibold">{value ?? "—"}</dd>
                             </div>
                         ))}
                     </dl>
 
-                    <AmountDetails amounts={amounts} />
+                    <AmountDetails language={language} amounts={amounts} />
 
                     {history && record.status === "review_required" && (
-                        <div className="alert alert-warning">
-                            Ledger reconciliation is required.
-                            Net earnings cannot be verified.
-                        </div>
+                        <div className="alert alert-warning">{t("Ledger reconciliation is required. Net earnings cannot be verified.")}</div>
                     )}
 
                     {!history && (
                         <>
-                            <div className="alert alert-warning">
-                                Sandbox operation. This records booking revenue
-                                and commission in the owner's wallet.
-                                No external bank transfer will occur.
-                            </div>
+                            <div className="alert alert-warning">{t("Sandbox operation. This records booking revenue and commission in the owner's wallet. No external bank transfer will occur.")}</div>
 
                             <div className="form-check">
                                 <input
@@ -180,17 +177,14 @@ function SettlementModal({
                                 <label
                                     className="form-check-label"
                                     htmlFor="confirm-settlement"
-                                >
-                                    I confirm the collected amount, commission
-                                    and net owner earnings.
-                                </label>
+                                >{t("I confirm the collected amount, commission and net owner earnings.")}</label>
                             </div>
                         </>
                     )}
 
                     {error && (
                         <div className="alert alert-danger mt-3" role="alert">
-                            {error}
+                            {t(error)}
                         </div>
                     )}
                 </div>
@@ -201,9 +195,7 @@ function SettlementModal({
                         className="management-btn-secondary"
                         disabled={busy}
                         onClick={onClose}
-                    >
-                        Close
-                    </button>
+                    >{t("Close")}</button>
 
                     {!history && (
                         <button
@@ -214,7 +206,7 @@ function SettlementModal({
                                 !canSettle(record, sandbox, confirmed)
                             }
                         >
-                            {busy ? "Processing..." : "Confirm Settlement"}
+                            {busy ? t("Processing...") : t("Confirm Settlement")}
                         </button>
                     )}
                 </div>
@@ -224,6 +216,9 @@ function SettlementModal({
 }
 
 export default function AdminSettlements() {
+    const {language,toggleLanguage}=useAdminCatalogLanguage();
+    const [perPage,setPerPage]=useState(10);
+    const t=text=>actionText(language,text);
     const [mode, setMode] = useState("eligible");
     const [search, setSearch] = useState("");
     const [page, setPage] = useState(1);
@@ -246,7 +241,7 @@ export default function AdminSettlements() {
                     : getEligibleSettlements;
 
                 const data = await load(
-                    settlementParams(search, page),
+                    actionParams(settlementParams(search, page), perPage),
                     controller.signal
                 );
 
@@ -275,7 +270,7 @@ export default function AdminSettlements() {
             clearTimeout(timer);
             controller.abort();
         };
-    }, [history, search, page, version]);
+    }, [history, search, page, version, perPage]);
 
     function refresh() {
         setLoading(true);
@@ -304,37 +299,33 @@ export default function AdminSettlements() {
     const blocked = loading || Boolean(error);
 
     return (
-        <div className="management-page">
+        <div className="management-page" lang={language} dir={language==="ar"?"rtl":"ltr"}>
             <header className="dashboard-header">
                 <div className="dashboard-header-content">
-                    <span className="dashboard-welcome">
-                        YLLA-TASHA ADMIN PORTAL
-                    </span>
+                    <span className="dashboard-welcome">{t("YLLA-TASHA ADMIN PORTAL")}</span>
 
-                    <h1>Settlements Management</h1>
+                    <h1>{t("Settlements Management")}</h1>
 
-                    <p>
-                        Manage booking revenue, platform commissions
-                        and owner wallet settlements.
-                    </p>
+                    <p>{t("Manage booking revenue, platform commissions and owner wallet settlements.")}</p>
                 </div>
+                <button type="button" className="management-btn-secondary" onClick={toggleLanguage}>{language==="ar"?"English":"العربية"}</button>
             </header>
 
             <div className="dashboard-statistics mb-4">
                 <DashboardStatCard
-                    label={history ? "Recorded Settlements" : "Eligible Settlements"}
+                    label={history ? t("Recorded Settlements") : t("Eligible Settlements")}
                     value={blocked ? "—" : (
                         history ? stats.recorded ?? 0 : stats.eligible ?? 0
                     )}
                     icon={history ? CircleCheck : Wallet}
                     color="green"
-                    description="Settlement records"
+                    description={t("Settlement records")}
                 />
             </div>
 
             {success && (
                 <div className="alert alert-success" role="status">
-                    {success}
+                    {t(success)}
                 </div>
             )}
 
@@ -345,40 +336,30 @@ export default function AdminSettlements() {
                         aria-pressed={!history}
                         onClick={() => changeMode("eligible")}
                     >
-                        <Wallet size={16} /> Eligible Settlements
-                    </button>
+                        <Wallet size={16} />{t("Eligible Settlements")}</button>
 
                     <button
                         className={`btn ${history ? "btn-success" : "btn-outline-success"}`}
                         aria-pressed={history}
                         onClick={() => changeMode("history")}
                     >
-                        <ArrowLeftRight size={16} /> Settlement History
-                    </button>
+                        <ArrowLeftRight size={16} />{t("Settlement History")}</button>
                 </div>
 
                 {!history && (
-                    <div className="alert alert-warning">
-                        Only completed, checked-in bookings with eligible
-                        online payments are listed. Final eligibility is
-                        verified by the server.
-                    </div>
+                    <div className="alert alert-warning">{t("Only completed, checked-in bookings with eligible online payments are listed. Final eligibility is verified by the server.")}</div>
                 )}
 
                 {!history && result && result.sandbox !== true && (
-                    <div className="alert alert-danger">
-                        Settlement execution is disabled outside the sandbox.
-                    </div>
+                    <div className="alert alert-danger">{t("Settlement execution is disabled outside the sandbox.")}</div>
                 )}
 
-                <label htmlFor="settlement-search" className="form-label">
-                    Search
-                </label>
+                <label htmlFor="settlement-search" className="form-label">{t("Search")}</label>
 
                 <input
                     id="settlement-search"
                     className="form-control"
-                    placeholder="Booking number, business or payment ID"
+                    placeholder={t("Booking number, business or payment ID")}
                     maxLength={200}
                     value={search}
                     onChange={event => {
@@ -398,27 +379,32 @@ export default function AdminSettlements() {
                             refresh();
                         }}
                     >
-                        <RotateCcw size={16} /> Reset
-                    </button>
+                        <RotateCcw size={16} />{t("Reset")}</button>
 
                     <button
                         className="management-btn-secondary"
                         disabled={loading}
                         onClick={refresh}
-                    >
-                        Refresh
-                    </button>
+                    >{t("Refresh")}</button>
                 </div>
             </section>
 
             <section className="dashboard-card">
+                <div className="mb-3">
+                    <label className="form-label" htmlFor="adminsettlements-page-size">{t("Records per page")}</label>
+                    <select className="form-select" id="adminsettlements-page-size" value={perPage} onChange={e=>{setPerPage(catalogPageSize(e.target.value));setPage(1);refresh();}}>
+                        {catalogPageSizes.map(size=><option key={size} value={size}>{size}</option>)}
+                    </select>
+                    <p className="text-muted small mt-2">{t("Recorded values are not proof of real bank transfers.")}</p>
+                </div>
+                
                 <h5 className="mb-3">
-                    {history ? "Settlement Records" : "Eligible Bookings"}
+                    {history ? t("Settlement Records") : t("Eligible Bookings")}
                 </h5>
 
                 {error && (
                     <div className="alert alert-danger" role="alert">
-                        {error}
+                        {t(error)}
                     </div>
                 )}
 
@@ -426,14 +412,14 @@ export default function AdminSettlements() {
                     <table className="table management-table align-middle">
                         <thead>
                             <tr>
-                                <th>Booking</th>
-                                <th>Business</th>
-                                <th>Payment</th>
-                                <th>Collected</th>
-                                <th>Commission</th>
-                                <th>Net Earnings</th>
-                                <th>Status</th>
-                                <th>Actions</th>
+                                <th>{t("Booking")}</th>
+                                <th>{t("Business")}</th>
+                                <th>{t("Payment")}</th>
+                                <th>{t("Collected")}</th>
+                                <th>{t("Commission")}</th>
+                                <th>{t("Net Earnings")}</th>
+                                <th>{t("Status")}</th>
+                                <th>{t("Actions")}</th>
                             </tr>
                         </thead>
 
@@ -442,10 +428,10 @@ export default function AdminSettlements() {
                                 <tr>
                                     <td colSpan={8} className="text-center py-5">
                                         {loading
-                                            ? "Loading settlements..."
+                                            ? t("Loading settlements...")
                                             : error
-                                                ? "Unable to load records."
-                                                : "No settlements found."}
+                                                ? t("Unable to load records.")
+                                                : t("No settlements found.")}
                                     </td>
                                 </tr>
                             ) : records.map(record => {
@@ -458,7 +444,7 @@ export default function AdminSettlements() {
 
                                 const status = history
                                     ? record.status
-                                    : "eligible";
+                                    : t("eligible");
 
                                 return (
                                     <tr key={record.id}>
@@ -488,7 +474,7 @@ export default function AdminSettlements() {
                                                     ? "text-bg-warning"
                                                     : "text-bg-success"
                                             }`}>
-                                                {status.replaceAll("_", " ")}
+                                                {t(status.replaceAll("_", " "))}
                                             </span>
                                         </td>
 
@@ -503,11 +489,12 @@ export default function AdminSettlements() {
                                                         true
                                                     )
                                                 }
+                                                aria-label={history ? t("Settlement Details") : t("Confirm Settlement")}
                                                 onClick={() => setSelected(record)}
                                             >
                                                 {history
                                                     ? <Eye size={16} />
-                                                    : <><Wallet size={16} /> Settle</>}
+                                                    : <><Wallet size={16} />{t("Settle")}</>}
                                             </button>
                                         </td>
                                     </tr>
@@ -518,7 +505,7 @@ export default function AdminSettlements() {
                 </div>
 
                 {!blocked && (
-                    <ManagementPagination
+                    <ManagementPagination language={language}
                         pagination={pagination}
                         loading={loading}
                         entity="settlements"
@@ -532,7 +519,7 @@ export default function AdminSettlements() {
             </section>
 
             {selected && (
-                <SettlementModal
+                <SettlementModal language={language}
                     record={selected}
                     history={history}
                     sandbox={result?.sandbox === true}

@@ -3,6 +3,8 @@
 namespace App\Http\Controllers\Api\Finance;
 
 use App\Http\Controllers\Controller;
+use App\Support\AdminPaymentRecordScope;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\DB;
 
@@ -43,6 +45,12 @@ class AdminFinancialDashboardController extends Controller
             $statistics = [
                 'gross_payments' => (string) (clone $payments)
                     ->sum('amount'),
+
+                'sandbox_gross_payments' => (string) (clone $payments)
+                    ->whereRaw('('.AdminPaymentRecordScope::SQL.') = ?', ['sandbox'])->sum('amount'),
+
+                'unverified_gross_payments' => (string) (clone $payments)
+                    ->whereRaw('('.AdminPaymentRecordScope::SQL.') = ?', ['unverified'])->sum('amount'),
 
                 'booking_payments' => (string) (clone $payments)
                     ->whereNotNull('booking_id')
@@ -99,32 +107,31 @@ class AdminFinancialDashboardController extends Controller
                     ->count('booking_id'),
             ];
 
-            $start = now()->startOfDay()->subDays(29);
-
-            $dailyPayments = (clone $payments)
-                ->where('paid_at', '>=', $start)
-                ->where('paid_at', '<=', now())
-                ->selectRaw(
-                    'DATE(paid_at) AS day, SUM(amount) AS total'
-                )
-                ->groupByRaw('DATE(paid_at)')
-                ->pluck('total', 'day');
-
-            $dailyRefunds = (clone $refunds)
-                ->where('refunds.refunded_at', '>=', $start)
-                ->where('refunds.refunded_at', '<=', now())
-                ->selectRaw(
-                    'DATE(refunds.refunded_at) AS day,
-                    SUM(refunds.amount) AS total'
-                )
-                ->groupByRaw('DATE(refunds.refunded_at)')
-                ->pluck('total', 'day');
+            $now = CarbonImmutable::now('Asia/Amman');
+            $start = $now->startOfDay()->subDays(29);
+            $storageTimezone = config('app.timezone', 'UTC');
+            $dailyTotals = function ($query, string $dateColumn, string $amountColumn) use ($start, $now, $storageTimezone) {
+                // Map each Jordan calendar day to storage-time boundaries. Two aggregate queries, no per-row conversion or timezone-table dependency.
+                $cases = []; $bindings = [];
+                for ($i = 0; $i < 30; $i++) {
+                    $day = $start->addDays($i);
+                    $cases[] = "WHEN {$dateColumn} >= ? AND {$dateColumn} < ? THEN ?";
+                    array_push($bindings, $day->setTimezone($storageTimezone)->toDateTimeString(),
+                        $day->addDay()->setTimezone($storageTimezone)->toDateTimeString(), $day->format('Y-m-d'));
+                }
+                return $query->where($dateColumn, '>=', $start->setTimezone($storageTimezone))
+                    ->where($dateColumn, '<=', $now->setTimezone($storageTimezone))
+                    ->selectRaw('CASE '.implode(' ', $cases)." END AS day, SUM({$amountColumn}) AS total", $bindings)
+                    ->groupBy('day')->pluck('total', 'day');
+            };
+            $dailyPayments = $dailyTotals(clone $payments, 'paid_at', 'amount');
+            $dailyRefunds = $dailyTotals(clone $refunds, 'refunds.refunded_at', 'refunds.amount');
 
             $activity = [];
 
             for ($index = 0; $index < 30; $index++) {
 
-                $day = $start->copy()->addDays($index);
+                $day = $start->addDays($index);
 
                 $key = $day->format('Y-m-d');
 
@@ -150,9 +157,17 @@ class AdminFinancialDashboardController extends Controller
                     'created_at',
                     'paid_at',
                 ])
+                ->selectRaw(AdminPaymentRecordScope::SQL.' AS record_scope')
                 ->latest('id')
                 ->limit(10)
-                ->get();
+                ->get()->map(function ($payment) use ($storageTimezone) {
+                    foreach (['created_at', 'paid_at'] as $field) {
+                        if ($payment->{$field} !== null) {
+                            $payment->{$field} = CarbonImmutable::parse($payment->{$field}, $storageTimezone)->toIso8601String();
+                        }
+                    }
+                    return $payment;
+                });
 
             $paymentStatuses = DB::table('payments')
                 ->where('currency', 'JOD')

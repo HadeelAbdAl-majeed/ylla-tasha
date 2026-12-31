@@ -1,3 +1,4 @@
+import { useState } from "react";
 import {
     LayoutDashboard,
     Users,
@@ -19,11 +20,19 @@ import {
     MessageSquare,
     Flag,
     Compass,
-    Settings,
+    House,
+    ChevronDown,
+    X,
     LogOut
 } from "lucide-react";
 
-import { NavLink } from "react-router-dom";
+import { NavLink, useLocation } from "react-router-dom";
+import { useOwnerLanguage } from "../../hooks/useOwnerLanguage";
+import useAdminCatalogLanguage from "../../hooks/useAdminCatalogLanguage";
+import { adminArabicLabels, adminArabicGroups } from "../../utils/adminIntegrationRules.mjs";
+import { ownerArabicGroups } from "../../utils/ownerIntegrationRules.mjs";
+import { groupPortalMenu, portalLinkActive } from "../../utils/navigationRules.mjs";
+import "../../styles/design-system/navigation.css";
 
 const adminMenu = [
     { label: "Dashboard", icon: LayoutDashboard, path: "/admin/dashboard" },
@@ -51,6 +60,27 @@ const adminMenu = [
     { label: "Trips", icon: Compass, path: "/admin/trips" }
 ];
 
+function PortalItem({ item, portal, onClose }) {
+    const { label, icon: Icon, path } = item;
+    return (
+        <NavLink to={path} end={path === `/${portal}/dashboard`} className={({ isActive }) => `sidebar-link${isActive ? " active" : ""}`} onClick={onClose}>
+            <Icon data-lucide={label} aria-hidden="true" />
+            <span>{label}</span>
+        </NavLink>
+    );
+}
+
+function PortalGroup({ group, portal, pathname, onClose }) {
+    const active = group.items.some(item => portalLinkActive(item.path, pathname));
+    const [open, setOpen] = useState(active || group.key === "overview");
+    return (
+        <details className="yt-portal-group" open={open} onToggle={event => setOpen(event.currentTarget.open)}>
+            <summary>{group.title}<ChevronDown aria-hidden="true" /></summary>
+            <div>{group.items.map(item => <PortalItem key={item.path} item={item} portal={portal} onClose={onClose} />)}</div>
+        </details>
+    );
+}
+
 export default function DashboardSidebar({
     portal = "admin",
     menu = adminMenu,
@@ -59,12 +89,23 @@ export default function DashboardSidebar({
     onLogout
 }) {
     const isAdmin = portal === "admin";
+    const { pathname } = useLocation();
+    const { ar: ownerArabic } = useOwnerLanguage();
+    const { language } = useAdminCatalogLanguage();
+    const ar = isAdmin ? language === "ar" : ownerArabic;
+    const localizedMenu = isAdmin && ar ? menu.map(item => ({ ...item, label: adminArabicLabels[item.path.split("/").pop()] ?? item.label })) : menu;
+    const groupLabels = isAdmin ? adminArabicGroups : ownerArabicGroups;
+    const groups = groupPortalMenu(portal, localizedMenu).map(group => ar ? { ...group, title: groupLabels[group.key] ?? group.title } : group);
 
     return (
         <aside
             id="adminSidebar"
+            lang={ar ? "ar" : "en"}
             className={`admin-sidebar ${isOpen ? "is-open" : ""}`}
         >
+            <button type="button" className="yt-portal-close" aria-label={ar ? "إغلاق القائمة" : "Close navigation"} onClick={onClose}>
+                <X size={20} aria-hidden="true" />
+            </button>
             <div className="sidebar-brand">
                 <NavLink
                     to={`/${portal}`}
@@ -79,45 +120,32 @@ export default function DashboardSidebar({
                 </NavLink>
 
                 <span className="sidebar-portal">
-                    {isAdmin ? "ADMIN PORTAL" : "OWNER PORTAL"}
+                    {isAdmin ? (ar ? "بوابة الإدارة" : "ADMIN PORTAL") : ar ? "بوابة المالك" : "OWNER PORTAL"}
                 </span>
             </div>
 
             <div className="sidebar-navigation">
                 <div className="sidebar-section-title">
-                    MANAGEMENT
+                    {ar ? "القائمة" : "NAVIGATION"}
                 </div>
 
                 <nav
                     className="sidebar-menu"
-                    aria-label={`${portal} navigation`}
+                    aria-label={ar ? "قائمة التنقل" : `${portal} navigation`}
                 >
-                    {menu.map(({ label, icon: Icon, path }) => (
-                        <NavLink
-                            key={path}
-                            to={path}
-                            end={path === `/${portal}` || path === `/${portal}/dashboard`}
-                            className={({ isActive }) =>
-                                `sidebar-link ${isActive ? "active" : ""}`
-                            }
-                            onClick={onClose}
-                        >
-                            <Icon data-lucide={label} />
-                            <span>{label}</span>
-                        </NavLink>
-                    ))}
+                    {groups.map(group => group.key === "overview"
+                        ? group.items.map(item => <PortalItem key={item.path} item={item} portal={portal} onClose={onClose} />)
+                        : <PortalGroup key={group.key} group={group} portal={portal} pathname={pathname} onClose={onClose} />
+                    )}
                 </nav>
             </div>
 
             <div className="sidebar-bottom">
                 <div className="sidebar-bottom-menu">
-                    <span
-                        className="sidebar-link sidebar-link-disabled"
-                        aria-disabled="true"
-                    >
-                        <Settings data-lucide="settings" />
-                        <span>Settings</span>
-                    </span>
+                    <NavLink to="/" end className="sidebar-link" onClick={onClose}>
+                        <House data-lucide="house" aria-hidden="true" />
+                        <span>{ar ? "عرض الموقع العام" : "View public website"}</span>
+                    </NavLink>
 
                     <button
                         type="button"
@@ -126,7 +154,7 @@ export default function DashboardSidebar({
                         disabled={!onLogout}
                     >
                         <LogOut data-lucide="log-out" />
-                        <span>Logout</span>
+                        <span>{ar ? "تسجيل الخروج" : "Logout"}</span>
                     </button>
                 </div>
 

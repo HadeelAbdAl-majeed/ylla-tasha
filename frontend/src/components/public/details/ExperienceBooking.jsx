@@ -1,12 +1,14 @@
+import { offerSuffix } from "../../../utils/promotions.mjs";
 import { useEffect, useRef, useState } from "react";
 import { CalendarDays, Clock, ArrowRight, ShieldCheck, Check } from "lucide-react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { bookingResume, customerAuthPath, customerBookingReturn } from "../../../utils/customerAuthRules.mjs";
 import useAuth from "../../../hooks/useAuth";
 import { canAccessPortal } from "../../../utils/authRules";
 import { getJordanDate, isSearchDate } from "../../../utils/publicSearchRules.mjs";
 import { initialBookingDate, usableSlots, estimateTotal, priceInFils, formatFils, pricingUnit } from "../../../utils/experienceDetailsRules.mjs";
-import { getExperienceAvailability, previewExperienceBooking } from "../../../services/experienceDetailsService";
+import { checkoutPath } from "../../../utils/checkoutRules.mjs";
+import { getExperienceAvailability } from "../../../services/experienceDetailsService";
 
 const jordanZone = "Asia/Amman";
 
@@ -16,6 +18,9 @@ function SlotPicker({ experience, date, language, onDateChange, today, resume, e
     const { user, loading: authLoading } = useAuth();
     const canBook = canAccessPortal(user, "customer");
     const navigate = useNavigate();
+    const [params,setParams]=useSearchParams();
+    const promo=offerSuffix(params);
+    const minimum=promo?Number(params.get("min")||1):1;
     const resumeSlotId = resume?.slotId;
     const resumeUnits = resume?.quantity;
     const [resumeNotice, setResumeNotice] = useState(false);
@@ -25,7 +30,6 @@ function SlotPicker({ experience, date, language, onDateChange, today, resume, e
     const [selected, setSelected] = useState("");
     const [quantity, setQuantity] = useState(1);
     const [nextDate, setNextDate] = useState("idle");
-    const [quoteState, setQuoteState] = useState({ status: "idle", quote: null });
     const actionRef = useRef(null);
     const slot = state.slots.find(item => String(item.id) === selected);
     const capacity = Math.min(Number(slot?.remaining_capacity || 0), 1000);
@@ -77,13 +81,12 @@ function SlotPicker({ experience, date, language, onDateChange, today, resume, e
 
     function resetQuote() {
         actionRef.current?.abort();
-        setQuoteState({ status: "idle", quote: null });
     }
 
     function selectSlot(value) {
         resetQuote();
         setSelected(value);
-        setQuantity(1);
+        setQuantity(Math.min(minimum,Number(state.slots?.find(x=>String(x.id)===String(value))?.remaining_capacity)||1));
         setResumeNotice(false);
     }
 
@@ -122,31 +125,13 @@ function SlotPicker({ experience, date, language, onDateChange, today, resume, e
         }
     }
 
-    async function requestQuote() {
-        if (!canBook || !slot || total === null || quoteState.status === "loading") return;
-        actionRef.current?.abort();
-        const controller = new AbortController();
-        actionRef.current = controller;
-        setQuoteState({ status: "loading", quote: null });
-        try {
-            const quote = await previewExperienceBooking(slot.id, quantity, controller.signal);
-            if (priceInFils(quote?.total_amount) === null || priceInFils(quote?.unit_price) === null
-                || Number(quote?.availability_slot_id) !== Number(slot.id)
-                || Number(quote?.quantity) !== quantity || quote?.currency !== "JOD") {
-                throw new Error("Invalid booking quote.");
-            }
-            if (!controller.signal.aborted) setQuoteState({ status: "ready", quote });
-        } catch (error) {
-            if (!controller.signal.aborted) {
-                const status = error.response?.status;
-                setQuoteState({ status: [404, 409, 422].includes(status) ? "conflict" : "error", quote: null });
-            }
-        }
-    }
-
     function continueBooking() {
-        if (canBook) { requestQuote(); return; }
-        navigate(customerAuthPath("login", customerBookingReturn(experience.id, date, slot?.id, quantity), exploreReturn));
+        if (!slot || quantity < minimum || total === null || state.status !== "ready" || authLoading) return;
+        if (canBook) {
+            navigate(checkoutPath(experience.id, date, slot.id, quantity)+promo, { state: { returnTo: exploreReturn } });
+            return;
+        }
+        navigate(customerAuthPath("login", customerBookingReturn(experience.id, date, slot.id, quantity)+promo, exploreReturn));
     }
 
     const time = new Intl.DateTimeFormat(locale, {
@@ -205,6 +190,10 @@ function SlotPicker({ experience, date, language, onDateChange, today, resume, e
             {resumeNotice && <p className="yt-detail-book-note" role="status">{ar ? "تغير توفر الموعد أو الكمية. راجع اختيارك قبل المتابعة." : "Availability or capacity changed. Review your selection before continuing."}</p>}
             {slot && <p className="yt-detail-available" role="status"><Check size={15} aria-hidden="true" />
                 {ar ? `${slot.remaining_capacity} وحدة متاحة` : `${slot.remaining_capacity} units available`}</p>}
+            {promo&&<div className="yt-detail-book-note">
+                <p>{ar?"السعر قبل الخصم. نتحقق من العرض عند المراجعة. الحد الأدنى":"Before discount. Offer checked at review. Minimum quantity"} · {minimum}</p>
+                <button type="button" onClick={()=>{const next=new URLSearchParams(params);next.delete("offer");next.delete("min");setParams(next,{replace:true});}}>{ar?"إزالة العرض":"Remove offer"}</button>
+            </div>}
             <div className="yt-detail-quantity">
                 <div><b>{experience.pricing_unit === "per_person" ? ar ? "عدد الأشخاص" : "Guests" : ar ? "الكمية" : "Quantity"}</b><small>{ar ? "سعر الوحدة" : "Price per"} {unit}</small></div>
                 <div className="yt-detail-counter">
@@ -219,24 +208,14 @@ function SlotPicker({ experience, date, language, onDateChange, today, resume, e
                 {slot && total === null && <p role="alert">{ar ? "الكمية أو الإجمالي غير صالح." : "Invalid quantity or total."}</p>}
             </div>
             <button className="yt-button yt-button-primary yt-detail-book-cta" type="button"
-                disabled={authLoading || !slot || total === null || state.status !== "ready" || quoteState.status === "loading"}
+                disabled={authLoading || !slot || quantity < minimum || total === null || state.status !== "ready"}
                 onClick={continueBooking}>
-                {quoteState.status === "loading" ? ar ? "جاري التحقق…" : "Checking…"  : !canBook ? ar ? "سجّل الدخول للمتابعة" : "Sign in to continue" : ar ? "متابعة الحجز" : "Continue to booking"} <ArrowRight size={19} aria-hidden="true" />
+                {!canBook ? ar ? "سجّل الدخول للمتابعة" : "Sign in to continue" : ar ? "متابعة الحجز" : "Continue to booking"} <ArrowRight size={19} aria-hidden="true" />
             </button>
             {!canBook && !authLoading && <p className="yt-detail-book-note" role="status">
                 {ar ? "سجّل الدخول للمتابعة. سنحتفظ بالموعد والكمية." : "Sign in to continue. We will keep your chosen date, time and quantity."}
             </p>}
             <p className="yt-detail-secure"><ShieldCheck size={15} aria-hidden="true" /> {ar ? "يؤكد الخادم السعر والتوفر" : "Final price and availability checked by the server"}</p>
-            {quoteState.status === "ready" && <div className="yt-detail-quote" role="status">
-                <b>{ar ? "عرض السعر المؤكد من الخادم" : "Server-verified quote"}</b>
-                <strong>{formatFils(priceInFils(quoteState.quote.total_amount), language)}</strong>
-                {quoteState.quote.deposit_amount != null && <p>{ar ? "العربون" : "Deposit"}: {formatFils(priceInFils(quoteState.quote.deposit_amount), language)}</p>}
-                <p>{ar ? "لم يتم إنشاء حجز أو خصم أي مبلغ. إتمام الحجز في المرحلة القادمة." : "No booking or payment was created. Checkout is the next stage."}</p>
-            </div>}
-            {["conflict", "error"].includes(quoteState.status) && <div className="yt-detail-book-error" role="alert">
-                <p>{quoteState.status === "conflict" ? ar ? "تعذر اعتماد الاختيار. حدّث المواعيد وتحقق من الكمية." : "Selection could not be verified. Refresh availability and quantity." : ar ? "تعذر التحقق من السعر." : "Unable to verify the quote."}</p>
-                <button className="yt-detail-text-button" type="button" onClick={refresh}>{ar ? "تحديث المواعيد" : "Refresh availability"}</button>
-            </div>}
         </div>
     );
 }

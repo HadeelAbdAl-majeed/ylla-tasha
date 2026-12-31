@@ -37,19 +37,8 @@ export function makeMediaForm(media = null) {
 
 export function validateMedia(form, editing = false) {
     if (!editing) {
-        if (!form.file) return "Select an image.";
-
-        if (!/\.(jpg|jpeg|png|webp)$/i.test(form.file.name)) {
-            return "Only JPG, JPEG, PNG and WEBP are allowed.";
-        }
-
-        if (
-            !Number.isFinite(form.file.size)
-            || form.file.size <= 0
-            || form.file.size > maxMediaSize
-        ) {
-            return "Image size must be between 1 byte and 5 MB.";
-        }
+        const error = validateMediaFile(form.file);
+        if (error) return error;
     }
 
     if (
@@ -107,4 +96,41 @@ export function safeMediaUrl(value, base) {
     } catch {
         return null;
     }
+}
+
+export function validateMediaFile(file) {
+    if (!file) return "Select an image.";
+    if (!/^.+\.(jpg|jpeg|png|webp)$/i.test(String(file.name ?? ""))) {
+        return "Only JPG, JPEG, PNG and WEBP are allowed.";
+    }
+    if (!Number.isFinite(file.size) || file.size <= 0 || file.size > maxMediaSize) {
+        return "Image size must be between 1 byte and 5 MB.";
+    }
+    return "";
+}
+
+export function validateMediaDimensions(width, height) {
+    if (![width, height].every(value => Number.isInteger(value) && value > 0)) {
+        return "Unable to read the selected image.";
+    }
+    return width > 4096 || height > 4096
+        ? "Maximum image dimensions are 4096 x 4096." : "";
+}
+
+export function filterGallery(records, type, search) {
+    const query = String(search ?? "").trim().toLowerCase();
+    return sortMedia(records).filter(item =>
+        (!type || item.media_type === type) &&
+        (!query || [item.id, item.alt_text_en, item.alt_text_ar].some(value =>
+            String(value ?? "").toLowerCase().includes(query)))
+    );
+}
+
+export function canSetPrimary(media) {
+    return media?.media_type === "image" && !media.is_primary;
+}
+
+export function galleryScopeValid(business, serviceId, services) {
+    return Boolean(business) && (serviceId === "" ||
+        services.some(item => String(item.id) === String(serviceId)));
 }

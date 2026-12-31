@@ -6,6 +6,25 @@ use Illuminate\Support\Str;
 
 class BookingService
 {
+    // A retried checkout key represents exactly one reservation for this customer.
+    // The existing unique booking_number and customer row lock make it race-safe.
+    private function checkoutNumber(User $actor, array $data): ?string
+    {
+        return isset($data['checkout_key'])
+            ? 'YT-C'.Str::upper(substr(hash('sha256', $actor->id.':'.strtolower($data['checkout_key'])), 0, 32))
+            : null;
+    }
+
+    private function checkoutFingerprint(array $values, AvailabilitySlot $slot): string
+    {
+        return hash('sha256', json_encode([
+            $slot->service_id, $slot->id, $slot->starts_at->toISOString(), $slot->ends_at->toISOString(),
+            $values['offer_id'], $values['quantity'], $values['unit_price'], $values['subtotal'], $values['discount_amount'],
+            $values['total_amount'], $values['payment_type'], $values['deposit_amount'],
+            $values['currency'], $values['cancellation_policy_snapshot'],
+        ], JSON_THROW_ON_ERROR));
+    }
+
     // Serialize writes with the owner catalog lock order.
     public function quote(User $customer,array $data,bool $create=false): array
     {
@@ -19,6 +38,16 @@ class BookingService
             $business=Business::lockForUpdate()->findOrFail($business->id);
             $service=Service::lockForUpdate()->findOrFail($service->id);
             $slot=AvailabilitySlot::lockForUpdate()->findOrFail($slot->id);
+            $checkoutNumber=$create ? $this->checkoutNumber($actor,$data) : null;
+            if ($checkoutNumber) {
+                $existing=Booking::where('user_id',$actor->id)->where('booking_number',$checkoutNumber)->lockForUpdate()->first();
+                if ($existing) {
+                    abort_unless((int)$existing->availability_slot_id===(int)$data['availability_slot_id']
+                        && (int)$existing->quantity===(int)$data['quantity']
+                        && (int)($existing->offer_id??0)===(int)($data['offer_id']??0),409,'Checkout key already used.');
+                    return $existing->toArray();
+                }
+            }
             $owner=$users->get($business->owner_id);
             abort_unless($business->type==='commercial' && $business->status==='active' && $business->verification_status==='approved' && $owner && $owner->status==='active' && $owner->role==='customer' && $owner->owner_status==='approved' && $business->category()->where('is_active',true)->exists(),404);
             abort_unless($service->business_id===$business->id && $slot->service_id===$service->id && $service->status==='active' && $service->is_bookable && (!$service->category_id || $service->category()->where('is_active',true)->exists()),404);
@@ -38,7 +67,7 @@ class BookingService
                 $used=$offer->bookings()->occupyingCapacity()->lockForUpdate()->get(['id'])->count();
                 abort_if($offer->usage_limit!==null && $used >= $offer->usage_limit,409,'Offer exhausted.');
                 $discount=$offer->discount_type==='percentage' ? (int)round($subtotal*(float)$offer->discount_value/100) : (int)round((float)$offer->discount_value*1000);
-                abort_if($discount<0 || $discount>$subtotal,409,'Invalid discount.');
+                abort_if($discount<=0 || $discount>$subtotal,409,'Invalid discount.');
             }
             $total=$subtotal-$discount;
             $type=$service->payment_type;
@@ -50,9 +79,23 @@ class BookingService
             $money=fn($n)=>number_format($n/1000,3,'.','');
             $pending=$total>0 && in_array($type,['full_payment','deposit'],true);
             $values=['user_id'=>$actor->id,'availability_slot_id'=>$slot->id,'offer_id'=>$offer?->id,'quantity'=>$quantity,'unit_price'=>$money($unit),'subtotal'=>$money($subtotal),'discount_amount'=>$money($discount),'total_amount'=>$money($total),'commission_rate'=>$rate,'commission_amount'=>$money(round($total*(float)$rate/100)),'payment_type'=>$type,'deposit_amount'=>$deposit===null?null:$money($deposit),'currency'=>'JOD','cancellation_policy_snapshot'=>$service->cancellation_policy,'status'=>$pending?'pending_payment':'confirmed'];
-            if (!$create) { unset($values['user_id']); return $values; }
+            $fingerprint=$this->checkoutFingerprint($values,$slot);
+            if (!$create) {
+                unset($values['user_id']);
+                return $values+[
+                    'checkout_fingerprint'=>$fingerprint,
+                    'service_id'=>$slot->service_id,
+                    'starts_at'=>$slot->starts_at->toISOString(),
+                    'ends_at'=>$slot->ends_at->toISOString(),
+                    'sandbox_payment_available'=>app()->environment(['local','testing']),
+                ];
+            }
+            if ($checkoutNumber) {
+                abort_if($pending && !app()->environment(['local','testing']),409,'Online payment gateway unavailable.');
+                abort_unless(hash_equals($fingerprint,(string)($data['expected_quote']??'')),409,'Quote changed. Review the new price and conditions.');
+            }
             $booking=new Booking();
-            $booking->forceFill($values+['booking_number'=>'YT-'.Str::upper(Str::random(24)),'expires_at'=>$pending?min(now()->addMinutes(15),$slot->starts_at):null,'confirmed_at'=>$pending?null:now()])->save();
+            $booking->forceFill($values+['booking_number'=>$checkoutNumber??'YT-'.Str::upper(Str::random(24)),'expires_at'=>$pending?min(now()->addMinutes(15),$slot->starts_at):null,'confirmed_at'=>$pending?null:now()])->save();
             return $booking->toArray();
         },3);
     }

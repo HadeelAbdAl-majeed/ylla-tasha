@@ -1,0 +1,215 @@
+.yt-public .yt-new-nav, .yt-public .yt-new-footer {
+    background: var(--yt-ds-deep); color: var(--yt-ds-surface);
+    --yt-font-heading: var(--yt-font-body);
+}
+.yt-public .yt-new-nav { position: relative; z-index: 30; }
+.yt-public .yt-new-nav-inner, .yt-public .yt-new-footer-inner {
+    width: min(1288px, calc(100% - 80px)); margin-inline: auto;
+}
+.yt-public .yt-new-nav-inner { min-height: 82px; display: flex; align-items: center; gap: clamp(16px,3vw,60px); }
+.yt-public .yt-new-brand { display: inline-flex; flex-shrink: 0; align-items: center; }
+.yt-public .yt-new-brand img { width: 158px; height: auto; object-fit: contain; }
+.yt-public .yt-new-navigation, .yt-public .yt-new-nav-actions { display: flex; align-items: center; gap: clamp(12px,1.6vw,36px); }
+.yt-public .yt-new-navigation { flex: 1; }
+.yt-public .yt-new-navigation a { font-size: 14px; white-space: nowrap; color: #f1f6f1; font-weight: 500; }
+.yt-public .yt-new-navigation a:hover, .yt-public .yt-new-navigation a[aria-current] { color: var(--yt-ds-accent); }
+.yt-public .yt-new-nav-actions { flex-shrink: 0; gap: 20px; }
+.yt-public .yt-new-language, .yt-public .yt-new-menu, .yt-public .yt-new-nav .yt-profile-button {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px; width: auto; height: auto; min-height: 44px; padding: 4px 0; border: 0; border-radius: 0; background: transparent; color: white; font-size: 14px; white-space: nowrap;
+}
+.yt-public .yt-new-join, .yt-public .yt-new-mobile-join { background: var(--yt-ds-accent); color: #163c2d; padding: 12px 21px; border-radius: 11px; font-size: 14px; white-space: nowrap; font-weight: 800; }
+.yt-public .yt-new-currency { font-size: 13px; color: #e0ece4; }
+.yt-public .yt-new-menu, .yt-public .yt-new-mobile-join { display: none; }
+.yt-public .yt-new-account { position: relative; }
+.yt-public .yt-new-account summary { list-style: none; cursor: pointer; min-width: 44px; }
+.yt-public .yt-new-account summary::-webkit-details-marker { display:none; }
+.yt-public .yt-new-account-panel { position: absolute; inset-inline-end: 0; top: 100%; min-width: 225px; background: var(--yt-ds-surface); color: #163c2d; border: 1px solid #dce8dd; border-radius: 10px; padding: 16px; display: grid; gap: 10px; box-shadow: 0 10px 30px #0002; }
+.yt-public .yt-new-account-panel button { text-align: start; background: none; border: 0; color: inherit; padding: 8px 0; }
+.yt-public .yt-new-account-panel p { font-size: 12px; }
+.yt-public .yt-new-nav :focus-visible, .yt-public .yt-new-footer :focus-visible { outline-color: var(--yt-ds-accent); }
+.yt-public .yt-new-footer { padding-block: 32px 18px; }
+.yt-public .yt-new-footer-grid { display: grid; grid-template-columns: 1.7fr repeat(3,1fr); gap: 28px; padding-block-end: 36px; }
+.yt-public .yt-new-footer-grid h3 { font-size: 16px; font-weight: 700; margin-bottom: 12px; }
+.yt-public .yt-new-footer-grid p { color:#c9ddd2; font-size: 13px; margin-top: 10px; }
+.yt-public .yt-new-footer-grid ul { list-style: none; padding: 0; margin:0; display:grid; gap: 10px; }
+.yt-public .yt-new-footer-grid a:not(.yt-new-brand) { color: #c9ddd2; font-weight: 500; font-size: 13px; }
+.yt-public .yt-new-footer-grid a:hover { color:var(--yt-ds-surface); text-decoration: underline; }
+.yt-public .yt-new-footer-bottom { border-top: 1px solid #ffffff30; padding-top: 15px; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; color:#d5e4da; font-size: 12px; }
+.yt-public .yt-new-footer-bottom div, .yt-public .yt-new-footer-bottom button, .yt-public .yt-new-footer-bottom span { display:flex; gap:8px; align-items:center; }
+.yt-public .yt-new-footer-bottom div { flex-wrap:wrap; gap:20px; }
+.yt-public .yt-new-footer-bottom button { background:none; border:0; padding:8px 0; color:inherit; }
+@media(max-width: 1190px) {
+    .yt-public .yt-new-nav-inner { justify-content: space-between; gap: 10px; }
+    .yt-public .yt-new-navigation { display:none; position:absolute; top:100%; inset-inline:0; padding:16px 40px 24px; background:var(--yt-ds-deep); flex-direction:column; align-items:stretch; gap:0; box-shadow:0 12px 20px #0002; }
+    .yt-public .yt-new-navigation.is-open { display:flex; }
+    .yt-public .yt-new-navigation a { padding:14px 0; border-bottom:1px solid #ffffff20; }
+    .yt-public .yt-new-menu { display:inline-flex; min-width:44px; }
+}
+@media(max-width: 680px) {
+    .yt-public .yt-new-nav-inner, .yt-public .yt-new-footer-inner { width:calc(100% - 36px); }
+    .yt-public .yt-new-nav-inner { min-height:70px; }
+    .yt-public .yt-new-brand img { width:126px; }
+    .yt-public .yt-new-nav-actions { gap:12px; }
+    .yt-public .yt-new-currency, .yt-public .yt-new-join { display:none; }
+    .yt-public .yt-new-navigation { padding-inline:18px; }
+    .yt-public .yt-new-navigation .yt-new-mobile-join { display:block; margin-top:12px; padding:12px; color:#163c2d; text-align:center; }
+    .yt-public .yt-new-footer-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:25px; }
+    .yt-public .yt-new-footer-grid > div:first-child { grid-column:1/-1; }
+}
+@media(max-width: 360px) {
+    .yt-public .yt-new-nav-actions { gap:7px; }
+    .yt-public .yt-new-brand img { width:110px; }
+    .yt-public .yt-new-language svg { display:none; }
+}
+
+/* YT_LOGO_SIZE_START */
+.yt-public .yt-new-nav .yt-new-brand img {
+    display: block;
+    width: auto;
+    height: 56px;
+    max-width: 128px;
+    object-fit: contain;
+}
+
+@media (max-width: 768px) {
+    .yt-public .yt-new-nav .yt-new-brand img {
+        width: auto;
+        height: 44px;
+        max-width: 105px;
+    }
+}
+/* YT_LOGO_SIZE_END */
+/* YLLA UNIFIED CUSTOMER NAVBAR */
+
+.yt-public:not(.yt-home-immersive) > .yt-new-nav {
+    background: var(--yt-ds-deep);
+    position: relative;
+    z-index: 31;
+    border: 0;
+}
+
+.yt-public:not(.yt-home-immersive) > .yt-new-nav
+.yt-new-nav-inner {
+    width: min(1370px, calc(100% - 44px));
+    min-height: 84px;
+}
+
+.yt-public:not(.yt-home-immersive) > .yt-new-nav
+.yt-new-brand img {
+    max-width: 150px;
+    max-height: 58px;
+    width: auto;
+    object-fit: contain;
+}
+
+.yt-public:not(.yt-home-immersive) > .yt-new-nav
+.yt-new-join {
+    border-radius: 999px;
+    padding-inline: 19px;
+}
+
+@media (min-width: 1241px) {
+
+    .yt-public:not(.yt-home-immersive) > .yt-new-nav
+    .yt-new-nav-inner {
+        display: grid;
+        grid-template-columns:
+            minmax(max-content, 1fr)
+            auto
+            minmax(max-content, 1fr);
+        align-items: center;
+        gap: 10px;
+    }
+
+    .yt-public:not(.yt-home-immersive) > .yt-new-nav
+    .yt-new-brand {
+        justify-self: start;
+    }
+
+    .yt-public:not(.yt-home-immersive) > .yt-new-nav
+    .yt-new-navigation {
+        justify-self: center;
+        align-self: stretch;
+        align-items: flex-start;
+    }
+
+    .yt-public:not(.yt-home-immersive) > .yt-new-nav
+    .yt-mega-desktop-links {
+        position: relative;
+        isolation: isolate;
+        min-height: 58px;
+        padding: 10px 22px;
+        gap: clamp(10px, 1.3vw, 24px);
+        justify-content: center;
+    }
+
+    .yt-public:not(.yt-home-immersive) > .yt-new-nav
+    .yt-mega-desktop-links::before {
+        content: "";
+        position: absolute;
+        inset: 0 -28px;
+        z-index: -1;
+        pointer-events: none;
+
+        background: linear-gradient(
+            180deg,
+            rgba(255,255,255,.09),
+            rgba(255,255,255,.15)
+        );
+
+        clip-path: polygon(
+            0 0,
+            100% 0,
+            97% 18%,
+            94% 55%,
+            91% 87%,
+            88% 100%,
+            12% 100%,
+            9% 87%,
+            6% 55%,
+            3% 18%
+        );
+
+        border-radius: 0 0 38px 38px;
+    }
+
+    .yt-public:not(.yt-home-immersive) > .yt-new-nav
+    .yt-mega-desktop-links a {
+        position: relative;
+        font-size: 14px;
+        font-weight: 500;
+        padding-block: 5px;
+    }
+
+    .yt-public:not(.yt-home-immersive) > .yt-new-nav
+    .yt-mega-desktop-links a[data-active]::after {
+        content: "";
+        position: absolute;
+        bottom: 0;
+        inset-inline: 10%;
+        height: 2px;
+        background: var(--yt-ds-accent);
+        border-radius: 3px;
+    }
+
+    .yt-public:not(.yt-home-immersive) > .yt-new-nav
+    .yt-new-nav-actions {
+        justify-self: end;
+        gap: clamp(9px, 1.1vw, 18px);
+    }
+}
+
+@media (max-width: 680px) {
+
+    .yt-public:not(.yt-home-immersive) > .yt-new-nav
+    .yt-new-nav-inner {
+        width: calc(100% - 24px);
+        min-height: 72px;
+    }
+
+    .yt-public:not(.yt-home-immersive) > .yt-new-nav
+    .yt-new-brand img {
+        max-width: 111px;
+        max-height: 49px;
+    }
+}

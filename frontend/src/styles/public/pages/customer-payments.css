@@ -1,0 +1,54 @@
+/* MEGA13.5.4 — scoped customer payment history using the approved account design tokens. */
+.yt-public .yt-customer-payments { min-width:0;color:var(--yt-ds-ink);font-family:var(--yt-ds-font-en); }
+.yt-public[dir="rtl"] .yt-customer-payments { font-family:var(--yt-ds-font-ar); }
+.yt-public .yt-account .yt-customer-payments .yt-account-welcome h1 { font-size:30px;line-height:1.25;letter-spacing:normal; }
+.yt-public .yt-payment-info { display:flex;align-items:flex-start;gap:12px;background:var(--yt-ds-soft);border:1px solid var(--yt-ds-border);border-radius:var(--yt-ds-radius-control);padding:14px 16px;margin-bottom:20px;color:var(--yt-ds-deep); }
+.yt-public .yt-payment-info svg { flex:none; }
+.yt-public .yt-payment-info b { font-size:14px; }
+.yt-public .yt-payment-info p { margin:5px 0 0;font-size:13px;line-height:1.6; }
+.yt-public .yt-payment-controls { display:flex;align-items:flex-end;justify-content:space-between;flex-wrap:wrap;gap:12px;border-bottom:1px solid var(--yt-ds-border);padding-bottom:16px; }
+.yt-public .yt-payment-controls label { display:block;font-size:13px;color:var(--yt-ds-muted);font-weight:700;margin-bottom:5px; }
+.yt-public .yt-payment-controls select { display:block;box-sizing:border-box;min-width:215px;max-width:100%;min-height:44px;border:1px solid var(--yt-ds-control-border);background:var(--yt-ds-surface);border-radius:var(--yt-ds-radius-control);padding:8px 12px;color:var(--yt-ds-ink);font:inherit;font-size:14px; }
+.yt-public .yt-payment-filter-chip { display:flex;align-items:center;flex-wrap:wrap;gap:12px;font-size:13px;color:var(--yt-ds-muted); }
+.yt-public .yt-payment-filter-chip a { color:var(--yt-ds-primary);text-decoration:underline; }
+.yt-public .yt-payment-total { font-size:13px;color:var(--yt-ds-muted);margin:14px 0 10px; }
+.yt-public .yt-payment-list { display:grid;gap:12px; }
+.yt-public .yt-payment-card,.yt-public .yt-payment-empty { min-width:0;border:1px solid var(--yt-ds-border);background:var(--yt-ds-surface);border-radius:var(--yt-ds-radius-panel);padding:20px; }
+.yt-public .yt-payment-card-head { display:flex;align-items:flex-start;gap:12px;flex-wrap:wrap; }
+.yt-public .yt-payment-symbol { width:44px;height:44px;display:inline-grid;place-items:center;flex:none;border-radius:12px;background:var(--yt-ds-soft);color:var(--yt-ds-primary); }
+.yt-public .yt-payment-card-title { flex:1 1 160px;min-width:0; }
+.yt-public .yt-payment-card-title small,.yt-public .yt-payment-amount small { color:var(--yt-ds-muted);font-size:12px;display:block; }
+.yt-public .yt-payment-card h2,.yt-public .yt-payment-empty h2 { font-size:17px;line-height:1.4;letter-spacing:normal;margin:4px 0;overflow-wrap:anywhere; }
+.yt-public .yt-payment-card h2 a { color:var(--yt-ds-deep);text-decoration:underline;text-underline-offset:3px; }
+.yt-public .yt-payment-sandbox { display:inline-block;border-radius:999px;background:var(--yt-ds-warning-bg);color:var(--yt-ds-warning);font-size:11px;font-weight:600;padding:4px 8px; }
+.yt-public .yt-payment-amount { display:grid;justify-items:end;gap:5px;min-width:0;max-width:100%; }
+.yt-public .yt-payment-amount b { font-size:19px;color:var(--yt-ds-deep);overflow-wrap:anywhere; }
+.yt-public .yt-payment-status { display:inline-flex;align-items:center;border-radius:999px;font-size:12px;font-weight:700;padding:5px 10px;background:var(--yt-ds-neutral-bg);color:var(--yt-ds-muted); }
+.yt-public .yt-payment-status.is-paid,.yt-public .yt-payment-status.is-refunded { background:var(--yt-ds-soft);color:var(--yt-ds-primary); }
+.yt-public .yt-payment-status.is-pending,.yt-public .yt-payment-status.is-processing,.yt-public .yt-payment-status.is-partially_refunded { background:var(--yt-ds-warning-bg);color:var(--yt-ds-warning); }
+.yt-public .yt-payment-status.is-failed,.yt-public .yt-payment-status.is-rejected { background:var(--yt-ds-danger-bg);color:var(--yt-ds-danger); }
+.yt-public .yt-payment-facts { display:flex;flex-wrap:wrap;gap:12px 28px;margin:15px 0;border-top:1px solid var(--yt-ds-border);padding-top:14px; }
+.yt-public .yt-payment-facts div { min-width:0; }
+.yt-public .yt-payment-facts dt { font-size:12px;color:var(--yt-ds-muted);margin-bottom:3px; }
+.yt-public .yt-payment-facts dd { margin:0;font-size:14px;font-weight:600;overflow-wrap:anywhere; }
+.yt-public .yt-payment-refunds { padding:14px;background:var(--yt-ds-neutral-bg);border-radius:12px;margin-bottom:14px; }
+.yt-public .yt-payment-refunds h3 { font-size:14px;letter-spacing:normal;margin:0 0 10px; }
+.yt-public .yt-payment-refund { display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;padding:8px 0; }
+.yt-public .yt-payment-refund + .yt-payment-refund { border-top:1px solid var(--yt-ds-border); }
+.yt-public .yt-payment-refund b { font-size:14px; }
+.yt-public .yt-payment-refund small { display:block;color:var(--yt-ds-muted);font-size:12px;margin-top:3px;overflow-wrap:anywhere; }
+.yt-public .yt-payment-foot { display:flex;justify-content:flex-end;flex-wrap:wrap; }
+.yt-public .yt-payment-empty { display:grid;justify-items:center;gap:9px;padding:30px 18px;text-align:center; }
+.yt-public .yt-payment-empty p { margin:0 0 6px;max-width:44ch;line-height:1.6;color:var(--yt-ds-muted);font-size:14px; }
+.yt-public .yt-payment-pagination { display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:12px;margin-top:17px;font-size:13px; }
+.yt-public .yt-customer-payments :focus-visible { outline:2px solid var(--yt-ds-primary);outline-offset:3px; }
+@media(max-width:600px) {
+ .yt-public .yt-account .yt-customer-payments .yt-account-welcome h1 {font-size:25px;}
+ .yt-public .yt-payment-card {padding:14px;}
+ .yt-public .yt-payment-amount {flex:1 1 100%;display:flex;align-items:center;flex-wrap:wrap;justify-content:space-between;gap:7px;}
+ .yt-public .yt-payment-amount b {font-size:17px;}
+ .yt-public .yt-payment-controls {align-items:stretch;}
+ .yt-public .yt-payment-controls > div {width:100%;min-width:0;}
+ .yt-public .yt-payment-controls select {width:100%;min-width:0;}
+ .yt-public .yt-payment-foot .yt-account-button {width:100%;}
+}

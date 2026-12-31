@@ -1,15 +1,17 @@
-﻿import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import {
     Menu,
     House,
     ChevronRight,
     ChevronDown,
-    Bell,
     LogOut
 } from "lucide-react";
 
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
+import { useOwnerLanguage } from "../../hooks/useOwnerLanguage";
+import useAdminCatalogLanguage from "../../hooks/useAdminCatalogLanguage";
+import { adminNavigationTitle } from "../../utils/adminIntegrationRules.mjs";
 
 export default function DashboardNavbar({
     portal = "admin",
@@ -23,6 +25,10 @@ export default function DashboardNavbar({
     const dropdownRef = useRef(null);
 
     const isAdmin = portal === "admin";
+    const { ar: ownerArabic, setLanguage } = useOwnerLanguage();
+    const { language: adminLanguage, toggleLanguage: toggleAdminLanguage } = useAdminCatalogLanguage();
+    const { pathname } = useLocation();
+    const ar = isAdmin ? adminLanguage === "ar" : ownerArabic;
 
     const firstName = user?.first_name ?? "";
     const lastName = user?.last_name ?? "";
@@ -54,12 +60,12 @@ export default function DashboardNavbar({
     }, []);
 
     return (
-        <header className="admin-navbar">
+        <header className="admin-navbar" lang={ar ? "ar" : "en"}>
             <div className="navbar-left">
                 <button
                     type="button"
                     className="btn-icon sidebar-toggle"
-                    aria-label="Toggle sidebar"
+                    aria-label={ar ? "فتح القائمة" : "Toggle sidebar"}
                     aria-controls="adminSidebar"
                     aria-expanded={isOpen}
                     onClick={onToggle}
@@ -69,31 +75,24 @@ export default function DashboardNavbar({
 
                 <nav
                     className="admin-breadcrumb"
-                    aria-label="Breadcrumb"
+                    aria-label={ar ? "مسار التنقل" : "Breadcrumb"}
                 >
-                    <Link to={`/${portal}`} aria-label="Dashboard home">
+                    <Link to={`/${portal}`} aria-label={ar ? "الصفحة الرئيسية للوحة التحكم" : "Dashboard home"}>
                         <House data-lucide="house" />
                     </Link>
 
                     <ChevronRight data-lucide="chevron-right" />
 
-                    <span>{isAdmin ? "Admin" : "Owner"}</span>
+                    <span>{isAdmin ? (ar ? "الإدارة" : "Admin") : ar ? "المالك" : "Owner"}</span>
 
                     <ChevronRight data-lucide="chevron-right" />
 
-                    <strong aria-current="page">{title}</strong>
+                    <strong aria-current="page">{isAdmin && ar ? adminNavigationTitle(pathname, title) : title}</strong>
                 </nav>
             </div>
 
             <div className="navbar-right">
-                <button
-                    type="button"
-                    className="navbar-notification"
-                    aria-label="Notifications - coming soon"
-                    disabled
-                >
-                    <Bell data-lucide="bell" />
-                </button>
+                <button type="button" className="management-secondary-btn" onClick={isAdmin ? toggleAdminLanguage : () => setLanguage(ar ? "en" : "ar")} lang={ar ? "en" : "ar"}>{ar ? "EN" : "العربية"}</button>
 
                 <div className="navbar-separator" />
 
@@ -102,7 +101,7 @@ export default function DashboardNavbar({
                         type="button"
                         className="admin-profile"
                         aria-expanded={dropdownOpen}
-                        aria-label="Account menu"
+                        aria-label={ar ? "قائمة الحساب" : "Account menu"}
                         onClick={() => setDropdownOpen(value => !value)}
                     >
                         <div className="admin-avatar">
@@ -113,7 +112,7 @@ export default function DashboardNavbar({
                             <strong>{firstName} {lastName}</strong>
 
                             <span>
-                                {isAdmin ? "Administrator" : "Business Owner"}
+                                {isAdmin ? (ar ? "مسؤول النظام" : "Administrator") : ar ? "مالك منشأة" : "Business Owner"}
                             </span>
                         </div>
 
@@ -133,6 +132,7 @@ export default function DashboardNavbar({
                                 <hr className="dropdown-divider" />
                             </li>
 
+                            {!isAdmin && <li><Link to="/owner/profile" className="dropdown-item" onClick={() => setDropdownOpen(false)}>{ar ? "الملف والإعدادات" : "Profile & settings"}</Link></li>}
                             <li>
                                 <button
                                     type="button"
@@ -144,7 +144,7 @@ export default function DashboardNavbar({
                                     }}
                                 >
                                     <LogOut data-lucide="log-out" />
-                                    Logout
+                                    {ar ? "تسجيل الخروج" : "Logout"}
                                 </button>
                             </li>
                         </ul>

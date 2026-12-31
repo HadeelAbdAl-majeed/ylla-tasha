@@ -1,8 +1,15 @@
+import { isBookableDetail } from "../utils/unifiedOutingRules.mjs";
 import api from "./api";
 
 export async function getExperience(id, signal) {
     const response = await api.get(`/api/discovery/services/${id}`, { signal });
-    return response.data.data;
+    const service=response.data.data;
+    if (!isBookableDetail(service)) {
+        const error=new Error("Experience not available for booking.");
+        error.response={status:404};
+        throw error;
+    }
+    return service;
 }
 
 export async function getExperienceAvailability(id, date, page, signal) {

@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import {
     BriefcaseBusiness, CircleCheck, CalendarCheck,
     CircleX, Plus, Search, RotateCcw, Layers,
-    Eye, Pencil, Trash2, ChevronLeft, ChevronRight
+    Eye, Pencil, Trash2
 } from "lucide-react";
 
 import Swal from "sweetalert2";
@@ -11,6 +11,10 @@ import "sweetalert2/dist/sweetalert2.min.css";
 
 import DashboardStatCard from "../../components/dashboard/DashboardStatCard";
 import ManagementModal from "../../components/management/ManagementModal";
+import ManagementPagination from "../../components/management/ManagementPagination";
+import useAdminCatalogLanguage from "../../hooks/useAdminCatalogLanguage";
+import { catalogName, catalogPageSizes, catalogPageSize } from "../../utils/adminCatalogRules.mjs";
+import { listingText, listingDeleteReason } from "../../utils/adminListingsRules.mjs";
 
 import {
     getServices, getService, createService,
@@ -34,35 +38,38 @@ const bookingOptions = [
     { id: "0", label: "Not Bookable" }
 ];
 
-function notify(icon, text) {
+function notify(icon, text, language = "en") {
+    const t = text => listingText(language, text);
     return Swal.fire({
         icon,
-        title: icon === "success" ? "Success" : "Error",
-        text,
+        title: icon === "success" ? t("Success") : t("Error"),
+        text: t(text),
         confirmButtonColor: "#197653"
     });
 }
 
-function Badge({ label, active }) {
+function Badge({ label, active, language = "en" }) {
+    const t = text => listingText(language, text);
     return (
         <span className={`management-badge ${active ? "success" : "neutral"}`}>
-            {label}
+            {t(label)}
         </span>
     );
 }
 
-function SelectOptions({ options }) {
+function SelectOptions({ options, language = "en" }) {
+    const t = text => listingText(language, text);
     return options.map(option => {
         const value = typeof option === "string"
             ? option : option.id;
 
         const label = typeof option === "string"
-            ? formatLabel(option)
-            : option.label ?? option.name_en;
+            ? t(formatLabel(option))
+            : option.label ?? catalogName(option, language);
 
         return (
             <option key={value} value={value}>
-                {label}
+                {t(label)}
             </option>
         );
     });
@@ -73,8 +80,8 @@ function ServiceField({
     options, placeholder, required = false,
     disabled = false, readOnly = false,
     type = "text", rows, maxLength,
-    min, max, step, rtl = false
-}) {
+    min, max, step, rtl = false, language = "en" }) {
+    const t = text => listingText(language, text);
     const id = `service-${name}`;
 
     const props = {
@@ -89,15 +96,15 @@ function ServiceField({
     return (
         <div className="col-md-6">
             <label className="form-label" htmlFor={id}>
-                {label}{required ? " *" : ""}
+                {t(label)}{required ? " *" : ""}
             </label>
 
             {options ? (
                 <select {...props} className="form-select">
                     {placeholder && (
-                        <option value="">{placeholder}</option>
+                        <option value="">{t(placeholder)}</option>
                     )}
-                    <SelectOptions options={options} />
+                    <SelectOptions language={language} options={options} />
                 </select>
             ) : rows ? (
                 <textarea
@@ -126,8 +133,8 @@ function ServiceField({
 
 function ServiceForm({
     service, ownershipLocked,
-    businesses, categories, onClose, onSaved
-}) {
+    businesses, categories, onClose, onSaved, language = "en" }) {
+    const t = text => listingText(language, text);
     const editing = Boolean(service);
 
     const [form, setForm] = useState(
@@ -139,7 +146,7 @@ function ServiceForm({
 
     const businessOptions = businesses.map(item => ({
         id: item.id,
-        label: `${item.name_en} (${formatLabel(item.status)})`
+        label: `${catalogName(item, language)} (${t(formatLabel(item.status))})`
     }));
 
     if (
@@ -150,7 +157,7 @@ function ServiceForm({
     ) {
         businessOptions.push({
             id: service.business_id,
-            label: service.business?.name_en ??
+            label: catalogName(service.business, language) ??
                 `Business #${service.business_id}`
         });
     }
@@ -169,9 +176,9 @@ function ServiceForm({
 
     function field(name, label, extra = {}) {
         return (
-            <ServiceField
+            <ServiceField language={language}
                 name={name}
-                label={label}
+                label={t(label)}
                 value={form[name]}
                 onChange={change}
                 {...extra}
@@ -189,7 +196,7 @@ function ServiceForm({
         const validationError = validatePayment(form);
 
         if (validationError) {
-            setError(validationError);
+            setError(t(validationError));
             return;
         }
 
@@ -200,12 +207,12 @@ function ServiceForm({
                 const confirmation = await Swal.fire({
                     target: document.querySelector(".modal.show") ??
                         document.body,
-                    title: "Save changes?",
-                    text: "Are you sure you want to update this service?",
+                    title: t("Save changes?"),
+                    text: t("Are you sure you want to update this service?"),
                     icon: "question",
                     showCancelButton: true,
-                    confirmButtonText: "Yes, Save Changes",
-                    cancelButtonText: "Cancel",
+                    confirmButtonText: t("Yes, Save Changes"),
+                    cancelButtonText: t("Cancel"),
                     confirmButtonColor: "#197653",
                     reverseButtons: true,
                     returnFocus: false
@@ -221,7 +228,7 @@ function ServiceForm({
                 : await createService(payload);
 
             onSaved(editing);
-            void notify("success", response.message);
+            void notify("success", response.message, language);
         } catch (requestError) {
             setError(getApiError(requestError));
         } finally {
@@ -230,8 +237,8 @@ function ServiceForm({
     }
 
     return (
-        <ManagementModal
-            title={editing ? "Edit Service" : "Add Service"}
+        <ManagementModal language={language}
+            title={editing ? t("Edit Service") : t("Add Service")}
             onClose={onClose}
             busy={busy}
             large
@@ -241,51 +248,51 @@ function ServiceForm({
                     <div className="modal-body">
                         {error && (
                             <div className="alert alert-danger" role="alert">
-                                {error}
+                                {t(error)}
                             </div>
                         )}
 
                         <fieldset disabled={busy}>
                             <h6 className="fw-bold mb-3">
-                                Basic Information
+                                {t("Basic Information")}
                             </h6>
 
                             <div className="row g-3">
-                                {field("name_en", "English Name", {
+                                {field("name_en", t("English Name"), {
                                     required: true, maxLength: 200
                                 })}
 
-                                {field("name_ar", "Arabic Name", {
+                                {field("name_ar", t("Arabic Name"), {
                                     maxLength: 200, rtl: true
                                 })}
 
-                                {field("business_id", "Business", {
+                                {field("business_id", t("Business"), {
                                     options: businessOptions,
-                                    placeholder: "Select Business",
+                                    placeholder: t("Select Business"),
                                     required: true,
                                     disabled: ownershipLocked
                                 })}
 
-                                {field("category_id", "Category", {
+                                {field("category_id", t("Category"), {
                                     options: categoryOptions,
-                                    placeholder: "No Category"
+                                    placeholder: t("No Category")
                                 })}
 
-                                {field("type", "Service Type", {
+                                {field("type", t("Service Type"), {
                                     options: serviceTypes,
                                     required: true
                                 })}
 
-                                {field("status", "Status", {
+                                {field("status", t("Status"), {
                                     options: serviceStatuses,
                                     required: true
                                 })}
 
-                                {field("description_en", "English Description", {
+                                {field("description_en", t("English Description"), {
                                     rows: 3, maxLength: 5000
                                 })}
 
-                                {field("description_ar", "Arabic Description", {
+                                {field("description_ar", t("Arabic Description"), {
                                     rows: 3, maxLength: 5000, rtl: true
                                 })}
                             </div>
@@ -293,11 +300,11 @@ function ServiceForm({
                             <hr className="my-4" />
 
                             <h6 className="fw-bold mb-3">
-                                Pricing &amp; Payment
+                                {t("Pricing & Payment")}
                             </h6>
 
                             <div className="row g-3">
-                                {field("price", "Price (JOD)", {
+                                {field("price", t("Price (JOD)"), {
                                     type: "number",
                                     required: true,
                                     min: form.payment_type === "free_reservation"
@@ -307,18 +314,18 @@ function ServiceForm({
                                     readOnly: form.payment_type === "free_reservation"
                                 })}
 
-                                {field("pricing_unit", "Pricing Unit", {
+                                {field("pricing_unit", t("Pricing Unit"), {
                                     options: pricingUnits,
                                     required: true
                                 })}
 
-                                {field("payment_type", "Payment Type", {
+                                {field("payment_type", t("Payment Type"), {
                                     options: paymentTypes,
                                     required: true
                                 })}
 
                                 {form.payment_type === "deposit" &&
-                                    field("deposit_amount", "Deposit Amount (JOD)", {
+                                    field("deposit_amount", t("Deposit Amount (JOD)"), {
                                         type: "number",
                                         required: true,
                                         min: 0.001,
@@ -331,32 +338,32 @@ function ServiceForm({
                             <hr className="my-4" />
 
                             <h6 className="fw-bold mb-3">
-                                Booking Settings
+                                {t("Booking Settings")}
                             </h6>
 
                             <div className="row g-3">
-                                {field("duration_minutes", "Duration (Minutes)", {
+                                {field("duration_minutes", t("Duration (Minutes)"), {
                                     type: "number",
                                     min: 1, max: 4294967295, step: 1
                                 })}
 
-                                {field("capacity", "Capacity", {
+                                {field("capacity", t("Capacity"), {
                                     type: "number",
                                     min: 1, max: 4294967295, step: 1
                                 })}
 
-                                {field("minimum_notice_minutes", "Minimum Notice (Minutes)", {
+                                {field("minimum_notice_minutes", t("Minimum Notice (Minutes)"), {
                                     type: "number",
                                     min: 0, max: 4294967295,
                                     step: 1, required: true
                                 })}
 
-                                {field("environment", "Environment", {
+                                {field("environment", t("Environment"), {
                                     options: environments,
                                     required: true
                                 })}
 
-                                {field("is_bookable", "Booking Availability", {
+                                {field("is_bookable", t("Booking Availability"), {
                                     options: bookingOptions,
                                     required: true
                                 })}
@@ -371,7 +378,7 @@ function ServiceForm({
                             disabled={busy}
                             onClick={close}
                         >
-                            Cancel
+                            {t("Cancel")}
                         </button>
 
                         <button
@@ -379,8 +386,8 @@ function ServiceForm({
                             className="management-primary-btn"
                             disabled={busy}
                         >
-                            {busy ? "Saving..." : editing
-                                ? "Save Changes" : "Save Service"}
+                            {busy ? t("Saving...") : editing
+                                ? t("Save Changes") : t("Save Service")}
                         </button>
                     </div>
                 </form>
@@ -389,38 +396,39 @@ function ServiceForm({
     );
 }
 
-function ServiceDetails({ service, onClose }) {
+function ServiceDetails({ service, onClose, language = "en" }) {
+    const t = text => listingText(language, text);
     const details = [
-        ["ID", service.id],
-        ["English Name", service.name_en],
-        ["Arabic Name", service.name_ar],
-        ["Business", service.business?.name_en],
-        ["Category", service.category?.name_en],
-        ["Type", formatLabel(service.type)],
-        ["Price", formatMoney(service.price)],
-        ["Pricing Unit", formatLabel(service.pricing_unit)],
-        ["Payment Type", formatLabel(service.payment_type)],
-        ["Deposit", formatMoney(service.deposit_amount)],
-        ["Duration (Minutes)", service.duration_minutes],
-        ["Capacity", service.capacity],
-        ["Minimum Notice (Minutes)", service.minimum_notice_minutes],
-        ["Environment", formatLabel(service.environment)],
-        ["Bookable", service.is_bookable ? "Yes" : "No"],
-        ["Status", formatLabel(service.status)],
-        ["English Description", service.description_en],
-        ["Arabic Description", service.description_ar],
-        ["Created At", formatDate(service.created_at)],
-        ["Updated At", formatDate(service.updated_at)]
+        [t("ID"), service.id],
+        [t("English Name"), service.name_en],
+        [t("Arabic Name"), service.name_ar],
+        [t("Business"), catalogName(service.business, language)],
+        [t("Category"), catalogName(service.category, language)],
+        [t("Type"), t(formatLabel(service.type))],
+        [t("Price"), formatMoney(service.price)],
+        [t("Pricing Unit"), t(formatLabel(service.pricing_unit))],
+        [t("Payment Type"), t(formatLabel(service.payment_type))],
+        [t("Deposit"), formatMoney(service.deposit_amount)],
+        [t("Duration (Minutes)"), service.duration_minutes],
+        [t("Capacity"), service.capacity],
+        [t("Minimum Notice (Minutes)"), service.minimum_notice_minutes],
+        [t("Environment"), t(formatLabel(service.environment))],
+        [t("Bookable"), service.is_bookable ? t("Yes") : t("No")],
+        [t("Status"), t(formatLabel(service.status))],
+        [t("English Description"), service.description_en],
+        [t("Arabic Description"), service.description_ar],
+        [t("Created At"), formatDate(service.created_at)],
+        [t("Updated At"), formatDate(service.updated_at)]
     ];
 
     return (
-        <ManagementModal title="Service Details" onClose={onClose} large>
+        <ManagementModal language={language} title={t("Service Details")} onClose={onClose} large>
             {close => (
                 <>
                     <div className="modal-body">
                         {details.map(([label, value]) => (
                             <div className="management-detail-row" key={label}>
-                                <strong>{label}</strong>
+                                <strong>{t(label)}</strong>
 
                                 <span style={{
                                     overflowWrap: "anywhere",
@@ -439,7 +447,7 @@ function ServiceDetails({ service, onClose }) {
                             className="management-secondary-btn"
                             onClick={close}
                         >
-                            Close
+                            {t("Close")}
                         </button>
                     </div>
                 </>
@@ -449,8 +457,11 @@ function ServiceDetails({ service, onClose }) {
 }
 
 export default function AdminServices() {
+    const { language, toggleLanguage } = useAdminCatalogLanguage();
+    const t = text => listingText(language, text);
     const [filters, setFilters] = useState(emptyFilters);
     const [page, setPage] = useState(1);
+    const [perPage, setPerPage] = useState(10);
     const [version, setVersion] = useState(0);
     const [result, setResult] = useState(null);
     const [loading, setLoading] = useState(true);
@@ -468,7 +479,7 @@ export default function AdminServices() {
         async function load() {
             try {
                 const response = await getServices(
-                    makeFilterParams(filters, page),
+                    { ...makeFilterParams(filters, page), per_page: perPage },
                     controller.signal
                 );
 
@@ -496,7 +507,7 @@ export default function AdminServices() {
             clearTimeout(timer);
             controller.abort();
         };
-    }, [filters, page, version, filterError]);
+    }, [filters, page, perPage, version, filterError]);
 
     function changeFilter(name, value) {
         setFilters(previous => ({
@@ -550,7 +561,7 @@ export default function AdminServices() {
                 ownershipLocked: Boolean(response.ownership_locked)
             });
         } catch (requestError) {
-            await notify("error", getApiError(requestError));
+            await notify("error", getApiError(requestError), language);
         } finally {
             setActionBusy(false);
         }
@@ -563,12 +574,12 @@ export default function AdminServices() {
 
         try {
             const confirmation = await Swal.fire({
-                title: "Delete Service?",
-                text: "Are you sure you want to delete this service?",
+                title: t("Delete Service?"),
+                text: t("Are you sure you want to delete this service?"),
                 icon: "warning",
                 showCancelButton: true,
-                confirmButtonText: "Yes, Delete",
-                cancelButtonText: "Cancel",
+                confirmButtonText: t("Yes, Delete"),
+                cancelButtonText: t("Cancel"),
                 confirmButtonColor: "#dc3545",
                 reverseButtons: true,
                 focusCancel: true
@@ -580,9 +591,9 @@ export default function AdminServices() {
 
             refresh();
 
-            await notify("success", response.message);
+            await notify("success", response.message, language);
         } catch (requestError) {
-            await notify("error", getApiError(requestError));
+            await notify("error", getApiError(requestError), language);
         } finally {
             setActionBusy(false);
         }
@@ -595,29 +606,30 @@ export default function AdminServices() {
     const categories = result?.categories ?? [];
 
     const cards = [
-        ["Total Services", "total", BriefcaseBusiness, "green", "All platform services"],
-        ["Active Services", "active", CircleCheck, "gold", "Active service listings"],
-        ["Bookable Services", "bookable", CalendarCheck, "green", "Booking-enabled services"],
-        ["Inactive Services", "inactive", CircleX, "gold", "Inactive service listings"]
+        [t("Total Services"), "total", BriefcaseBusiness, "green", t("All platform services")],
+        [t("Active Services"), "active", CircleCheck, "gold", t("Active service listings")],
+        [t("Bookable Services"), "bookable", CalendarCheck, "green", t("Booking-enabled services")],
+        [t("Inactive Services"), "inactive", CircleX, "gold", t("Inactive service listings")]
     ];
 
     const filterOptions = [
-        ["business_id", "All Businesses", businesses],
-        ["category_id", "All Categories", categories],
-        ["type", "All Types", serviceTypes],
-        ["status", "All Statuses", serviceStatuses],
-        ["payment_type", "All Payment Types", paymentTypes],
-        ["is_bookable", "All Booking Settings", bookingOptions]
+        ["business_id", t("All Businesses"), businesses],
+        ["category_id", t("All Categories"), categories],
+        ["type", t("All Types"), serviceTypes],
+        ["status", t("All Statuses"), serviceStatuses],
+        ["payment_type", t("All Payment Types"), paymentTypes],
+        ["is_bookable", t("All Booking Settings"), bookingOptions]
     ];
 
     return (
-        <div id="servicesManagement" className="management-page">
+        <div id="servicesManagement" className="management-page" lang={language} dir={language === "ar" ? "rtl" : "ltr"}>
             <header className="management-header">
                 <div>
-                    <h1>Services Management</h1>
-                    <p>Manage services, pricing and booking settings.</p>
+                    <h1>{t("Services Management")}</h1>
+                    <p>{t("Manage services, pricing and booking settings.")}</p>
                 </div>
 
+                <button type="button" className="management-secondary-btn" onClick={toggleLanguage} disabled={actionBusy}>{language === "ar" ? "English" : "العربية"}</button>
                 <button
                     type="button"
                     className="management-primary-btn"
@@ -625,7 +637,7 @@ export default function AdminServices() {
                     onClick={() => setModal({ mode: "create" })}
                 >
                     <Plus size={18} />
-                    Add Service
+                    {t("Add Service")}
                 </button>
             </header>
 
@@ -633,24 +645,27 @@ export default function AdminServices() {
                 {cards.map(([label, key, Icon, color, description]) => (
                     <DashboardStatCard
                         key={key}
-                        label={label}
+                        label={t(label)}
                         value={statistics[key]}
                         icon={Icon}
                         color={color}
-                        description={description}
+                        description={t(description)}
                     />
                 ))}
             </div>
 
             <section className="management-card">
                 <div className="management-filters">
+                    <select className="form-select" aria-label={t("Records per page")} value={perPage} onChange={event => { setPerPage(catalogPageSize(event.target.value)); setPage(1); setLoading(true); setError(""); }}>
+                        {catalogPageSizes.map(size => <option key={size} value={size}>{size}</option>)}
+                    </select>
                     <div className="management-search">
                         <Search
                             size={17}
                             aria-hidden="true"
                             style={{
                                 position: "absolute",
-                                left: 12,
+                                insetInlineStart: 12,
                                 top: "50%",
                                 transform: "translateY(-50%)",
                                 color: "#718078",
@@ -661,8 +676,8 @@ export default function AdminServices() {
                         <input
                             type="search"
                             className="form-control"
-                            placeholder="Search services..."
-                            aria-label="Search services"
+                            placeholder={t("Search services...")}
+                            aria-label={t("Search services")}
                             maxLength={200}
                             value={filters.search}
                             onChange={event =>
@@ -675,27 +690,27 @@ export default function AdminServices() {
                         <select
                             key={name}
                             className="form-select"
-                            aria-label={placeholder}
+                            aria-label={t(placeholder)}
                             value={filters[name]}
                             onChange={event =>
                                 changeFilter(name, event.target.value)
                             }
                         >
-                            <option value="">{placeholder}</option>
-                            <SelectOptions options={options} />
+                            <option value="">{t(placeholder)}</option>
+                            <SelectOptions language={language} options={options} />
                         </select>
                     ))}
 
                     {[
-                        ["min_price", "Min Price"],
-                        ["max_price", "Max Price"]
+                        ["min_price", t("Min Price")],
+                        ["max_price", t("Max Price")]
                     ].map(([name, label]) => (
                         <input
                             key={name}
                             type="number"
                             className="form-control service-price-filter"
-                            aria-label={label}
-                            placeholder={label}
+                            aria-label={t(label)}
+                            placeholder={t(label)}
                             min="0"
                             step="0.001"
                             value={filters[name]}
@@ -711,13 +726,13 @@ export default function AdminServices() {
                         onClick={reset}
                     >
                         <RotateCcw size={16} />
-                        Reset
+                        {t("Reset")}
                     </button>
                 </div>
 
                 {(error || filterError) && (
                     <div className="alert alert-danger" role="alert">
-                        {filterError || error}
+                        {t(filterError || error)}
 
                         {!filterError && (
                             <button
@@ -725,7 +740,7 @@ export default function AdminServices() {
                                 className="management-secondary-btn ms-3"
                                 onClick={refresh}
                             >
-                                Retry
+                                {t("Retry")}
                             </button>
                         )}
                     </div>
@@ -736,11 +751,11 @@ export default function AdminServices() {
                         <thead>
                             <tr>
                                 {[
-                                    "ID", "Service", "Business", "Type",
-                                    "Price", "Payment", "Bookable",
-                                    "Status", "Actions"
+                                    t("ID"), t("Service"), t("Business"), t("Type"),
+                                    t("Price"), t("Payment"), t("Bookable"),
+                                    t("Status"), t("Actions")
                                 ].map(label => (
-                                    <th key={label} scope="col">{label}</th>
+                                    <th key={label} scope="col">{t(label)}</th>
                                 ))}
                             </tr>
                         </thead>
@@ -750,12 +765,12 @@ export default function AdminServices() {
                                 <tr>
                                     <td colSpan={9} className="text-center py-4 text-muted">
                                         {filterError
-                                            ? "Please correct the price filters."
+                                            ? t("Please correct the price filters.")
                                             : loading
-                                                ? "Loading services..."
+                                                ? t("Loading services...")
                                                 : error
-                                                    ? "Unable to load services."
-                                                    : "No services found."}
+                                                    ? t("Unable to load services.")
+                                                    : t("No services found.")}
                                     </td>
                                 </tr>
                             ) : services.map(service => (
@@ -769,35 +784,35 @@ export default function AdminServices() {
                                             </div>
 
                                             <div>
-                                                <strong>{service.name_en}</strong>
+                                                <strong>{catalogName(service, language)}</strong>
                                                 <small>
-                                                    {service.category?.name_en ?? "No category"}
+                                                    {catalogName(service.category, language) ?? t("No category")}
                                                 </small>
                                             </div>
                                         </div>
                                     </td>
 
-                                    <td>{service.business?.name_en ?? "—"}</td>
-                                    <td>{formatLabel(service.type)}</td>
+                                    <td>{catalogName(service.business, language) ?? "—"}</td>
+                                    <td>{t(formatLabel(service.type))}</td>
 
                                     <td>
                                         {formatMoney(service.price)}
                                         {" / "}
-                                        {formatLabel(service.pricing_unit)}
+                                        {t(formatLabel(service.pricing_unit))}
                                     </td>
 
-                                    <td>{formatLabel(service.payment_type)}</td>
+                                    <td>{t(formatLabel(service.payment_type))}</td>
 
                                     <td>
-                                        <Badge
-                                            label={service.is_bookable ? "Yes" : "No"}
+                                        <Badge language={language}
+                                            label={service.is_bookable ? t("Yes") : t("No")}
                                             active={service.is_bookable}
                                         />
                                     </td>
 
                                     <td>
-                                        <Badge
-                                            label={formatLabel(service.status)}
+                                        <Badge language={language}
+                                            label={t(formatLabel(service.status))}
                                             active={service.status === "active"}
                                         />
                                     </td>
@@ -807,8 +822,8 @@ export default function AdminServices() {
                                             <button
                                                 type="button"
                                                 className="management-action-btn"
-                                                title="View Service"
-                                                aria-label="View Service"
+                                                title={t("View Service")}
+                                                aria-label={t("View Service")}
                                                 disabled={actionBusy}
                                                 onClick={() => openService(service.id, "view")}
                                             >
@@ -818,8 +833,8 @@ export default function AdminServices() {
                                             <button
                                                 type="button"
                                                 className="management-action-btn"
-                                                title="Edit Service"
-                                                aria-label="Edit Service"
+                                                title={t("Edit Service")}
+                                                aria-label={t("Edit Service")}
                                                 disabled={actionBusy}
                                                 onClick={() => openService(service.id, "edit")}
                                             >
@@ -829,9 +844,9 @@ export default function AdminServices() {
                                             <button
                                                 type="button"
                                                 className="management-action-btn danger"
-                                                title="Delete Service"
-                                                aria-label="Delete Service"
-                                                disabled={actionBusy}
+                                                title={t(listingDeleteReason(service) || "Delete Service")}
+                                                aria-label={t("Delete Service")}
+                                                disabled={actionBusy || Boolean(listingDeleteReason(service))}
                                                 onClick={() => removeService(service.id)}
                                             >
                                                 <Trash2 size={16} />
@@ -844,50 +859,18 @@ export default function AdminServices() {
                     </table>
                 </div>
 
-                <div className="management-pagination">
-                    <span>
-                        Showing {pagination?.from ?? 0}–{pagination?.to ?? 0}
-                        {" "}of {pagination?.total ?? 0} services
-                    </span>
-
-                    <div className="d-flex align-items-center gap-2">
-                        <button
-                            type="button"
-                            className="management-secondary-btn"
-                            aria-label="Previous page"
-                            disabled={loading || Boolean(error || filterError) || page <= 1}
-                            onClick={() => changePage(page - 1)}
-                        >
-                            <ChevronLeft size={17} />
-                        </button>
-
-                        <span className="management-current-page">
-                            {page}
-                        </span>
-
-                        <button
-                            type="button"
-                            className="management-secondary-btn"
-                            aria-label="Next page"
-                            disabled={loading || Boolean(error || filterError)
-                                || page >= (pagination?.last_page ?? 1)}
-                            onClick={() => changePage(page + 1)}
-                        >
-                            <ChevronRight size={17} />
-                        </button>
-                    </div>
-                </div>
+                <ManagementPagination pagination={pagination} loading={loading || Boolean(error || filterError)} onChange={changePage} language={language} entity="services" />
             </section>
 
             {modal?.mode === "view" && (
-                <ServiceDetails
+                <ServiceDetails language={language}
                     service={modal.service}
                     onClose={() => setModal(null)}
                 />
             )}
 
             {(modal?.mode === "create" || modal?.mode === "edit") && (
-                <ServiceForm
+                <ServiceForm language={language}
                     service={modal.service}
                     ownershipLocked={modal.ownershipLocked}
                     businesses={businesses}

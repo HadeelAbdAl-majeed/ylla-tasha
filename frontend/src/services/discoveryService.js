@@ -1,11 +1,13 @@
+import { searchUnifiedOutings } from "../utils/unifiedOutingRules.mjs";
 import api from "./api";
 
 export async function getHomeData(signal) {
-    const response = await api.get("/api/discovery/home", {
-        signal
-    });
-
-    return response.data.data;
+    const [response, outings] = await Promise.all([
+        api.get("/api/discovery/home", {signal}),
+        searchExploreOutings({page:1,per_page:8,sort:"latest"},signal)
+    ]);
+    // Home and Explore share the same bookable-service catalogue.
+    return {...response.data.data,businesses:[],services:outings.data};
 }
 
 export async function searchExperiences(params, signal) {
@@ -15,6 +17,15 @@ export async function searchExperiences(params, signal) {
     });
 
     return response.data.data;
+}
+
+export async function searchPlaces(params, signal) {
+    const response = await api.get("/api/discovery/businesses", { params, signal });
+    return response.data.data;
+}
+
+export function searchExploreOutings(params, signal) {
+    return searchUnifiedOutings(params, signal, searchPlaces, searchExperiences);
 }
 
 async function getOptions(resource, signal) {
@@ -43,6 +54,10 @@ async function getOptions(resource, signal) {
     }
 
     throw new Error("Pagination limit exceeded");
+}
+
+export function getDiscoveryLocations(signal) {
+    return getOptions("locations", signal);
 }
 
 export async function getSearchOptions(signal) {

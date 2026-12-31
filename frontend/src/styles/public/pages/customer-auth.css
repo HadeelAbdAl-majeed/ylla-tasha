@@ -95,3 +95,14 @@
     .yt-auth-story h1 { font-size: 31px; }
 }
 @media(prefers-reduced-motion: reduce) { .yt-customer-auth * { transition: none!important; } }
+
+
+/* YLLA_GOOGLE_CUSTOMER_AUTH_V1 */
+.yt-google-auth { margin-top: 19px; }
+.yt-google-divider { display: flex; align-items: center; gap: 12px; margin: 0 0 15px; font-size: 13px; color: #eee9d9; }
+.yt-google-divider::before, .yt-google-divider::after { content: ""; flex: 1; height: 1px; background: rgba(255,255,255,.25); }
+.yt-google-button { display: flex; justify-content: center; align-items: center; gap: 11px; min-height: 52px; width: 100%; border: 1px solid #dadce0; border-radius: 9px; background: #fff; color: #202124; font-weight: 600!important; font-size: 14px!important; transition: background .15s, box-shadow .15s; }
+.yt-google-button:hover:not(:disabled) { background: #f5f8ff; box-shadow: 0 3px 14px rgba(0,0,0,.16); }
+.yt-google-email { display:flex; align-items:center; gap:10px; overflow-wrap:anywhere; margin: 0 0 20px; color: #fff; font-size: 14px; }
+.yt-google-email svg { flex-shrink:0; }
+.yt-google-cancel { display:block; margin: 16px auto 0; padding: 7px 12px; background:transparent; border:0; color:var(--auth-gold); font-weight:600!important; }

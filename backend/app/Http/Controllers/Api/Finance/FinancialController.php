@@ -61,11 +61,40 @@ class FinancialController extends Controller
             return $this->result($p,201);
         },3);
     }
-    public function payments(Request $r) { return $this->result(Payment::where('user_id',$r->user()->id)->with('refunds')->latest('id')->paginate(15)); }
+    public function payments(Request $r)
+    {
+        $v = $r->validate([
+            'scope' => 'sometimes|in:all,booking',
+            'status' => 'sometimes|in:pending,paid,failed,cancelled,partially_refunded,refunded',
+            'booking_id' => 'sometimes|integer|min:1',
+            'page' => 'sometimes|integer|min:1|max:10000',
+        ]);
+        $userId = $r->user()->id;
+        $query = Payment::query()->where('user_id', $userId)
+            ->where(fn($q) => $q->whereNull('booking_id')->orWhereHas('booking', fn($b) => $b->where('user_id', $userId)))
+            ->select(['id','booking_id','subscription_id','advertisement_id','amount','currency','payment_method','provider',
+                'idempotency_key','status','paid_at','created_at','updated_at'])
+            ->with([
+                'booking:id,booking_number,status',
+                // Only amounts, public state and dates are needed to track refunds.
+                'refunds' => fn($q) => $q->select('id','payment_id','amount','status','refunded_at','created_at')->orderBy('id','desc'),
+            ]);
+        // Preserve the existing all-payment default; the customer booking history opts into booking scope.
+        if (($v['scope'] ?? 'all') === 'booking' || isset($v['booking_id'])) $query->whereNotNull('booking_id');
+        if (isset($v['booking_id'])) $query->where('booking_id', $v['booking_id']);
+        if (isset($v['status'])) $query->where('status', $v['status']);
+        $page = $query->latest('id')->paginate(15)->through(function(Payment $p) {
+            // The existing simulator uses this exact key and provider. Never infer real money was moved.
+            return $p->toArray() + ['is_sandbox' => $p->booking_id !== null && $p->provider === 'manual'
+                && $p->idempotency_key === 'sandbox-booking-'.$p->booking_id];
+        });
+        return $this->result($page);
+    }
     public function refundablePayments(Request $r)
     {
         $v = $r->validate([
             'page' => 'nullable|integer|min:1',
+            'per_page' => 'nullable|integer|in:10,15,25,50',
             'search' => 'nullable|string|max:200',
         ]);
 
@@ -122,7 +151,7 @@ class FinancialController extends Controller
         return response()->json([
             'success' => true,
             'sandbox' => app()->environment(['local','testing']),
-            'data' => $query->latest('id')->paginate(15),
+            'data' => $query->latest('id')->paginate($v['per_page'] ?? 15),
         ]);
     }
 
@@ -187,6 +216,7 @@ class FinancialController extends Controller
     {
         $v = $r->validate([
             'page' => 'nullable|integer|min:1',
+            'per_page' => 'nullable|integer|in:10,15,25,50',
             'search' => 'nullable|string|max:200',
         ]);
 
@@ -230,7 +260,7 @@ class FinancialController extends Controller
             'statistics' => [
                 'eligible' => (clone $base)->count(),
             ],
-            'data' => $query->latest('id')->paginate(15),
+            'data' => $query->latest('id')->paginate($v['per_page'] ?? 15),
         ]);
     }
 
@@ -238,6 +268,7 @@ class FinancialController extends Controller
     {
         $v = $r->validate([
             'page' => 'nullable|integer|min:1',
+            'per_page' => 'nullable|integer|in:10,15,25,50',
             'search' => 'nullable|string|max:200',
         ]);
 
@@ -280,7 +311,7 @@ class FinancialController extends Controller
             });
         }
 
-        $page = $query->latest('id')->paginate(15);
+        $page = $query->latest('id')->paginate($v['per_page'] ?? 15);
 
         $fees = WalletTransaction::query()
             ->whereIn('booking_id', $page->getCollection()->pluck('booking_id'))
@@ -402,6 +433,7 @@ class FinancialController extends Controller
     {
         $v = $r->validate([
             'page' => 'nullable|integer|min:1',
+            'per_page' => 'nullable|integer|in:10,15,25,50',
             'search' => 'nullable|string|max:200',
             'status' => 'nullable|in:pending,approved,processing,completed,rejected,failed,cancelled',
             'method' => 'nullable|in:bank_transfer,mobile_wallet',
@@ -417,7 +449,7 @@ class FinancialController extends Controller
 
         $query = Withdrawal::query()->with([
             'business' => fn ($q) => $q->withTrashed()
-                ->select('id','owner_id','name_en','type','status','verification_status'),
+                ->select('id','owner_id','name_en','name_ar','type','status','verification_status'),
             'business.owner' => fn ($q) => $q->withTrashed()
                 ->select('id','first_name','last_name','email','status','owner_status'),
             'reviewer' => fn ($q) => $q->withTrashed()
@@ -432,11 +464,11 @@ class FinancialController extends Controller
         }
 
         if (isset($v['date_from'])) {
-            $query->whereDate('created_at','>=',$v['date_from']);
+            $query->where('created_at','>=',\Carbon\CarbonImmutable::parse($v['date_from'],'Asia/Amman')->startOfDay()->setTimezone(config('app.timezone','UTC')));
         }
 
         if (isset($v['date_to'])) {
-            $query->whereDate('created_at','<=',$v['date_to']);
+            $query->where('created_at','<',\Carbon\CarbonImmutable::parse($v['date_to'],'Asia/Amman')->startOfDay()->addDay()->setTimezone(config('app.timezone','UTC')));
         }
 
         $search = trim($v['search'] ?? '');
@@ -444,7 +476,7 @@ class FinancialController extends Controller
         if ($search !== '') {
             $query->where(function ($q) use ($search) {
                 $q->whereHas('business', function ($b) use ($search) {
-                    $b->withTrashed()->where('name_en','like',"%{$search}%");
+                    $b->withTrashed()->where(function ($names) use ($search) { $names->where('name_en','like',"%{$search}%")->orWhere('name_ar','like',"%{$search}%"); });
                 })->orWhereHas('business.owner', function ($u) use ($search) {
                     $u->withTrashed()->where(function ($u) use ($search) {
                         $u->where('first_name','like',"%{$search}%")
@@ -482,7 +514,7 @@ class FinancialController extends Controller
                 'completed_amount' => (string) Withdrawal::where('currency','JOD')
                     ->where('status','completed')->sum('amount'),
             ],
-            'data' => $query->latest('id')->paginate(15),
+            'data' => $query->latest('id')->paginate($v['per_page'] ?? 15),
         ]);
     }
     public function decide(Request $r,int $withdrawal)

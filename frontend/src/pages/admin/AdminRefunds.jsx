@@ -1,3 +1,6 @@
+import { actionText, actionParams } from "../../utils/adminFinanceActionPresentation.mjs";
+import useAdminCatalogLanguage from "../../hooks/useAdminCatalogLanguage";
+import { catalogPageSize, catalogPageSizes } from "../../utils/adminCatalogRules.mjs";
 import { useEffect, useRef, useState } from "react";
 
 import {
@@ -34,27 +37,29 @@ import {
 import {
     formatMoney,
     formatDate,
-    formatLabel,
+    formatLabel as rawLabel,
     payerName,
     validateDateRange
 } from "../../utils/adminPaymentRules";
 
 import { getApiError } from "../../utils/management";
 
-function RefundBadge({ status }) {
+function RefundBadge({ status, language = "en" }) {
+    const t=text=>actionText(language,text);
     return (
         <span className={`management-badge ${refundBadgeColor(status)}`}>
-            {formatLabel(status)}
+            {t(rawLabel(status))}
         </span>
     );
 }
 
-function DetailRows({ fields }) {
+function DetailRows({ fields, language = "en" }) {
+    const t=text=>actionText(language,text);
     return (
         <dl className="row mb-0">
             {fields.map(([label, value]) => (
                 <div className="col-md-6 mb-3" key={label}>
-                    <dt className="text-muted small">{label}</dt>
+                    <dt className="text-muted small">{t(label)}</dt>
                     <dd className="fw-semibold mt-1 text-break">
                         {value ?? "—"}
                     </dd>
@@ -64,17 +69,18 @@ function DetailRows({ fields }) {
     );
 }
 
-function RefundDetails({ refund, onClose }) {
+function RefundDetails({ refund, onClose, language = "en" }) {
+    const t=text=>actionText(language,text);
     const payment = refund.payment;
 
     return (
-        <ManagementModal
-            title={`Refund #${refund.id}`}
+        <ManagementModal language={language}
+            title={`${t("Refund")} #${refund.id}`}
             large
             onClose={onClose}
         >
             <div className="modal-body">
-                <DetailRows fields={[
+                <DetailRows language={language} fields={[
                     ["Refund ID", `#${refund.id}`],
                     ["Payment ID", `#${refund.payment_id}`],
                     ["Customer", payerName(payment)],
@@ -82,7 +88,7 @@ function RefundDetails({ refund, onClose }) {
                     ["Booking", payment?.booking?.booking_number],
                     ["Original Payment", formatMoney(payment?.amount, payment?.currency ?? "Unknown")],
                     ["Refund Amount", formatMoney(refund.amount, payment?.currency ?? "Unknown")],
-                    ["Status", <RefundBadge status={refund.status} />],
+                    ["Status", <RefundBadge language={language} status={refund.status} />],
                     ["Processed By", processorName(refund)],
                     ["Created At", formatDate(refund.created_at)],
                     ["Refunded At", formatDate(refund.refunded_at)]
@@ -90,7 +96,7 @@ function RefundDetails({ refund, onClose }) {
 
                 <hr />
 
-                <h6>Refund Reason</h6>
+                <h6>{t("Refund Reason")}</h6>
 
                 <p className="text-break mb-0">
                     {refund.reason || "—"}
@@ -101,15 +107,14 @@ function RefundDetails({ refund, onClose }) {
                 <button
                     className="management-btn-secondary"
                     onClick={onClose}
-                >
-                    Close
-                </button>
+                >{t("Close")}</button>
             </div>
         </ManagementModal>
     );
 }
 
-function RefundForm({ payment, sandbox, onClose, onSuccess }) {
+function RefundForm({ payment, sandbox, onClose, onSuccess, language = "en" }) {
+    const t=text=>actionText(language,text);
     const [reason, setReason] = useState("");
     const [confirmed, setConfirmed] = useState(false);
     const [busy, setBusy] = useState(false);
@@ -172,8 +177,8 @@ function RefundForm({ payment, sandbox, onClose, onSuccess }) {
     }
 
     return (
-        <ManagementModal
-            title="Confirm Booking Refund"
+        <ManagementModal language={language}
+            title={t("Confirm Booking Refund")}
             large
             busy={busy}
             onClose={onClose}
@@ -181,16 +186,12 @@ function RefundForm({ payment, sandbox, onClose, onSuccess }) {
             <form onSubmit={submit}>
                 <div className="modal-body">
                     <div className="alert alert-warning">
-                        <strong>Sandbox financial operation</strong>
+                        <strong>{t("Sandbox financial operation")}</strong>
 
-                        <p className="mb-0 mt-2">
-                            This action refunds the collected payment,
-                            cancels the booking and invalidates its check-in token.
-                            No real bank transfer will occur.
-                        </p>
+                        <p className="mb-0 mt-2">{t("This action refunds the collected payment, cancels the booking and invalidates its check-in token. No real bank transfer will occur.")}</p>
                     </div>
 
-                    <DetailRows fields={[
+                    <DetailRows language={language} fields={[
                         ["Payment", `#${payment.id}`],
                         ["Booking", payment.booking?.booking_number],
                         ["Customer", payerName(payment)],
@@ -198,9 +199,7 @@ function RefundForm({ payment, sandbox, onClose, onSuccess }) {
                         ["Scheduled At", formatDate(payment.booking?.availability_slot?.starts_at)]
                     ]} />
 
-                    <label className="form-label" htmlFor="refund-reason">
-                        Refund Reason *
-                    </label>
+                    <label className="form-label" htmlFor="refund-reason">{t("Refund Reason *")}</label>
 
                     <textarea
                         id="refund-reason"
@@ -230,14 +229,12 @@ function RefundForm({ payment, sandbox, onClose, onSuccess }) {
                         <label
                             className="form-check-label"
                             htmlFor="confirm-refund"
-                        >
-                            I confirm the refund amount and booking cancellation.
-                        </label>
+                        >{t("I confirm the refund amount and booking cancellation.")}</label>
                     </div>
 
                     {error && (
                         <div className="alert alert-danger mt-3" role="alert">
-                            {error}
+                            {t(error)}
                         </div>
                     )}
                 </div>
@@ -248,9 +245,7 @@ function RefundForm({ payment, sandbox, onClose, onSuccess }) {
                         className="management-btn-secondary"
                         disabled={busy}
                         onClick={onClose}
-                    >
-                        Cancel
-                    </button>
+                    >{t("Cancel")}</button>
 
                     <button
                         type="submit"
@@ -260,7 +255,7 @@ function RefundForm({ payment, sandbox, onClose, onSuccess }) {
                             !canSubmitRefund(payment, sandbox, confirmed, reason)
                         }
                     >
-                        {busy ? "Processing..." : "Confirm Refund"}
+                        {busy ? t("Processing...") : t("Confirm Refund")}
                     </button>
                 </div>
             </form>
@@ -269,6 +264,9 @@ function RefundForm({ payment, sandbox, onClose, onSuccess }) {
 }
 
 export default function AdminRefunds() {
+    const {language,toggleLanguage}=useAdminCatalogLanguage();
+    const [perPage,setPerPage]=useState(10);
+    const t=text=>actionText(language,text);
     const [mode, setMode] = useState("history");
     const [filters, setFilters] = useState({ ...emptyRefundFilters });
     const [page, setPage] = useState(1);
@@ -292,11 +290,11 @@ export default function AdminRefunds() {
             try {
                 const data = mode === "history"
                     ? await getRefunds(
-                        makeRefundParams(filters, page),
+                        actionParams(makeRefundParams(filters, page), perPage),
                         controller.signal
                     )
                     : await getRefundablePayments(
-                        { page, search: filters.search.trim() },
+                        actionParams({ page, search: filters.search.trim() }, perPage),
                         controller.signal
                     );
 
@@ -324,7 +322,7 @@ export default function AdminRefunds() {
             clearTimeout(timer);
             controller.abort();
         };
-    }, [mode, filters, page, version, dateError]);
+    }, [mode, filters, page, version, dateError, perPage]);
 
     function refresh() {
         setError("");
@@ -364,7 +362,7 @@ export default function AdminRefunds() {
 
     function handleSuccess(refund) {
         changeMode("history");
-        setSuccess(`Refund #${refund.id} recorded successfully.`);
+        setSuccess(`#${refund.id}`);
     }
 
     const history = mode === "history";
@@ -374,19 +372,16 @@ export default function AdminRefunds() {
     const blocked = loading || Boolean(error) || Boolean(dateError);
 
     return (
-        <div className="management-page">
+        <div className="management-page" lang={language} dir={language==="ar"?"rtl":"ltr"}>
             <header className="dashboard-header">
                 <div className="dashboard-header-content">
-                    <span className="dashboard-welcome">
-                        YLLA-TASHA ADMIN PORTAL
-                    </span>
+                    <span className="dashboard-welcome">{t("YLLA-TASHA ADMIN PORTAL")}</span>
 
-                    <h1>Refunds Management</h1>
+                    <h1>{t("Refunds Management")}</h1>
 
-                    <p>
-                        Review refund history and manage eligible booking refunds.
-                    </p>
+                    <p>{t("Review refund history and manage eligible booking refunds.")}</p>
                 </div>
+                <button type="button" className="management-btn-secondary" onClick={toggleLanguage}>{language==="ar"?"English":"العربية"}</button>
             </header>
 
             {history && (
@@ -401,11 +396,11 @@ export default function AdminRefunds() {
                     ].map(([label, key, Icon, color]) => (
                         <DashboardStatCard
                             key={key}
-                            label={label}
+                            label={t(label)}
                             value={stats[key] ?? 0}
                             icon={Icon}
                             color={color}
-                            description="Refund records"
+                            description={t("Refund records")}
                         />
                     ))}
                 </div>
@@ -413,7 +408,7 @@ export default function AdminRefunds() {
 
             {success && (
                 <div className="alert alert-success" role="status">
-                    {success}
+                    {t("Refund recorded successfully.")} {success}
                 </div>
             )}
 
@@ -424,42 +419,33 @@ export default function AdminRefunds() {
                         onClick={() => changeMode("history")}
                         aria-pressed={history}
                     >
-                        <Undo2 size={16} /> Refund History
-                    </button>
+                        <Undo2 size={16} />{t("Refund History")}</button>
 
                     <button
                         className={`btn ${!history ? "btn-success" : "btn-outline-success"}`}
                         onClick={() => changeMode("eligible")}
                         aria-pressed={!history}
                     >
-                        <CreditCard size={16} /> Eligible Payments
-                    </button>
+                        <CreditCard size={16} />{t("Eligible Payments")}</button>
                 </div>
 
                 {!history && (
-                    <div className="alert alert-warning">
-                        Only eligible sandbox booking payments are listed.
-                        Final eligibility is checked again by the server.
-                    </div>
+                    <div className="alert alert-warning">{t("Only eligible sandbox booking payments are listed. Final eligibility is checked again by the server.")}</div>
                 )}
 
                 {!history && result && result.sandbox !== true && (
-                    <div className="alert alert-danger">
-                        Refund execution is disabled outside the sandbox.
-                    </div>
+                    <div className="alert alert-danger">{t("Refund execution is disabled outside the sandbox.")}</div>
                 )}
 
                 <div className="row g-3">
                     <div className="col-12">
-                        <label className="form-label" htmlFor="refund-search">
-                            Search
-                        </label>
+                        <label className="form-label" htmlFor="refund-search">{t("Search")}</label>
 
                         <input
                             id="refund-search"
                             className="form-control"
                             maxLength={200}
-                            placeholder="Payment ID, booking number, customer or email"
+                            placeholder={t("Payment ID, booking number, customer or email")}
                             value={filters.search}
                             onChange={event =>
                                 changeFilter("search", event.target.value)
@@ -470,9 +456,7 @@ export default function AdminRefunds() {
                     {history && (
                         <>
                             <div className="col-md-4">
-                                <label className="form-label" htmlFor="refund-status">
-                                    Status
-                                </label>
+                                <label className="form-label" htmlFor="refund-status">{t("Status")}</label>
 
                                 <select
                                     id="refund-status"
@@ -482,11 +466,11 @@ export default function AdminRefunds() {
                                         changeFilter("status", event.target.value)
                                     }
                                 >
-                                    <option value="">All Statuses</option>
+                                    <option value="">{t("All Statuses")}</option>
 
                                     {refundStatuses.map(status => (
                                         <option key={status} value={status}>
-                                            {formatLabel(status)}
+                                            {t(rawLabel(status))}
                                         </option>
                                     ))}
                                 </select>
@@ -498,7 +482,7 @@ export default function AdminRefunds() {
                             ].map(([label, key]) => (
                                 <div className="col-md-4" key={key}>
                                     <label className="form-label" htmlFor={key}>
-                                        {label}
+                                        {t(label)}
                                     </label>
 
                                     <input
@@ -518,7 +502,7 @@ export default function AdminRefunds() {
 
                 {dateError && (
                     <div className="alert alert-warning mt-3">
-                        {dateError}
+                        {t(dateError)}
                     </div>
                 )}
 
@@ -527,27 +511,32 @@ export default function AdminRefunds() {
                         className="management-btn-secondary"
                         onClick={reset}
                     >
-                        <RotateCcw size={16} /> Reset
-                    </button>
+                        <RotateCcw size={16} />{t("Reset")}</button>
 
                     <button
                         className="management-btn-secondary"
                         onClick={refresh}
                         disabled={loading || Boolean(dateError)}
-                    >
-                        Refresh
-                    </button>
+                    >{t("Refresh")}</button>
                 </div>
             </section>
 
             <section className="dashboard-card">
+                <div className="mb-3">
+                    <label className="form-label" htmlFor="adminrefunds-page-size">{t("Records per page")}</label>
+                    <select className="form-select" id="adminrefunds-page-size" value={perPage} onChange={e=>{setPerPage(catalogPageSize(e.target.value));setPage(1);refresh();}}>
+                        {catalogPageSizes.map(size=><option key={size} value={size}>{size}</option>)}
+                    </select>
+                    <p className="text-muted small mt-2">{t("Date filters use Jordan time (Asia/Amman).")} {t("Recorded values are not proof of real bank transfers.")}</p>
+                </div>
+                
                 <h5 className="mb-3">
-                    {history ? "Refund Records" : "Eligible Booking Payments"}
+                    {history ? t("Refund Records") : t("Eligible Booking Payments")}
                 </h5>
 
                 {error && (
                     <div className="alert alert-danger" role="alert">
-                        {error}
+                        {t(error)}
                     </div>
                 )}
 
@@ -556,13 +545,13 @@ export default function AdminRefunds() {
                         <thead>
                             <tr>
                                 <th>{history ? "Refund ID" : "Payment ID"}</th>
-                                <th>Booking</th>
-                                <th>Customer</th>
-                                <th>Amount</th>
-                                <th>Status</th>
-                                <th>{history ? "Processed By" : "Scheduled At"}</th>
-                                <th>{history ? "Refunded At" : "Paid At"}</th>
-                                <th>Actions</th>
+                                <th>{t("Booking")}</th>
+                                <th>{t("Customer")}</th>
+                                <th>{t("Amount")}</th>
+                                <th>{t("Status")}</th>
+                                <th>{history ? t("Processed By") : t("Scheduled At")}</th>
+                                <th>{history ? t("Refunded At") : t("Paid At")}</th>
+                                <th>{t("Actions")}</th>
                             </tr>
                         </thead>
 
@@ -570,12 +559,12 @@ export default function AdminRefunds() {
                             {blocked || !records.length ? (
                                 <tr>
                                     <td colSpan={8} className="text-center py-5">
-                                        {dateError || (
+                                        {t(dateError) || (
                                             loading
-                                                ? "Loading records..."
+                                                ? t("Loading records...")
                                                 : error
-                                                    ? "Unable to load records."
-                                                    : "No records found."
+                                                    ? t("Unable to load records.")
+                                                    : t("No records found.")
                                         )}
                                     </td>
                                 </tr>
@@ -603,8 +592,8 @@ export default function AdminRefunds() {
 
                                         <td>
                                             {history
-                                                ? <RefundBadge status={record.status} />
-                                                : formatLabel(record.status)}
+                                                ? <RefundBadge language={language} status={record.status} />
+                                                : t(rawLabel(record.status))}
                                         </td>
 
                                         <td>
@@ -627,12 +616,12 @@ export default function AdminRefunds() {
                                                 disabled={!history && result?.sandbox !== true}
                                                 onClick={() => setSelected(record)}
                                                 aria-label={history
-                                                    ? `View refund ${record.id}`
-                                                    : `Refund payment ${record.id}`}
+                                                    ? `${t("View refund")} ${record.id}`
+                                                    : `${t("Refund payment")} ${record.id}`}
                                             >
                                                 {history
                                                     ? <Eye size={16} />
-                                                    : <><Undo2 size={16} /> Refund</>}
+                                                    : <><Undo2 size={16} />{t("Refund")}</>}
                                             </button>
                                         </td>
                                     </tr>
@@ -643,7 +632,7 @@ export default function AdminRefunds() {
                 </div>
 
                 {!blocked && (
-                    <ManagementPagination
+                    <ManagementPagination language={language}
                         pagination={pagination}
                         loading={loading}
                         entity={history ? "refunds" : "payments"}
@@ -658,12 +647,12 @@ export default function AdminRefunds() {
 
             {selected && (
                 history ? (
-                    <RefundDetails
+                    <RefundDetails language={language}
                         refund={selected}
                         onClose={() => setSelected(null)}
                     />
                 ) : (
-                    <RefundForm
+                    <RefundForm language={language}
                         payment={selected}
                         sandbox={result?.sandbox === true}
                         onSuccess={handleSuccess}

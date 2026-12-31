@@ -23,6 +23,10 @@ export function normalizeOwnerDashboard(data) {
             statuses[key] = Number(bookings[key]);
         }
 
+        for (const key of ["expired", "no_show"]) {
+            if (bookings[key] != null) statuses[key] = Number(bookings[key]);
+        }
+
         const knownTotal = Object.values(statuses)
             .reduce((sum, value) => sum + value, 0);
 
@@ -45,7 +49,7 @@ export function normalizeOwnerDashboard(data) {
 
         booking_status: statuses,
 
-        booking_activity: [],
+        booking_activity: Array.isArray(data?.booking_activity) ? data.booking_activity : [],
 
         recent_bookings: (
             data?.recent_bookings ?? []

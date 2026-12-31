@@ -1,3 +1,4 @@
+import { monetizationText, monetizationName } from "../../utils/adminMonetizationPresentation.mjs";
 import { useEffect, useRef, useState } from "react";
 
 import ManagementModal from "./ManagementModal";
@@ -13,7 +14,7 @@ import {
 import {
     formatMoney,
     formatDate,
-    formatLabel
+    formatLabel as rawLabel
 } from "../../utils/adminPaymentRules";
 
 import { getApiError } from "../../utils/management";
@@ -26,8 +27,11 @@ export default function AdminAdvertisementModal({
     ad,
     action,
     onClose,
-    onSuccess
+    onSuccess,
+    language = "en"
 }) {
+    const t = text => monetizationText(language,text);
+    const formatLabel=value=>t(rawLabel(value));
     const [reason, setReason] = useState("");
     const [confirmed, setConfirmed] = useState(false);
     const [busy, setBusy] = useState(false);
@@ -102,7 +106,7 @@ export default function AdminAdvertisementModal({
         ["Advertisement ID", `#${ad.id}`],
         ["English Title", ad.title_en],
         ["Arabic Title", ad.title_ar],
-        ["Business", ad.business?.name_en],
+        ["Business", monetizationName(ad.business,language)],
         ["Owner", personName(ad.business?.owner)],
         ["Owner Email", ad.business?.owner?.email],
         ["Advertisement Type", formatLabel(ad.type)],
@@ -122,11 +126,12 @@ export default function AdminAdvertisementModal({
 
     return (
         <ManagementModal
+            language={language}
             title={viewing
-                ? "Advertisement Details"
+                ? t("Advertisement Details")
                 : rejecting
-                    ? "Reject Advertisement"
-                    : "Approve Advertisement"}
+                    ? t("Reject Advertisement")
+                    : t("Approve Advertisement")}
             large
             busy={busy}
             onClose={onClose}
@@ -135,11 +140,11 @@ export default function AdminAdvertisementModal({
                 <div className="modal-body">
                     <div className="border rounded p-3 mb-4">
                         <small className="text-muted">
-                            Advertisement
+                            {t("Advertisement")}
                         </small>
 
                         <h4 className="mt-2 text-break">
-                            {ad.title_en}
+                            {monetizationName(ad,language,"title_en","title_ar")}
                         </h4>
 
                         <strong>{formatMoney(ad.price)}</strong>
@@ -147,9 +152,9 @@ export default function AdminAdvertisementModal({
 
                     <dl className="row">
                         {details.map(([label, value]) => (
-                            <div className="col-md-6 mb-3" key={label}>
+                            <div className="col-md-6 mb-3" key={t(label)}>
                                 <dt className="small text-muted">
-                                    {label}
+                                    {t(label)}
                                 </dt>
 
                                 <dd className="fw-semibold text-break">
@@ -161,7 +166,7 @@ export default function AdminAdvertisementModal({
 
                     {ad.rejection_reason && (
                         <div className="alert alert-warning">
-                            <strong>Rejection Reason</strong>
+                            <strong>{t("Rejection Reason")}</strong>
 
                             <div className="mt-2 text-break">
                                 {ad.rejection_reason}
@@ -171,16 +176,16 @@ export default function AdminAdvertisementModal({
 
                     {ad.payments?.length > 0 && (
                         <section className="mb-4">
-                            <h6>Payment History</h6>
+                            <h6>{t("Payment History")}</h6>
 
                             <div className="table-responsive">
                                 <table className="table">
                                     <thead>
                                         <tr>
-                                            <th>ID</th>
-                                            <th>Amount</th>
-                                            <th>Status</th>
-                                            <th>Paid At</th>
+                                            <th>{t("ID")}</th>
+                                            <th>{t("Amount")}</th>
+                                            <th>{t("Status")}</th>
+                                            <th>{t("Paid At")}</th>
                                         </tr>
                                     </thead>
 
@@ -208,8 +213,8 @@ export default function AdminAdvertisementModal({
                         <>
                             <div className="alert alert-warning">
                                 {rejecting
-                                    ? "The advertisement will be rejected. The owner can view the rejection reason."
-                                    : "Approval allows the owner to pay. It does not publish the advertisement immediately."}
+                                    ? t("The advertisement will be rejected. The owner can view the rejection reason.")
+                                    : t("Approval allows the owner to pay. It does not publish the advertisement immediately.")}
                             </div>
 
                             {rejecting && (
@@ -218,7 +223,7 @@ export default function AdminAdvertisementModal({
                                         htmlFor="advertisement-reason"
                                         className="form-label"
                                     >
-                                        Rejection Reason
+                                        {t("Rejection Reason")}
                                     </label>
 
                                     <textarea
@@ -254,13 +259,13 @@ export default function AdminAdvertisementModal({
                                     htmlFor="advertisement-confirm"
                                     className="form-check-label"
                                 >
-                                    I confirm this moderation decision.
+                                    {t("I confirm this moderation decision.")}
                                 </label>
                             </div>
 
                             {validation && (
                                 <small className="d-block text-muted mt-2">
-                                    {validation}
+                                    {t(validation)}
                                 </small>
                             )}
                         </>
@@ -268,13 +273,13 @@ export default function AdminAdvertisementModal({
 
                     {error && (
                         <div className="alert alert-danger mt-3" role="alert">
-                            {error}
+                            {t(error)}
                         </div>
                     )}
 
                     {uncertain && (
                         <p className="text-danger small">
-                            Close this window and refresh before retrying.
+                            {t("Close this window and refresh before retrying.")}
                         </p>
                     )}
                 </div>
@@ -286,7 +291,7 @@ export default function AdminAdvertisementModal({
                         disabled={busy}
                         onClick={onClose}
                     >
-                        Close
+                        {t("Close")}
                     </button>
 
                     {!viewing && (
@@ -296,10 +301,10 @@ export default function AdminAdvertisementModal({
                             disabled={busy || uncertain || Boolean(validation)}
                         >
                             {busy
-                                ? "Processing..."
+                                ? t("Processing...")
                                 : rejecting
-                                    ? "Reject Advertisement"
-                                    : "Approve Advertisement"}
+                                    ? t("Reject Advertisement")
+                                    : t("Approve Advertisement")}
                         </button>
                     )}
                 </div>

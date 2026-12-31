@@ -11,15 +11,22 @@ export function canManageSubscription(business) {
         && business.verification_status === "approved";
 }
 
+function numericValue(value) {
+    return (typeof value === "number" || (typeof value === "string" && value.trim() !== ""))
+        && Number.isFinite(Number(value));
+}
+
 export function validPlan(plan) {
     return Boolean(
         plan
-        && plan.is_active
+        && plan.is_active === true
+        && /^[1-9]\d*$/.test(String(plan.id))
+        && Number.isSafeInteger(Number(plan.id))
         && plan.monthly_price != null
         && plan.commission_rate != null
-        && Number.isFinite(Number(plan.monthly_price))
+        && numericValue(plan.monthly_price)
         && Number(plan.monthly_price) >= 0
-        && Number.isFinite(Number(plan.commission_rate))
+        && numericValue(plan.commission_rate)
         && Number(plan.commission_rate) >= 0
         && Number(plan.commission_rate) <= 100
     );
@@ -68,12 +75,12 @@ export function makeSubscriptionPayload(planId, requestId) {
     };
 }
 
-export function formatMoney(value) {
-    if (value == null || !Number.isFinite(Number(value))) {
+export function formatMoney(value, ar = false) {
+    if (!numericValue(value)) {
         return "-";
     }
 
-    return new Intl.NumberFormat("en-JO", {
+    return new Intl.NumberFormat(ar ? "ar-JO" : "en-JO", {
         style: "currency",
         currency: "JOD",
         minimumFractionDigits: 3,
@@ -81,14 +88,14 @@ export function formatMoney(value) {
     }).format(Number(value));
 }
 
-export function formatSubscriptionDate(value) {
+export function formatSubscriptionDate(value, ar = false) {
     if (!value) return "-";
 
     const date = new Date(value);
 
     if (!Number.isFinite(date.getTime())) return "-";
 
-    return new Intl.DateTimeFormat("en-GB", {
+    return new Intl.DateTimeFormat(ar ? "ar-JO" : "en-GB", {
         dateStyle: "medium",
         timeStyle: "short",
         timeZone: "Asia/Amman",
@@ -107,15 +114,12 @@ export function enabledFeatures(features) {
         .map(([name]) => formatLabel(name));
 }
 
-export function getPlanName(record, plans) {
+export function getPlanName(record, plans, ar = false) {
     if (!record) return "-";
-
-    return record.subscription_plan?.name_en
-        ?? plans.find(
-            plan => String(plan.id)
-                === String(record.subscription_plan_id)
-        )?.name_en
-        ?? `Plan #${record.subscription_plan_id}`;
+    const name = plan => ar ? plan?.name_ar || plan?.name_en : plan?.name_en || plan?.name_ar;
+    return name(record.subscription_plan)
+        || name(plans.find(plan => String(plan.id) === String(record.subscription_plan_id)))
+        || (ar ? `باقة #${record.subscription_plan_id}` : `Plan #${record.subscription_plan_id}`);
 }
 
 export function subscriptionStatistics(history, current) {
@@ -150,5 +154,29 @@ export function paginateHistory(records, page, perPage = 10) {
         total,
         from: total ? offset + 1 : null,
         to: total ? Math.min(offset + perPage, total) : null,
+    };
+}
+
+export function subscriptionPeriodState(record, now) {
+    if (record?.status !== "active") return "not_active";
+    const start = record.starts_at ? Date.parse(record.starts_at) : NaN;
+    const end = record.ends_at ? Date.parse(record.ends_at) : NaN;
+    if (![start, end, now].every(Number.isFinite) || end <= start) return "unknown";
+    if (now >= end) return "ended";
+    if (now < start) return "not_started";
+    return "current";
+}
+
+export function planComparison(plans) {
+    const eligible = plans.filter(validPlan);
+    const keys = [...new Set(eligible.flatMap(plan =>
+        Object.entries(plan.features ?? {}).filter(([, value]) => typeof value === "boolean").map(([key]) => key)
+    ))];
+    return {
+        plans: eligible,
+        rows: keys.map(key => ({
+            key, label: formatLabel(key),
+            values: eligible.map(plan => typeof plan.features?.[key] === "boolean" ? plan.features[key] : null),
+        })),
     };
 }

@@ -1,0 +1,39 @@
+.yt-owner-profile .yt-owner-profile-summary {
+    display: flex;
+    gap: 1rem;
+    align-items: center;
+    flex-wrap: wrap;
+}
+.yt-owner-profile .yt-owner-profile-avatar {
+    width: 76px;
+    height: 76px;
+    border-radius: 50%;
+    overflow: hidden;
+    display: grid;
+    place-items: center;
+    background: #edf5f1;
+    color: #197653;
+    flex-shrink: 0;
+}
+.yt-owner-profile .yt-owner-profile-avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+.yt-owner-profile-identity { min-width: 0; overflow-wrap: anywhere; }
+.yt-owner-profile h2 { font-size: 1.05rem; font-weight: 700; margin: 0 0 .9rem; display: flex; align-items: center; gap: .5rem; }
+.yt-owner-profile-identity h2 { margin-bottom: .25rem; font-size: 1.2rem; }
+.yt-owner-profile-tabs { display: flex; gap: .5rem; flex-wrap: wrap; margin-bottom: 1rem; }
+.yt-owner-profile-grid { min-width: 0; border: 0; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; align-items: start; }
+.yt-owner-profile-grid > :only-child { grid-column: 1 / -1; max-width: 720px; width: 100%; }
+.yt-owner-profile-form { display: flex; flex-direction: column; gap: .9rem; }
+.yt-owner-profile-field { display: flex; flex-direction: column; gap: .35rem; font-weight: 600; min-width: 0; }
+.yt-owner-profile-field input, .yt-owner-profile-field textarea, .yt-owner-profile-field select { font-weight: 400; }
+.yt-owner-profile-links { display: flex; align-items: center; flex-wrap: wrap; gap: .75rem; }
+.yt-owner-profile-links > div { flex: 1 1 280px; }
+.yt-owner-profile-links a { text-decoration: none; }
+@media (max-width: 767px) {
+    .yt-owner-profile-grid { grid-template-columns: minmax(0, 1fr); }
+    .yt-owner-profile-tabs > button { flex: 1 1 130px; justify-content: center; }
+    .yt-owner-profile-links > a { width: 100%; justify-content: center; }
+}

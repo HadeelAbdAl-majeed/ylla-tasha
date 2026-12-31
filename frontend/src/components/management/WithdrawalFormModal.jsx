@@ -1,12 +1,16 @@
 import { useRef, useState } from "react";
 
 import ManagementModal from "./ManagementModal";
+import { financeName } from "../../utils/ownerFinancePresentation";
 
 import {
     withdrawalMethods,
     validateWithdrawal,
-    formatLabel,
-    formatMoney,
+    formatLabel as label,
+    formatMoney as money,
+    normalizeWithdrawalAmount,
+    withdrawalPreview,
+    maximumWithdrawal,
 } from "../../utils/ownerFinanceRules";
 
 import {
@@ -20,7 +24,10 @@ export default function WithdrawalFormModal({
     wallet,
     onClose,
     onSaved,
+    ar, t,
 }) {
+    const formatLabel = value => t(label(value));
+    const formatMoney = value => money(value, "JOD", ar);
     const [form, setForm] = useState({
         amount: "",
         method: "",
@@ -32,17 +39,21 @@ export default function WithdrawalFormModal({
     const [uncertain, setUncertain] = useState(false);
 
     const lock = useRef(false);
+    const preview = withdrawalPreview(form.amount, wallet);
+    const maximum = maximumWithdrawal(wallet);
 
-    function change(event) {
-        const { name, value } = event.target;
-
+    function changeField(name, value) {
         setForm(previous => ({
             ...previous,
-            [name]: value,
+            [name]: name === "amount" ? normalizeWithdrawalAmount(value) : value,
         }));
 
         setConfirmed(false);
         setError("");
+    }
+
+    function change(event) {
+        changeField(event.target.name, event.target.value);
     }
 
     async function submit(event) {
@@ -57,7 +68,7 @@ export default function WithdrawalFormModal({
         );
 
         if (validation) {
-            setError(validation);
+            setError(t(validation));
             return;
         }
 
@@ -72,13 +83,11 @@ export default function WithdrawalFormModal({
         } catch (requestError) {
             const status = requestError.response?.status;
 
-            if (!status || status >= 500) {
+            if (!status || status === 408 || status >= 500) {
                 setUncertain(true);
 
                 setError(
-                    "The request outcome is uncertain. "
-                    + "Close this form and refresh your withdrawal "
-                    + "history before submitting another request."
+                    t("The request outcome is uncertain. Close this form and refresh your withdrawal history before submitting another request.")
                 );
             } else {
                 setError(getApiError(requestError));
@@ -91,8 +100,8 @@ export default function WithdrawalFormModal({
 
     return (
         <ManagementModal
-            title="Request Withdrawal"
-            onClose={onClose}
+            title={t("Request Withdrawal")}
+            onClose={() => onClose(uncertain)}
             busy={busy}
         >
             {close => (
@@ -100,8 +109,8 @@ export default function WithdrawalFormModal({
                     <div className="modal-body">
 
                         <div className="alert alert-warning">
-                            Sandbox withdrawal only.
-                            No real funds will be transferred.
+                            {t("Sandbox withdrawal only. No real funds will be transferred.")}
+                            <div className="small mt-1">{t("The request reserves funds; no bank details or actual transfer are required in sandbox.")}</div>
                         </div>
 
                         {error && (
@@ -114,12 +123,16 @@ export default function WithdrawalFormModal({
                         )}
 
                         <div className="management-detail-row">
-                            <strong>Business</strong>
-                            <span>{business.name_en}</span>
+                            <strong>
+                            {t("Business")}
+                        </strong>
+                            <span>{financeName(business, ar)}</span>
                         </div>
 
                         <div className="management-detail-row">
-                            <strong>Available Balance</strong>
+                            <strong>
+                            {t("Available Balance")}
+                        </strong>
                             <span>
                                 {formatMoney(wallet.available)}
                             </span>
@@ -134,11 +147,12 @@ export default function WithdrawalFormModal({
                                     htmlFor="withdrawal-amount"
                                     className="form-label"
                                 >
-                                    Amount (JOD) *
-                                </label>
+                            {t("Amount (JOD) *")}
+                        </label>
 
                                 <input
                                     id="withdrawal-amount"
+                                    dir="ltr"
                                     name="amount"
                                     type="text"
                                     inputMode="decimal"
@@ -149,6 +163,8 @@ export default function WithdrawalFormModal({
                                     placeholder="0.000"
                                     required
                                 />
+                                {form.amount.trim() && preview === null && <p className="small text-danger mt-2 mb-0" role="status">{t(validateWithdrawal(form, business, wallet))}</p>}
+                                <button type="button" className="management-secondary-btn mt-2" disabled={!maximum} onClick={() => changeField("amount", maximum)}>{t("Use maximum")}</button>
                             </div>
 
                             <div className="mb-3">
@@ -156,8 +172,8 @@ export default function WithdrawalFormModal({
                                     htmlFor="withdrawal-method"
                                     className="form-label"
                                 >
-                                    Withdrawal Method *
-                                </label>
+                            {t("Withdrawal Method *")}
+                        </label>
 
                                 <select
                                     id="withdrawal-method"
@@ -168,8 +184,8 @@ export default function WithdrawalFormModal({
                                     required
                                 >
                                     <option value="">
-                                        Select a method
-                                    </option>
+                            {t("Select a method")}
+                        </option>
 
                                     {withdrawalMethods.map(method => (
                                         <option
@@ -183,15 +199,20 @@ export default function WithdrawalFormModal({
                             </div>
 
                             <div className="management-detail-row">
-                                <strong>Requested Amount</strong>
+                                <strong>
+                            {t("Requested Amount")}
+                        </strong>
                                 <span>{formatMoney(form.amount)}</span>
                             </div>
 
+                            <div className="management-detail-row">
+                                <strong>{t("Estimated remaining available balance")}</strong>
+                                <span>{formatMoney(preview)}</span>
+                            </div>
+                            <p className="small text-muted mt-2">{t("Estimate only. The server confirms the current balance when the request is submitted.")}</p>
                             <p className="small text-muted mt-3">
-                                The requested amount will be reserved
-                                until an administrator processes
-                                your request.
-                            </p>
+                            {t("The requested amount will be reserved until an administrator processes your request.")}
+                        </p>
 
                             <div className="form-check mt-3">
                                 <input
@@ -208,8 +229,8 @@ export default function WithdrawalFormModal({
                                     htmlFor="confirm-withdrawal"
                                     className="form-check-label"
                                 >
-                                    I confirm this withdrawal request.
-                                </label>
+                            {t("I confirm this withdrawal request.")}
+                        </label>
                             </div>
                         </fieldset>
                     </div>
@@ -221,15 +242,15 @@ export default function WithdrawalFormModal({
                             disabled={busy}
                             onClick={close}
                         >
-                            Close
+                            {t("Close")}
                         </button>
 
                         <button
                             type="submit"
                             className="management-primary-btn"
-                            disabled={busy || !confirmed || uncertain}
+                            disabled={busy || !confirmed || uncertain || preview === null || !withdrawalMethods.includes(form.method)}
                         >
-                            {busy ? "Submitting..." : "Submit Request"}
+                            {busy ? t("Submitting...") : t("Submit Request")}
                         </button>
                     </div>
                 </form>

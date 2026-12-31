@@ -1,0 +1,14 @@
+/* Scoped to the admin overview; the owner portal retains its own styling. */
+.yt-admin-overview .dashboard-header { gap: 16px; justify-content: space-between; flex-wrap: wrap; }
+.yt-admin-overview-actions { display: flex; gap: 8px; position: relative; z-index: 1; }
+.yt-admin-overview[dir="rtl"] .dashboard-header { background-image: linear-gradient(270deg,#F7F4ED 0%,rgba(247,244,237,.98) 28%,rgba(247,244,237,.8) 48%,rgba(247,244,237,.15) 100%),url('/images/admin/dashboard-banner.jpg'); }
+.yt-admin-overview[dir="rtl"] .dashboard-header h1 { font-family: inherit; }
+.yt-admin-overview[dir="rtl"] .dashboard-welcome { letter-spacing: 0; }
+.yt-admin-worklist-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 12px; }
+.yt-admin-work-item { display: flex; flex-direction: column; gap: 8px; padding: 16px; border: 1px solid #E1E8E2; border-radius: 10px; background: #F8FAF8; color: #102820; text-decoration: none; min-width: 0; }
+.yt-admin-work-item:hover, .yt-admin-work-item:focus-visible { background: #EDF5EF; border-color: #197653; color: #102820; }
+.yt-admin-work-item strong { font-size: 26px; line-height: 1.2; color: #0B392D; }
+.yt-admin-work-link { font-size: 12px; color: #197653; display: flex; align-items:center; gap: 5px; }
+.yt-admin-overview[dir="rtl"] .yt-admin-work-link svg { transform: scaleX(-1); }
+.yt-admin-chart-empty { padding: 24px; text-align: center; color: #53675B; }
+@media (max-width: 680px) { .yt-admin-worklist-grid { grid-template-columns: 1fr; } }

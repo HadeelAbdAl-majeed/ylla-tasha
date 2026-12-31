@@ -19,7 +19,10 @@ class PlannerController extends Controller
     public function destroy(Request $r,int $plan) { $this->owned($r)->findOrFail($plan)->delete(); return $this->result(null); }
     public function generate(Request $r) {
         $v=$r->validate(['location_id'=>'required|integer|exists:locations,id','plan_type'=>'required|in:budget_challenge,real_time_trip_planner','prompt'=>'required|string|max:2000','language'=>'required|in:en,ar','budget'=>'required_if:plan_type,budget_challenge|nullable|numeric|decimal:0,3|min:0|max:999999999.999','participants_count'=>'required|integer|min:1|max:50','transportation'=>'nullable|in:walking,private_car,public_transport,taxi,mixed','starts_at'=>'required|date|after:now','ends_at'=>'required|date|after:starts_at','category_id'=>'nullable|integer|exists:categories,id']);
-        $start=Carbon::parse($v['starts_at']); $end=Carbon::parse($v['ends_at']);
+        $start=Carbon::parse($v['starts_at'])->setTimezone(config('app.timezone'));
+        $end=Carbon::parse($v['ends_at'])->setTimezone(config('app.timezone'));
+        $v['starts_at']=$start->toDateTimeString();
+        $v['ends_at']=$end->toDateTimeString();
         abort_if($end->gt($start->copy()->addDays(7)) || $start->gt(now()->addDays(90)),422,'Plan dates exceed supported range.');
         $userId=$r->user()->id;
         abort_if(AiPlan::where('user_id',$userId)->where('created_at','>=',now()->startOfDay())->count()>=10,429,'Daily plan limit reached.');
@@ -70,7 +73,9 @@ class PlannerController extends Controller
             }
             if($selected) { $engine=$preferred && $passIndex===0 ? 'gemini_v1' : 'rules_v1'; break; }
             }
-            abort_if(!$selected,422,'No matching available services within the budget and dates.');
+            if (!$selected) {
+                return $this->unavailable($catalog,$slots,$v,$start,$end,$budget);
+            }
             $money=fn($n)=>number_format($n/1000,3,'.','');
             $p=new AiPlan; $p->fill(collect($v)->except('category_id')->all());
             $p->forceFill(['user_id'=>$u->id,'title'=>$v['language']==='ar'?'خطة رحلة':'Trip plan','estimated_total'=>$money($total),'status'=>'generated','is_saved'=>false,'preferences_snapshot'=>['category_id'=>$v['category_id']??null,'engine'=>$engine]])->save();
@@ -80,6 +85,43 @@ class PlannerController extends Controller
             return $this->result($p->load('primaryItems'),201);
         },3);
     }
+    private function unavailable($catalog,$slots,array $v,Carbon $start,Carbon $end,int $budget)
+    {
+        $n=(int)$v['participants_count'];
+        $reason=$catalog->isEmpty()?'catalog':'window';
+        $minimum=null;
+        $suggestion=null;
+        $eligibleCost=static function ($slot) use ($catalog,$n) {
+            $s=$catalog->get($slot->service_id);
+            if ($slot->starts_at->lt(now()->addMinutes($s->minimum_notice_minutes))) return null;
+            if (min($slot->capacity,$s->capacity??$slot->capacity)-(int)$slot->occupied<$n) return null;
+            $price=(int)round((float)($slot->price_override??$s->price)*1000)*$n;
+            if ($price<0 || ($s->payment_type==='free_reservation' && $price!==0)) return null;
+            return $price;
+        };
+        foreach ($slots as $slot) {
+            $price=$eligibleCost($slot);
+            if ($price!==null) $minimum=$minimum===null?$price:min($minimum,$price);
+        }
+        if ($slots->isNotEmpty()) $reason=$minimum!==null && $minimum>$budget?'budget':'eligibility';
+        $local=$start->copy()->setTimezone('Asia/Amman');
+        if ($catalog->isNotEmpty() && $local->isSameDay($end->copy()->setTimezone('Asia/Amman'))) {
+            $future=$this->slotsFor($catalog,$start->copy()->addDay(),$end->copy()->addDays(7));
+            foreach ($future as $slot) {
+                $days=(int)$local->copy()->startOfDay()->diffInDays($slot->starts_at->copy()->setTimezone('Asia/Amman')->startOfDay(),false);
+                if ($days<1 || $days>7) continue;
+                $from=$start->copy()->addDays($days);
+                if ($from->gt(now()->addDays(90)) || $slot->starts_at->lt($from) || $slot->ends_at->gt($end->copy()->addDays($days))) continue;
+                $price=$eligibleCost($slot);
+                if ($price===null || $price>$budget) continue;
+                $suggestion=$local->copy()->addDays($days)->toDateString();
+                break;
+            }
+        }
+        return response()->json(['success'=>false,'message'=>'No matching available services within the budget and dates.',
+            'reason'=>$reason,'minimum_group_fils'=>$minimum,'suggested_date'=>$suggestion],422);
+    }
+
     private function candidates(array $v,Carbon $start,Carbon $end,int $userId): array {
             // Resolve descendants without trusting client supplied business IDs.
             $ids=[$v['location_id']]; $front=$ids;
@@ -87,7 +129,11 @@ class PlannerController extends Controller
             $services=Service::where('status','active')->where('is_bookable',true)->whereIn('pricing_unit',['per_person'])->where(fn($q)=>$q->whereNull('category_id')->orWhereHas('category',fn($q)=>$q->where('is_active',true)))->whereHas('business',fn($q)=>$q->whereIn('location_id',$ids)->where('type','commercial')->where('status','active')->where('verification_status','approved')->where('owner_id','!=',$userId)->whereHas('category',fn($q)=>$q->where('is_active',true))->whereHas('owner',fn($q)=>$q->where('role','customer')->where('status','active')->where('owner_status','approved')));
             if(!empty($v['category_id'])) $services->where('category_id',$v['category_id']);
             $catalog=$services->orderBy('id')->limit(300)->get()->keyBy('id');
-            $slots=AvailabilitySlot::available()->whereIn('service_id',$catalog->keys())->where('starts_at','>=',$start)->where('ends_at','<=',$end)->withSum(['bookings as occupied'=>fn($q)=>$q->occupyingCapacity()],'quantity')->orderBy('starts_at')->orderBy('id')->limit(1000)->get();
-        return [$catalog,$slots];
+            return [$catalog,$this->slotsFor($catalog,$start,$end)];
+    }
+
+    private function slotsFor($catalog,Carbon $start,Carbon $end)
+    {
+        return AvailabilitySlot::available()->whereIn('service_id',$catalog->keys())->where('starts_at','>=',$start)->where('ends_at','<=',$end)->withSum(['bookings as occupied'=>fn($q)=>$q->occupyingCapacity()],'quantity')->orderBy('starts_at')->orderBy('id')->limit(1000)->get();
     }
 }

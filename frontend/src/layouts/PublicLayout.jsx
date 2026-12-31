@@ -53,7 +53,7 @@ export default function PublicLayout() {
 
     return (
         <div
-            className="yt-public"
+            className={pathname === "/" ? "yt-public yt-home-immersive" : pathname.replace(/\/+$/, "") === "/outings" ? "yt-public yt-group-immersive" : "yt-public"}
             lang={language}
             dir={language === "ar" ? "rtl" : "ltr"}
         >

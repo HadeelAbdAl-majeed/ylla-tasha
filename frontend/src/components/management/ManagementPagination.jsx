@@ -1,8 +1,9 @@
-﻿export default function ManagementPagination({
+export default function ManagementPagination({
   pagination,
   loading,
   onChange,
   entity = "records",
+  language = "en",
 }) {
   if (!pagination) return null;
 
@@ -17,7 +18,7 @@
   return (
     <div className="management-pagination">
       <span>
-        Showing {from ?? 0} to {to ?? 0} of {total} {entity}
+        {language === "ar" ? `عرض ${from ?? 0} إلى ${to ?? 0} من ${total}` : `Showing ${from ?? 0} to ${to ?? 0} of ${total} ${entity}`}
       </span>
 
       <div className="pagination-buttons">
@@ -27,7 +28,7 @@
           disabled={loading || current_page <= 1}
           onClick={() => onChange(current_page - 1)}
         >
-          Previous
+          {language === "ar" ? "السابق" : "Previous"}
         </button>
 
         <span>{current_page}</span>
@@ -38,7 +39,7 @@
           disabled={loading || current_page >= last_page}
           onClick={() => onChange(current_page + 1)}
         >
-          Next
+          {language === "ar" ? "التالي" : "Next"}
         </button>
       </div>
     </div>

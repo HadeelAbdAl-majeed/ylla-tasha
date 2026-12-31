@@ -69,6 +69,22 @@ class DashboardController extends Controller
                 ->where('status', 'pending_payment')->count(),
         ];
 
+        // Count booking creation activity in Jordan local calendar days.
+        $today = now('Asia/Amman')->startOfDay();
+        $activity = [];
+        for ($offset = 29; $offset >= 0; $offset--) {
+            $day = $today->copy()->subDays($offset);
+            $activity[] = [
+                'date' => $day->toDateString(),
+                'count' => (clone $bookings)
+                    ->where('created_at', '>=', $day->copy()->utc())
+                    ->where('created_at', '<', $day->copy()->addDay()->utc())
+                    ->count(),
+            ];
+        }
+        $bookingStatistics['expired'] = (clone $bookings)->where('status', 'expired')->count();
+        $bookingStatistics['no_show'] = (clone $bookings)->where('status', 'no_show')->count();
+
         // Load the owner's recent businesses
         $recentBusinesses = (clone $businesses)
             ->select([
@@ -112,6 +128,7 @@ class DashboardController extends Controller
                     'services' => $serviceStatistics,
                     'bookings' => $bookingStatistics,
                 ],
+                'booking_activity' => $activity,
                 'recent_businesses' => $recentBusinesses,
                 'recent_bookings' => $recentBookings,
             ],

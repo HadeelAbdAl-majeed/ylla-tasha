@@ -45,11 +45,13 @@ export function toDateInput(value) {
 }
 
 export function toApiDate(value) {
-    const date = new Date(`${value}+03:00`);
-
-    return Number.isFinite(date.getTime())
-        ? date.toISOString()
-        : null;
+    if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2})?$/.test(String(value))) return null;
+    const local = value.length === 16 ? value + ":00" : value;
+    const date = new Date(`${local}+03:00`);
+    if (!Number.isFinite(date.getTime())) return null;
+    // Reject silent JS normalization (e.g. February 30, 24:00).
+    const localCheck = new Date(date.getTime() + 3 * 60 * 60 * 1000).toISOString().slice(0, 19);
+    return localCheck === local ? date.toISOString() : null;
 }
 
 export function makeOfferForm(offer = null) {
@@ -224,4 +226,52 @@ export function filterOffers(records, search, status, type) {
             String(value ?? "").toLowerCase().includes(query)
         ))
     );
+}
+
+export const offerWindows = ["scheduled", "within_dates", "expired", "invalid_dates"];
+
+export function offerWindow(offer, now) {
+    if (offer?.status !== "active") return "not_active";
+    const start = offer.starts_at ? Date.parse(offer.starts_at) : NaN;
+    const end = offer.ends_at ? Date.parse(offer.ends_at) : NaN;
+    if (![start, end, now].every(Number.isFinite) || end <= start) return "invalid_dates";
+    if (now >= end) return "expired";
+    if (now < start) return "scheduled";
+    return "within_dates";
+}
+
+export function filterOfferWindows(records, windowFilter, now) {
+    return windowFilter ? records.filter(item => offerWindow(item, now) === windowFilter) : records;
+}
+
+export function offerActivationBlock(form, business, services, now) {
+    if (!canManageOffers(business)) return "This business cannot manage offers.";
+    if (business.status !== "active" || business.verification_status !== "approved") {
+        return "Active offers require an active verified business.";
+    }
+    const service = services.find(item => String(item.id) === String(form.service_id));
+    if (form.service_id && !service) return "Select a service belonging to this business.";
+    if (service && (service.status !== "active" || !service.is_bookable || service.payment_type === "free_reservation")) {
+        return "The selected service is not eligible for an active offer.";
+    }
+    const end = toApiDate(form.ends_at);
+    if (!end || !Number.isFinite(now) || Date.parse(end) <= now) {
+        return "Set a valid future end date to activate the offer.";
+    }
+    return "";
+}
+
+// Illustrative arithmetic only, never a checkout quote. Work in JOD fils.
+export function offerPriceExample(form, services) {
+    const service = services.find(item => String(item.id) === String(form.service_id));
+    if (!service || !["percentage", "fixed_amount"].includes(form.discount_type)) return null;
+    if (!/^\d+(\.\d{1,3})?$/.test(String(form.discount_value))) return null;
+    const price = Math.round(Number(service.price) * 1000);
+    const discount = Number(form.discount_value);
+    if (!Number.isSafeInteger(price) || price <= 0 || !Number.isFinite(discount) || discount <= 0) return null;
+    if (form.discount_type === "percentage" && discount > 100) return null;
+    if (form.discount_type === "fixed_amount" && discount >= price / 1000) return null;
+    const reduction = form.discount_type === "percentage"
+        ? Math.round(price * (discount / 100)) : Math.round(discount * 1000);
+    return {before: price / 1000, after: (price - reduction) / 1000};
 }

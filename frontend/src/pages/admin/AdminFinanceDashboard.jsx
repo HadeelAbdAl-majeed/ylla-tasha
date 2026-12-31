@@ -1,3 +1,5 @@
+import useAdminCatalogLanguage from "../../hooks/useAdminCatalogLanguage";
+import { financeText, recordScopeLabel } from "../../utils/adminFinancePresentation.mjs";
 import { useEffect, useState } from "react";
 
 import {
@@ -53,6 +55,8 @@ ChartJS.register(
 );
 
 const cards = [
+    ["Known sandbox gross","sandbox_gross_payments",CreditCard,"gold","Identified sandbox workflow records"],
+    ["Unverified gross","unverified_gross_payments",CreditCard,"green","Records not identified as sandbox; not proof of a real transfer"],
     [
         "Gross Payments",
         "gross_payments",
@@ -152,6 +156,8 @@ function FinancialCard({
 }
 
 export default function AdminFinanceDashboard() {
+    const {language,toggleLanguage}=useAdminCatalogLanguage();
+    const t=text=>financeText(language,text);
     const [data, setData] = useState(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
@@ -218,7 +224,7 @@ export default function AdminFinanceDashboard() {
         labels: activity.map(item => item.label),
         datasets: [
             {
-                label: "Gross Payments",
+                label: t("Gross Payments"),
                 data: activity.map(item =>
                     chartNumber(item.payments)
                 ),
@@ -229,7 +235,7 @@ export default function AdminFinanceDashboard() {
                 pointRadius: 2,
             },
             {
-                label: "Refunds",
+                label: t("Refunds"),
                 data: activity.map(item =>
                     chartNumber(item.refunds)
                 ),
@@ -274,8 +280,8 @@ export default function AdminFinanceDashboard() {
 
     const statusData = {
         labels: total
-            ? statuses.map(item => formatStatus(item.status))
-            : ["No Payments"],
+            ? statuses.map(item => t(formatStatus(item.status)))
+            : [t("No Payments")],
         datasets: [{
             data: total
                 ? statuses.map(item => item.total)
@@ -289,28 +295,28 @@ export default function AdminFinanceDashboard() {
     };
 
     return (
-        <div className="dashboard-page">
+        <div className="dashboard-page" lang={language} dir={language==="ar"?"rtl":"ltr"}>
 
             <header className="dashboard-header">
                 <div className="dashboard-header-content">
                     <span className="dashboard-welcome">
-                        YLLA-TASHA ADMIN PORTAL
+                        {t("YLLA-TASHA ADMIN PORTAL")}
                     </span>
 
-                    <h1>Financial Dashboard</h1>
+                    <h1>{t("Financial Dashboard")}</h1>
 
                     <p>
-                        Monitor platform collections, refunds,
-                        settlements and owner balances.
+                        {t("Monitor platform collections, refunds, settlements and owner balances.")}
                     </p>
                 </div>
+                <button type="button" className="management-secondary-btn" onClick={toggleLanguage}>{language==="ar"?"English":"العربية"}</button>
             </header>
 
             <div className="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
                 <span className="text-muted small">
                     {data
-                        ? `Updated: ${formatDate(data.generated_at)}`
-                        : "Financial overview — JOD"}
+                        ? `${t("Updated:")} ${formatDate(data.generated_at)}`
+                        : t("Financial overview — JOD")}
                 </span>
 
                 <button
@@ -320,15 +326,13 @@ export default function AdminFinanceDashboard() {
                     onClick={refresh}
                 >
                     <RefreshCw size={16} />
-                    Refresh
+                    {t("Refresh")}
                 </button>
             </div>
 
             {data?.sandbox && (
                 <div className="alert alert-warning" role="status">
-                    Sandbox environment. Recorded payments,
-                    refunds and withdrawals are not proof of
-                    real bank transfers.
+                    {t("Sandbox environment. Recorded payments, refunds and withdrawals are not proof of real bank transfers.")}
                 </div>
             )}
 
@@ -338,34 +342,35 @@ export default function AdminFinanceDashboard() {
                         className="spinner-border spinner-border-sm"
                         aria-hidden="true"
                     />
-                    Loading financial data...
+                    {t("Loading financial data...")}
                 </div>
             )}
 
             {error && (
                 <div className="alert alert-danger" role="alert">
-                    {error}
+                    {t(error)}
 
                     <button
                         type="button"
                         className="btn btn-sm btn-outline-danger ms-3"
                         onClick={refresh}
                     >
-                        Try Again
+                        {t("Try Again")}
                     </button>
                 </div>
             )}
 
+            <p className="text-muted small">{t("All figures are recorded values, not verified bank balances.")}</p>
             <div className="dashboard-statistics">
                 {cards.map(
                     ([label, key, Icon, color, description]) => (
                         <FinancialCard
                             key={key}
-                            label={label}
+                            label={t(label)}
                             value={statistics[key]}
                             icon={Icon}
                             color={color}
-                            description={description}
+                            description={t(description)}
                         />
                     )
                 )}
@@ -376,12 +381,11 @@ export default function AdminFinanceDashboard() {
                     <div>
                         <h3>
                             <CircleCheck size={18} />
-                            Booking Settlement Overview
+                            {t("Booking Settlement Overview")}
                         </h3>
 
                         <p>
-                            Recorded settlement amounts
-                            and booking collections
+                            {t("Recorded settlement amounts and booking collections")}
                         </p>
                     </div>
                 </div>
@@ -390,7 +394,7 @@ export default function AdminFinanceDashboard() {
                     <table className="table dashboard-table">
                         <tbody>
                             <tr>
-                                <th scope="row">Booking Payments</th>
+                                <th scope="row">{t("Booking Payments")}</th>
                                 <td>
                                     {formatMoney(
                                         statistics.booking_payments
@@ -399,7 +403,7 @@ export default function AdminFinanceDashboard() {
                             </tr>
 
                             <tr>
-                                <th scope="row">Settled Booking Revenue</th>
+                                <th scope="row">{t("Settled Booking Revenue")}</th>
                                 <td>
                                     {formatMoney(
                                         statistics.settled_booking_revenue
@@ -408,7 +412,7 @@ export default function AdminFinanceDashboard() {
                             </tr>
 
                             <tr>
-                                <th scope="row">Settled Bookings</th>
+                                <th scope="row">{t("Settled Bookings")}</th>
                                 <td>
                                     {statistics.settled_bookings ?? "—"}
                                 </td>
@@ -425,10 +429,10 @@ export default function AdminFinanceDashboard() {
                         <div>
                             <h3>
                                 <ChartNoAxesColumnIncreasing size={18} />
-                                Financial Activity
+                                {t("Financial Activity")}
                             </h3>
 
-                            <p>Last 30 days</p>
+                            <p>{t("Last 30 days")}</p>
                         </div>
                     </div>
 
@@ -438,7 +442,7 @@ export default function AdminFinanceDashboard() {
                                 data={activityData}
                                 options={activityOptions}
                                 role="img"
-                                aria-label="Daily payments and refunds"
+                                aria-label={t("Daily payments and refunds")}
                             />
                         )}
                     </div>
@@ -449,10 +453,10 @@ export default function AdminFinanceDashboard() {
                         <div>
                             <h3>
                                 <CreditCard size={18} />
-                                Payment Status
+                                {t("Payment Status")}
                             </h3>
 
-                            <p>All JOD payment records</p>
+                            <p>{t("All JOD payment records")}</p>
                         </div>
                     </div>
 
@@ -474,7 +478,7 @@ export default function AdminFinanceDashboard() {
                                         },
                                     }}
                                     role="img"
-                                    aria-label="Payment status distribution"
+                                    aria-label={t("Payment status distribution")}
                                 />
                             )}
 
@@ -483,7 +487,7 @@ export default function AdminFinanceDashboard() {
                                     {data ? total : "—"}
                                 </strong>
 
-                                <span>Total Payments</span>
+                                <span>{t("Total Payments")}</span>
                             </div>
                         </div>
 
@@ -501,7 +505,7 @@ export default function AdminFinanceDashboard() {
                                     />
 
                                     <span className="status-legend-label">
-                                        {formatStatus(item.status)}
+                                        {t(formatStatus(item.status))}
                                     </span>
 
                                     <span className="status-legend-value">
@@ -519,10 +523,10 @@ export default function AdminFinanceDashboard() {
                     <div>
                         <h3>
                             <Receipt size={18} />
-                            Recent Payments
+                            {t("Recent Payments")}
                         </h3>
 
-                        <p>Latest ten JOD payment records</p>
+                        <p>{t("Latest ten JOD payment records")}</p>
                     </div>
                 </div>
 
@@ -537,9 +541,10 @@ export default function AdminFinanceDashboard() {
                                     "Provider",
                                     "Status",
                                     "Paid At",
+                                    "Record Scope",
                                 ].map(label => (
                                     <th key={label} scope="col">
-                                        {label}
+                                        {t(label)}
                                     </th>
                                 ))}
                             </tr>
@@ -549,39 +554,40 @@ export default function AdminFinanceDashboard() {
                             {!payments.length ? (
                                 <tr>
                                     <td
-                                        colSpan={6}
+                                        colSpan={7}
                                         className="text-center text-muted py-4"
                                     >
                                         {loading
-                                            ? "Loading payments..."
+                                            ? t("Loading payments...")
                                             : error
-                                                ? "Unable to load payments."
-                                                : "No payments found."}
+                                                ? t("Unable to load payments.")
+                                                : t("No payments found.")}
                                     </td>
                                 </tr>
                             ) : payments.map(payment => (
                                 <tr key={payment.id}>
                                     <td>#{payment.id}</td>
 
-                                    <td>{paymentType(payment)}</td>
+                                    <td>{t(paymentType(payment))}</td>
 
                                     <td>
                                         {formatMoney(payment.amount)}
                                     </td>
 
                                     <td>
-                                        {formatStatus(payment.provider)}
+                                        {t(formatStatus(payment.provider))}
                                     </td>
 
                                     <td>
                                         <span className={`badge ${paymentBadge(payment.status)}`}>
-                                            {formatStatus(payment.status)}
+                                            {t(formatStatus(payment.status))}
                                         </span>
                                     </td>
 
                                     <td>
                                         {formatDate(payment.paid_at)}
                                     </td>
+                                    <td>{t(recordScopeLabel(payment.record_scope))}</td>
                                 </tr>
                             ))}
                         </tbody>
@@ -590,8 +596,7 @@ export default function AdminFinanceDashboard() {
             </section>
 
             <p className="text-muted small mt-3">
-                Gross collections are not net platform profit.
-                All amounts are denominated in JOD.
+                {t("Gross collections are not net platform profit. All amounts are denominated in JOD.")}
             </p>
 
         </div>

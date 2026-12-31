@@ -15,7 +15,15 @@ import Login from "./pages/auth/Login";
 import ProtectedRoute from "./routes/ProtectedRoute";
 import DashboardLayout from "./layouts/DashboardLayout";
 import useAuth from "./hooks/useAuth";
+import { legacyPlacesTarget } from "./utils/mergedExploreRules.mjs";
 
+const SupportPage = lazy(() => import("./pages/public/SupportPage"));
+const PlacesPage = lazy(() => import("./pages/public/PlacesPage"));
+const OffersPage = lazy(() => import("./pages/public/OffersPage"));
+const PlannerPage = lazy(() => import("./pages/public/PlannerPage"));
+const GroupOutingsPage = lazy(() => import("./pages/public/GroupOutingsPage"));
+const CustomerAccountPage = lazy(() => import("./pages/public/CustomerAccountPage"));
+const PasswordRecoveryPage = lazy(() => import("./pages/auth/PasswordRecoveryPage"));
 const CustomerAuthPage = lazy(() => import("./pages/auth/CustomerAuthPage"));
 const ExperienceDetailsPage = lazy(() => import("./pages/public/ExperienceDetailsPage"));
 const ExplorePage = lazy(() => import("./pages/public/ExplorePage"));
@@ -140,6 +148,8 @@ const OwnerWithdrawals = lazy(() =>
     import("./pages/owner/OwnerWithdrawals")
 );
 
+const OwnerProfile = lazy(() => import("./pages/owner/OwnerProfile"));
+
 const pageTitles = {
     dashboard: "Dashboard",
     users: "Users",
@@ -199,6 +209,15 @@ function AdminLayout() {
     );
 }
 
+function LegacyPlacesRedirect() {
+    const { search, hash } = useLocation();
+    return <Navigate replace to={legacyPlacesTarget(search, hash)} />;
+}
+
+function LegacyActivityRedirect() {
+    return <Navigate replace to="/explore" />;
+}
+
 function PageLoading() {
     return (
         <div className="dashboard-loading" role="status">
@@ -217,10 +236,40 @@ export default function App() {
                     element={<PublicLayout />}
                 >
                     <Route index element={<HomePage />} />
+                    <Route path="help" element={<SupportPage kind="help" />} />
+                    <Route path="contact" element={<SupportPage kind="contact" />} />
+                    <Route path="privacy" element={<SupportPage kind="privacy" />} />
+                    <Route path="terms" element={<SupportPage kind="terms" />} />
+                    <Route path="cancellation-policy" element={<SupportPage kind="cancellation" />} />
+
+                    <Route path="places" element={<LegacyPlacesRedirect />} />
+                    <Route path="places/:id" element={<LegacyActivityRedirect />} />
+                    <Route path="activities/*" element={<LegacyActivityRedirect />} />
+                    <Route path="destinations" element={<PlacesPage />} />
                     <Route path="explore" element={<ExplorePage />} />
                     <Route path="experiences/:id" element={<ExperienceDetailsPage />} />
+                    <Route path="offers" element={<OffersPage />} />
+                    <Route path="planner" element={<PlannerPage />} />
+                    <Route path="outings" element={<GroupOutingsPage />} />
+                    <Route path="outings/new" element={<GroupOutingsPage mode="create" />} />
+                    <Route path="outings/:id" element={<GroupOutingsPage mode="detail" />} />
+                    <Route path="outings/:id/edit" element={<GroupOutingsPage mode="edit" />} />
+                    <Route path="account/outings" element={<CustomerAccountPage />} />
+                    <Route path="account/outings/:outingId" element={<CustomerAccountPage />} />
+                    <Route path="account" element={<CustomerAccountPage />} />
+                    <Route path="account/owner-application" element={<CustomerAccountPage />} />
+                    <Route path="account/settings" element={<CustomerAccountPage />} />
+                    <Route path="account/saved" element={<CustomerAccountPage />} />
+                    <Route path="account/reviews" element={<CustomerAccountPage />} />
+                    <Route path="account/reports" element={<CustomerAccountPage />} />
+                    <Route path="account/payments" element={<CustomerAccountPage />} />
+                    <Route path="account/notifications" element={<CustomerAccountPage />} />
+                    <Route path="account/bookings" element={<CustomerAccountPage />} />
+                    <Route path="account/bookings/:bookingId" element={<CustomerAccountPage />} />
                 </Route>
 
+                <Route path="/forgot-password" element={<PasswordRecoveryPage key="forgot" />} />
+                <Route path="/reset-password" element={<PasswordRecoveryPage key="reset" reset />} />
                 <Route path="/login" element={<CustomerAuthPage mode="login" />} />
                 <Route path="/register" element={<CustomerAuthPage mode="register" />} />
 
@@ -309,6 +358,7 @@ export default function App() {
                             path="withdrawals"
                             element={<OwnerWithdrawals />}
                         />
+                        <Route path="profile" element={<OwnerProfile />} />
                     </Route>
 
                 </Route>

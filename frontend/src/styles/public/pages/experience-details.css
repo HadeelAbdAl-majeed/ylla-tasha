@@ -138,3 +138,115 @@
     .yt-public .yt-detail-related-grid .yt-experience-price { font-size: 12px; }
     .yt-public .yt-detail-related-grid .yt-experience-price small { display: block; }
 }
+
+/* MEGA06: details-only shared theme. Booking behavior remains in ExperienceBooking. */
+.yt-public .yt-detail {
+    width: min(var(--yt-ds-container), calc(100% - 48px));
+    color: var(--yt-ds-ink);
+    font-family: var(--yt-ds-font-en);
+    padding-block: 26px 64px;
+}
+.yt-public[dir="rtl"] .yt-detail { font-family: var(--yt-ds-font-ar); }
+.yt-public .yt-detail :is(h1,h2,h3) { font-family: inherit !important; letter-spacing: normal; }
+.yt-public .yt-detail-title { margin-block: 24px 28px; align-items: center; }
+.yt-public .yt-detail-title h1 { font-size: clamp(32px, 4vw, 54px); color: var(--yt-ds-deep); line-height: 1.18; }
+.yt-public .yt-detail-category { display: inline-flex; background: var(--yt-ds-soft); color: var(--yt-ds-primary); border-radius: var(--yt-ds-radius-pill); padding: 5px 12px; margin-bottom: 10px; }
+.yt-public .yt-detail-meta { color: var(--yt-ds-muted); font-size: 14px; margin-top: 10px; }
+.yt-public .yt-detail-title-actions button { border-color: var(--yt-ds-control-border); color: var(--yt-ds-primary); min-height: 44px; border-radius: var(--yt-ds-radius-control); }
+.yt-public .yt-detail-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(320px, 390px);
+    grid-template-areas: "info booking";
+    align-items: start;
+    gap: 28px;
+    margin-top: 0;
+}
+.yt-public .yt-detail-content { grid-area: info; display: grid; gap: 16px; min-width: 0; }
+.yt-public .yt-detail-booking { grid-area: booking; align-self: start; position: sticky; top: 24px; min-width: 0; }
+.yt-public .yt-detail-gallery { height: clamp(220px, 26vw, 340px); margin: 0; min-width: 0; }
+.yt-public .yt-detail-gallery.is-single { height: clamp(220px, 28vw, 350px); }
+.yt-public .yt-detail-section {
+    padding: 24px;
+    border: 1px solid var(--yt-ds-border);
+    border-radius: var(--yt-ds-radius-panel);
+    background: var(--yt-ds-surface);
+    min-width: 0;
+}
+.yt-public .yt-detail-section:first-child { padding-top: 24px; }
+.yt-public .yt-detail-section:last-child { border-bottom: 1px solid var(--yt-ds-border); }
+.yt-public .yt-detail-section h2, .yt-public .yt-detail-related h2 { font-size: clamp(21px, 2vw, 26px); color: var(--yt-ds-deep); margin-bottom: 12px; }
+.yt-public .yt-detail-section-heading h2 { margin: 0; }
+.yt-public .yt-detail-section p { color: var(--yt-ds-muted); }
+.yt-public .yt-detail-description { margin-bottom: 16px; }
+.yt-public .yt-detail-fact { background: var(--yt-ds-canvas); border-color: var(--yt-ds-border); min-height: 74px; }
+.yt-public .yt-detail-provider { border: 0; padding: 0; }
+.yt-public .yt-detail-verified { background: var(--yt-ds-soft); border-radius: var(--yt-ds-radius-pill); padding: 5px 10px; }
+.yt-public .yt-detail-policy-row + .yt-detail-policy-row { border-top: 1px solid var(--yt-ds-border); }
+.yt-public .yt-detail-booking-card {
+    padding: 24px;
+    background: var(--yt-ds-surface);
+    border: 1px solid var(--yt-ds-border);
+    border-radius: var(--yt-ds-radius-panel);
+    box-shadow: var(--yt-ds-shadow);
+}
+.yt-public .yt-detail-book-price strong { color: var(--yt-ds-primary); font-size: clamp(26px, 2.7vw, 34px); }
+.yt-public .yt-detail-book-price span, .yt-public .yt-detail-book-price small { color: var(--yt-ds-muted); }
+.yt-public .yt-detail-booking-card h2 { font-family: inherit !important; font-size: 20px; color: var(--yt-ds-deep); }
+.yt-public .yt-detail-book-label { font-size: 13px; color: var(--yt-ds-ink); }
+.yt-public .yt-detail-book-field { border-color: var(--yt-ds-control-border); background: var(--yt-ds-surface); min-height: var(--yt-ds-control-height); }
+.yt-public .yt-detail-book-field:focus-within { outline: 2px solid var(--yt-ds-primary); outline-offset: 2px; }
+.yt-public .yt-detail-book-field :is(input,select) { font-size: 14px; text-align: start; }
+.yt-public .yt-detail-book-note { color: var(--yt-ds-muted); }
+.yt-public .yt-detail-book-note:has(> button) { background: var(--yt-ds-warning-bg); color: var(--yt-ds-warning); padding: 12px; border-radius: var(--yt-ds-radius-control); }
+.yt-public .yt-detail-book-error { background: var(--yt-ds-danger-bg); color: var(--yt-ds-danger); padding: 10px 12px; border-radius: var(--yt-ds-radius-control); }
+.yt-public .yt-detail-counter button { width: 44px; height: 44px; border-color: var(--yt-ds-control-border); }
+.yt-public .yt-detail-book-cta { min-height: 52px; display: flex; align-items: center; justify-content: center; gap: 8px; background: var(--yt-ds-primary); color: var(--yt-ds-surface); font-weight: 700; }
+.yt-public .yt-detail-book-cta:not(:disabled):hover { background: var(--yt-ds-primary-hover); }
+.yt-public .yt-detail-book-cta:disabled { background: var(--yt-ds-neutral-bg); color: var(--yt-ds-muted); opacity: 1; }
+.yt-public .yt-detail-text-button { min-height: 44px; text-decoration: underline; text-underline-offset: 3px; }
+.yt-public .yt-detail-related { margin-top: 40px; padding-top: 24px; border-color: var(--yt-ds-border); }
+.yt-public .yt-detail-related-grid .yt-mega-explore-card { min-width: 0; }
+.yt-public[dir="rtl"] .yt-detail .yt-mega-explore-details svg { transform: rotate(180deg); }
+@media(max-width: 1000px) {
+    .yt-public .yt-detail-grid { grid-template-columns: minmax(0, 1fr) minmax(300px, 340px); gap: 20px; }
+    .yt-public .yt-detail-section, .yt-public .yt-detail-section:first-child, .yt-public .yt-detail-booking-card { padding: 18px; }
+}
+@media(max-width: 767px) {
+    .yt-public .yt-detail { width: calc(100% - 32px); padding-block: 18px 40px; }
+    .yt-public .yt-detail-title { display: flex; align-items: start; gap: 8px; margin-block: 18px 20px; }
+    .yt-public .yt-detail-title h1 { font-size: clamp(28px, 8vw, 38px); }
+    .yt-public .yt-detail-title-actions { margin: 0; }
+    .yt-public .yt-detail-title-actions button { min-height: 44px; padding-inline: 10px; }
+    .yt-public .yt-detail-grid { grid-template-columns: minmax(0, 1fr); grid-template-areas: "booking" "info"; gap: 20px; }
+    .yt-public .yt-detail-booking { position: static; width: 100%; order: initial; }
+    .yt-public .yt-detail-content { gap: 12px; }
+    .yt-public .yt-detail-gallery, .yt-public .yt-detail-gallery.is-single { height: clamp(180px, 56vw, 320px); }
+    .yt-public .yt-detail-fact { min-height: 64px; }
+    .yt-public .yt-detail-related-grid { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+}
+@media(max-width: 360px) {
+    .yt-public .yt-detail-title { flex-wrap: wrap; }
+    .yt-public .yt-detail-facts { grid-template-columns: minmax(0,1fr); }
+}
+@media (min-width: 768px) and (max-width: 1050px) {
+    .yt-public .yt-detail-related-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* MEGA13.5.1.2: align the existing details page with the directory type scale.
+   Booking grid, gallery and all functional styles remain unchanged. */
+.yt-public .yt-detail-title { gap: 16px; margin-block: 20px 24px; }
+.yt-public .yt-detail-title h1 { font-size: 36px; line-height: 1.25; font-weight: 800; }
+.yt-public .yt-detail-empty h1 { font-size: 36px; }
+.yt-public .yt-detail-section h2, .yt-public .yt-detail-related h2 { font-size: 24px; line-height: 1.3; }
+.yt-public .yt-detail-book-price strong { font-size: 28px; }
+.yt-public .yt-detail-booking-card h2 { font-size: 20px; }
+.yt-public .yt-detail-related-grid .yt-mega-explore-card h3 { font-size: 18px; }
+.yt-public .yt-detail-title-actions { flex-wrap: wrap; }
+@media (max-width: 767px) {
+    .yt-public .yt-detail-title { flex-direction: column; align-items: stretch; gap: 12px; margin-block: 16px 20px; }
+    .yt-public .yt-detail-title h1, .yt-public .yt-detail-empty h1 { font-size: 28px; }
+    .yt-public .yt-detail-section h2, .yt-public .yt-detail-related h2 { font-size: 22px; }
+    .yt-public .yt-detail-book-price strong { font-size: 26px; }
+    .yt-public .yt-detail-title-actions { margin: 0; }
+}
+

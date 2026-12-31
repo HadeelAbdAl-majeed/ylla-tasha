@@ -1,0 +1,22 @@
+.yt-public .yt-sponsored { margin-block: var(--yt-space-6, 24px); color: var(--yt-dark); min-width: 0; font-family: inherit; }
+.yt-public .yt-sponsored-heading { display: flex; align-items: baseline; flex-wrap: wrap; column-gap: 14px; row-gap: 4px; margin-block-end: 12px; }
+.yt-public .yt-sponsored-heading h2 { font: inherit; font-size: 1.125rem; font-weight: 750; margin: 0; color: var(--yt-dark); }
+.yt-public .yt-sponsored-heading p { color: var(--yt-muted); font-size: .8125rem; margin: 0; }
+.yt-public .yt-sponsored-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr)); gap: 12px; }
+.yt-public .yt-sponsored-card { min-width: 0; padding: 16px; border: 1px solid var(--yt-border); border-radius: var(--yt-radius-lg); background: var(--yt-surface); box-shadow: var(--yt-shadow-sm); display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 12px; align-items: start; }
+.yt-public .yt-sponsored-icon { display: grid; place-items: center; inline-size: 42px; block-size: 42px; color: var(--yt-primary); background: var(--yt-soft-green); border-radius: var(--yt-radius-md); }
+.yt-public .yt-sponsored-label { display: inline-block; margin-block-end: 5px; color: var(--yt-dark); background: var(--yt-soft-yellow); font-size: .75rem; padding: 3px 8px; border-radius: 6px; font-weight: 650; }
+.yt-public .yt-sponsored-content { overflow-wrap: anywhere; min-width: 0; }
+.yt-public .yt-sponsored-content h3 { font: inherit; font-size: 1rem; font-weight: 750; color: var(--yt-dark); margin: 0 0 3px; }
+.yt-public .yt-sponsored-content p { margin: 0; color: var(--yt-muted); font-size: .875rem; }
+.yt-public .yt-sponsored-link { display: inline-flex; grid-column: 2; min-height: 44px; align-items: center; justify-content: center; gap: 8px; justify-self: start; padding: 6px 12px; border: 1px solid var(--yt-border); border-radius: var(--yt-radius-sm); text-decoration: none; font-size: .875rem; font-weight: 700; color: var(--yt-primary); background: var(--yt-surface); }
+.yt-public .yt-sponsored-link:hover { background: var(--yt-soft-green); color: var(--yt-primary-hover); }
+.yt-public .yt-sponsored-link:focus-visible { outline: 3px solid var(--yt-accent); outline-offset: 3px; }
+.yt-public .yt-sponsored[dir="rtl"] .yt-sponsored-link svg { transform: rotate(180deg); }
+.yt-public .yt-sponsored[data-placement="homepage_banner"] .yt-sponsored-card { grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; border-inline-start: 4px solid var(--yt-accent); }
+.yt-public .yt-sponsored[data-placement="homepage_banner"] .yt-sponsored-link { grid-column: 3; }
+@media(max-width: 560px) {
+    .yt-public .yt-sponsored-card { padding: 12px; }
+    .yt-public .yt-sponsored[data-placement="homepage_banner"] .yt-sponsored-card { grid-template-columns: auto minmax(0, 1fr); }
+    .yt-public .yt-sponsored[data-placement="homepage_banner"] .yt-sponsored-link { grid-column: 2; }
+}

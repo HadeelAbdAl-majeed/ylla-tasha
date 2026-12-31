@@ -1,3 +1,6 @@
+import useAdminCatalogLanguage from "../../hooks/useAdminCatalogLanguage";
+import { catalogPageSize, catalogPageSizes } from "../../utils/adminCatalogRules.mjs";
+import { monetizationText, monetizationName, monetizationParams } from "../../utils/adminMonetizationPresentation.mjs";
 import { useEffect, useState } from "react";
 
 import {
@@ -30,7 +33,7 @@ import {
 import {
     formatMoney,
     formatDate,
-    formatLabel
+    formatLabel as rawLabel
 } from "../../utils/adminPaymentRules";
 
 import {
@@ -40,6 +43,10 @@ import {
 import { getApiError } from "../../utils/management";
 
 export default function AdminAdvertisements() {
+    const {language,toggleLanguage}=useAdminCatalogLanguage();
+    const t=text=>monetizationText(language,text);
+    const formatLabel=value=>t(rawLabel(value));
+    const [perPage,setPerPage]=useState(10);
     const [filters, setFilters] = useState(emptyAdvertisementFilters);
     const [page, setPage] = useState(1);
     const [result, setResult] = useState(null);
@@ -69,7 +76,7 @@ export default function AdminAdvertisements() {
         const timer = setTimeout(async () => {
             try {
                 const response = await getAdminAdvertisements(
-                    makeAdvertisementParams(filters, page),
+                    monetizationParams(makeAdvertisementParams(filters, page), perPage),
                     controller.signal
                 );
 
@@ -100,7 +107,7 @@ export default function AdminAdvertisements() {
             clearTimeout(timer);
             controller.abort();
         };
-    }, [filters, page, version, dateError]);
+    }, [filters, page, version, dateError, perPage]);
 
     function refresh() {
         setLoading(true);
@@ -138,22 +145,23 @@ export default function AdminAdvertisements() {
     const blocked = loading || Boolean(error || dateError);
 
     return (
-        <div className="management-page">
+        <div className="management-page" lang={language} dir={language==="ar"?"rtl":"ltr"}>
             <header className="dashboard-header">
                 <div className="dashboard-header-content">
                     <span className="dashboard-welcome">
-                        YLLA-TASHA ADMIN PORTAL
+                        {t("YLLA-TASHA ADMIN PORTAL")}
                     </span>
 
-                    <h1>Advertisements Management</h1>
+                    <h1>{t("Advertisements Management")}</h1>
 
                     <p>
-                        Review advertising requests and monitor
-                        campaign activity across the platform.
+                        {t("Review advertising requests and monitor campaign activity across the platform.")}
                     </p>
                 </div>
+                <button type="button" className="management-secondary-btn" onClick={toggleLanguage}>{language==="ar"?"English":"العربية"}</button>
             </header>
 
+            <p className="text-muted small">{t("Platform totals (not affected by filters)")}</p>
             <div className="dashboard-statistics mb-4">
                 {[
                     ["Total Advertisements", stats.total, Megaphone, "green"],
@@ -162,18 +170,18 @@ export default function AdminAdvertisements() {
                     ["Rejected", stats.rejected, CircleX, "gold"]
                 ].map(([label, value, Icon, color]) => (
                     <DashboardStatCard
-                        key={label}
-                        label={label}
+                        key={t(label)}
+                        label={t(label)}
                         value={value ?? 0}
                         icon={Icon}
                         color={color}
-                        description="Advertisement records"
+                        description={t("Advertisement records")}
                     />
                 ))}
             </div>
 
             <section className="dashboard-card mb-4">
-                <h5 className="mb-3">Advertising Packages</h5>
+                <h5 className="mb-3">{t("Advertising Packages")}</h5>
 
                 <div className="row g-3">
                     {advertisementTypes.map(type => (
@@ -188,7 +196,7 @@ export default function AdminAdvertisements() {
                                 <h4>{formatMoney(advertisementPrices[type])}</h4>
 
                                 <small className="text-muted">
-                                    7-day campaign
+                                    {t("7-day campaign")}
                                 </small>
                             </div>
                         </div>
@@ -198,7 +206,7 @@ export default function AdminAdvertisements() {
 
             {success && (
                 <div className="alert alert-success" role="status">
-                    {success}
+                    {t(success)}
                 </div>
             )}
 
@@ -209,13 +217,13 @@ export default function AdminAdvertisements() {
                             htmlFor="advertisement-search"
                             className="form-label"
                         >
-                            Search
+                            {t("Search")}
                         </label>
 
                         <input
                             id="advertisement-search"
                             className="form-control"
-                            placeholder="Title, business or ID"
+                            placeholder={t("Title, business or ID")}
                             maxLength={200}
                             value={filters.search}
                             onChange={event =>
@@ -232,7 +240,7 @@ export default function AdminAdvertisements() {
                                 className="form-label"
                                 htmlFor={`advertisement-${key}`}
                             >
-                                {label}
+                                {t(label)}
                             </label>
 
                             <select
@@ -242,7 +250,7 @@ export default function AdminAdvertisements() {
                                 onChange={event =>
                                     changeFilter(key, event.target.value)}
                             >
-                                <option value="">All</option>
+                                <option value="">{t("All")}</option>
 
                                 {options.map(option => (
                                     <option key={option} value={option}>
@@ -262,7 +270,7 @@ export default function AdminAdvertisements() {
                                 className="form-label"
                                 htmlFor={`advertisement-${key}`}
                             >
-                                {label}
+                                {t(label)}
                             </label>
 
                             <input
@@ -276,12 +284,18 @@ export default function AdminAdvertisements() {
                         </div>
                     ))}
 
+                    <div className="col-md-3">
+                        <label className="form-label" htmlFor="admin-monetization-size">{t("Records per page")}</label>
+                        <select className="form-select" id="admin-monetization-size" value={perPage} onChange={event=>{setPerPage(catalogPageSize(event.target.value));setPage(1);refresh();}}>
+                            {catalogPageSizes.map(size=><option value={size} key={size}>{size}</option>)}
+                        </select>
+                    </div>
                     <div className="col-md-4 d-flex align-items-end gap-2">
                         <button
                             className="management-btn-secondary"
                             onClick={reset}
                         >
-                            <RotateCcw size={16} /> Reset
+                            <RotateCcw size={16} /> {t("Reset")}
                         </button>
 
                         <button
@@ -289,24 +303,24 @@ export default function AdminAdvertisements() {
                             disabled={Boolean(dateError)}
                             onClick={refresh}
                         >
-                            Refresh
+                            {t("Refresh")}
                         </button>
                     </div>
                 </div>
 
                 {dateError && (
                     <div className="text-danger mt-3" role="alert">
-                        {dateError}
+                        {t(dateError)}
                     </div>
                 )}
             </section>
 
             <section className="dashboard-card">
-                <h5 className="mb-3">Advertisement Requests</h5>
+                <h5 className="mb-3">{t("Advertisement Requests")}</h5>
 
                 {error && (
                     <div className="alert alert-danger" role="alert">
-                        {error}
+                        {t(error)}
                     </div>
                 )}
 
@@ -314,16 +328,16 @@ export default function AdminAdvertisements() {
                     <table className="table management-table align-middle">
                         <thead>
                             <tr>
-                                <th>ID</th>
-                                <th>Advertisement</th>
-                                <th>Business</th>
-                                <th>Type</th>
-                                <th>Price</th>
-                                <th>Status</th>
-                                <th>Payment</th>
-                                <th>Campaign Start</th>
-                                <th>CTR</th>
-                                <th>Actions</th>
+                                <th>{t("ID")}</th>
+                                <th>{t("Advertisement")}</th>
+                                <th>{t("Business")}</th>
+                                <th>{t("Type")}</th>
+                                <th>{t("Price")}</th>
+                                <th>{t("Status")}</th>
+                                <th>{t("Payment")}</th>
+                                <th>{t("Campaign Start")}</th>
+                                <th>{t("CTR")}</th>
+                                <th>{t("Actions")}</th>
                             </tr>
                         </thead>
 
@@ -332,12 +346,12 @@ export default function AdminAdvertisements() {
                                 <tr>
                                     <td colSpan={10} className="text-center py-5">
                                         {dateError
-                                            ? "Correct the date filters."
+                                            ? t("Correct the date filters.")
                                             : loading
-                                                ? "Loading advertisements..."
+                                                ? t("Loading advertisements...")
                                                 : error
-                                                    ? "Unable to load records."
-                                                    : "No advertisements found."}
+                                                    ? t("Unable to load records.")
+                                                    : t("No advertisements found.")}
                                     </td>
                                 </tr>
                             ) : advertisements.map(ad => {
@@ -349,10 +363,10 @@ export default function AdminAdvertisements() {
                                         <td>#{ad.id}</td>
 
                                         <td>
-                                            <strong>{ad.title_en}</strong>
+                                            <strong>{monetizationName(ad,language,"title_en","title_ar")}</strong>
                                         </td>
 
-                                        <td>{ad.business?.name_en ?? "—"}</td>
+                                        <td>{monetizationName(ad.business,language)}</td>
 
                                         <td>{formatLabel(ad.type)}</td>
 
@@ -384,7 +398,7 @@ export default function AdminAdvertisements() {
                                             <div className="d-flex flex-wrap gap-2">
                                                 <button
                                                     className="management-btn-secondary"
-                                                    aria-label={`View advertisement ${ad.id}`}
+                                                    aria-label={`${t("View advertisement")} ${ad.id}`}
                                                     onClick={() =>
                                                         setSelected({ ad, action: "view" })}
                                                 >
@@ -396,11 +410,11 @@ export default function AdminAdvertisements() {
                                                         <button
                                                             className="btn btn-sm btn-outline-success"
                                                             disabled={Boolean(approvalIssue)}
-                                                            title={approvalIssue || "Approve"}
+                                                            title={t(approvalIssue || "Approve")}
                                                             onClick={() =>
                                                                 setSelected({ ad, action: "approve" })}
                                                         >
-                                                            Approve
+                                                            {t("Approve")}
                                                         </button>
 
                                                         <button
@@ -409,7 +423,7 @@ export default function AdminAdvertisements() {
                                                             onClick={() =>
                                                                 setSelected({ ad, action: "reject" })}
                                                         >
-                                                            Reject
+                                                            {t("Reject")}
                                                         </button>
                                                     </>
                                                 )}
@@ -417,7 +431,7 @@ export default function AdminAdvertisements() {
 
                                             {ad.status === "pending" && approvalIssue && (
                                                 <small className="d-block text-muted mt-2">
-                                                    {approvalIssue}
+                                                    {t(approvalIssue)}
                                                 </small>
                                             )}
                                         </td>
@@ -430,6 +444,7 @@ export default function AdminAdvertisements() {
 
                 {!blocked && (
                     <ManagementPagination
+                        language={language}
                         pagination={pagination}
                         loading={loading}
                         entity="advertisements"
@@ -444,6 +459,7 @@ export default function AdminAdvertisements() {
 
             {selected && (
                 <AdminAdvertisementModal
+                    language={language}
                     ad={selected.ad}
                     action={selected.action}
                     onSuccess={handleSuccess}

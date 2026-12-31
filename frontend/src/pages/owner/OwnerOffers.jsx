@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from "react";
+import { useOwnerLanguage } from "../../hooks/useOwnerLanguage";
+import { offerText, offerName } from "../../utils/ownerOfferPresentation";
 
 import {
     Tag, CircleCheck, FileText, CircleX,
@@ -31,17 +33,22 @@ import {
     offerStatistics,
     formatDiscount,
     filterOffers,
+    offerWindows,
+    offerWindow,
+    filterOfferWindows,
+    offerActivationBlock,
+    offerPriceExample,
 } from "../../utils/ownerOfferRules";
 
 import { getApiError } from "../../utils/management";
 
-function formatDate(value) {
+function formatDate(value, ar) {
     if (!value) return "-";
 
     const date = new Date(value);
 
     return Number.isFinite(date.getTime())
-        ? new Intl.DateTimeFormat("en-GB", {
+        ? new Intl.DateTimeFormat(ar ? "ar-JO" : "en-GB", {
             dateStyle: "medium",
             timeStyle: "short",
             timeZone: "Asia/Amman",
@@ -49,14 +56,14 @@ function formatDate(value) {
         : "-";
 }
 
-function OfferBadge({ status }) {
+function OfferBadge({ status, ar }) {
     const color = status === "active"
         ? "success"
         : status === "draft" ? "warning" : "neutral";
 
     return (
         <span className={`management-badge ${color}`}>
-            {formatLabel(status)}
+            {offerText(ar, formatLabel(status))}
         </span>
     );
 }
@@ -106,7 +113,7 @@ function OfferField({
 }
 
 function OfferForm({
-    offer, business, services, onClose, onSaved,
+    offer, business, services, now, ar, t, onClose, onSaved,
 }) {
     const editing = Boolean(offer);
 
@@ -116,10 +123,12 @@ function OfferForm({
     const [statusOnly, setStatusOnly] = useState(false);
 
     const lock = useRef(false);
+    const activationBlock = offerActivationBlock(form, business, services, now);
+    const priceExample = offerPriceExample(form, services);
 
     const options = values => values.map(value => ({
         value,
-        label: formatLabel(value),
+        label: t(formatLabel(value)),
     }));
 
     function change(event) {
@@ -137,7 +146,7 @@ function OfferForm({
         return (
             <OfferField
                 name={name}
-                label={label}
+                label={t(label)}
                 value={form[name]}
                 onChange={change}
                 {...attributes}
@@ -164,7 +173,7 @@ function OfferForm({
         if (lock.current) return;
 
         const validation = validateOffer(
-            form, business, services, Date.now()
+            form, business, services, now
         );
 
         if (validation) {
@@ -194,23 +203,23 @@ function OfferForm({
 
     return (
         <ManagementModal
-            title={editing ? "Edit Offer" : "Add Offer"}
+            title={t(editing ? "Edit Offer" : "Add Offer")}
             onClose={onClose}
             busy={busy}
             large
         >
             {close => (
-                <form onSubmit={submit}>
+                <form onSubmit={submit} dir={ar ? "rtl" : "ltr"}>
                     <div className="modal-body">
                         {error && (
                             <div className="alert alert-danger" role="alert">
-                                {error}
+                                {t(error)}
                             </div>
                         )}
 
                         {editing && (
                             <div className="alert alert-info">
-                                Referenced offers allow status changes only.
+                                {t("Referenced offers allow status changes only.")}
 
                                 <div className="form-check mt-2">
                                     <input
@@ -228,7 +237,7 @@ function OfferForm({
                                         htmlFor="offer-status-only"
                                         className="form-check-label"
                                     >
-                                        Change status only
+                                        {t("Change status only")}
                                     </label>
                                 </div>
                             </div>
@@ -236,12 +245,13 @@ function OfferForm({
 
                         <fieldset disabled={busy || statusOnly}>
                             <h6 className="fw-bold mb-3">
-                                Offer Information
+                                {t("Offer Information")}
                             </h6>
 
                             <div className="row g-3">
                                 {field("title_en", "English Title", {
                                     required: true,
+                                    dir: "ltr",
                                     maxLength: 200,
                                 })}
 
@@ -254,11 +264,11 @@ function OfferForm({
                                     options: [
                                         {
                                             value: "",
-                                            label: "All eligible services",
+                                            label: t("All eligible services"),
                                         },
                                         ...services.map(item => ({
                                             value: String(item.id),
-                                            label: item.name_en,
+                                            label: offerName(item.name_en, item.name_ar, ar),
                                         })),
                                     ],
                                 })}
@@ -270,6 +280,7 @@ function OfferForm({
 
                                 {field("description_en", "English Description", {
                                     rows: 3,
+                                    dir: "ltr",
                                     maxLength: 5000,
                                 })}
 
@@ -283,7 +294,7 @@ function OfferForm({
                             <hr className="my-4" />
 
                             <h6 className="fw-bold mb-3">
-                                Discount Settings
+                                {t("Discount Settings")}
                             </h6>
 
                             <div className="row g-3">
@@ -320,14 +331,24 @@ function OfferForm({
                                     min: 1,
                                     max: 4294967295,
                                     step: 1,
-                                    placeholder: "Unlimited",
+                                    placeholder: t("Unlimited"),
                                 })}
                             </div>
 
+                            {priceExample && (
+                                <div className="border rounded p-3 mt-3">
+                                    <strong>{t("Illustrative price per pricing unit")}</strong>
+                                    <div className="d-flex align-items-center gap-3 mt-2" dir="ltr">
+                                        <s className="text-muted">{priceExample.before.toFixed(3)} JOD</s>
+                                        <strong className="text-success">{priceExample.after.toFixed(3)} JOD</strong>
+                                    </div>
+                                    <small className="text-muted">{t("Example only. Final price and eligibility are confirmed at checkout.")}</small>
+                                </div>
+                            )}
                             <hr className="my-4" />
 
                             <h6 className="fw-bold mb-3">
-                                Validity Period — Jordan Time
+                                {t("Validity Period \u2014 Jordan Time")}
                             </h6>
 
                             <div className="row g-3">
@@ -345,6 +366,13 @@ function OfferForm({
                             </div>
                         </fieldset>
 
+                        {activationBlock && (
+                            <div className="alert alert-info mt-3" role="status">
+                                <strong>{t("Activation requirements")}</strong>
+                                <div>{t(activationBlock)}</div>
+                                {form.status !== "active" && <small>{t("Save as draft or inactive until ready.")}</small>}
+                            </div>
+                        )}
                         <div className="row g-3 mt-2">
                             {field("status", "Status", {
                                 options: options(offerStatuses),
@@ -354,22 +382,22 @@ function OfferForm({
                         </div>
                     </div>
 
-                    <div className="modal-footer">
+                    <div className="modal-footer" dir={ar ? "rtl" : "ltr"}>
                         <button
                             type="button"
                             className="management-secondary-btn"
                             disabled={busy}
                             onClick={close}
                         >
-                            Cancel
+                            {t("Cancel")}
                         </button>
 
                         <button
                             type="submit"
                             className="management-primary-btn"
-                            disabled={busy}
+                            disabled={busy || (form.status === "active" && Boolean(activationBlock))}
                         >
-                            {busy ? "Saving..." : "Save Offer"}
+                            {t(busy ? "Saving..." : "Save Offer")}
                         </button>
                     </div>
                 </form>
@@ -378,7 +406,7 @@ function OfferForm({
     );
 }
 
-function OfferDetails({ offer, services, onClose }) {
+function OfferDetails({ offer, services, now, ar, t, onClose }) {
     const service = services.find(
         item => String(item.id) === String(offer.service_id)
     );
@@ -388,30 +416,31 @@ function OfferDetails({ offer, services, onClose }) {
         ["English Title", offer.title_en],
         ["Arabic Title", offer.title_ar],
         ["Service", offer.service_id
-            ? service?.name_en ?? `#${offer.service_id}`
-            : "All eligible services"],
-        ["Offer Type", formatLabel(offer.offer_type)],
-        ["Discount Type", formatLabel(offer.discount_type)],
+            ? offerName(service?.name_en, service?.name_ar, ar) || `#${offer.service_id}`
+            : t("All eligible services")],
+        ["Offer Type", t(formatLabel(offer.offer_type))],
+        ["Discount Type", t(formatLabel(offer.discount_type))],
         ["Discount", formatDiscount(offer)],
         ["Minimum Quantity", offer.minimum_quantity],
-        ["Usage Limit", offer.usage_limit ?? "Unlimited"],
-        ["Start Date", formatDate(offer.starts_at)],
-        ["End Date", formatDate(offer.ends_at)],
-        ["Status", formatLabel(offer.status)],
+        ["Usage Limit", offer.usage_limit ?? t("Unlimited")],
+        ["Start Date", formatDate(offer.starts_at, ar)],
+        ["End Date", formatDate(offer.ends_at, ar)],
+        ["Status", t(formatLabel(offer.status))],
+        ["Validity", t(formatLabel(offerWindow(offer, now)))],
         ["English Description", offer.description_en],
         ["Arabic Description", offer.description_ar],
-        ["Created At", formatDate(offer.created_at)],
-        ["Updated At", formatDate(offer.updated_at)],
+        ["Created At", formatDate(offer.created_at, ar)],
+        ["Updated At", formatDate(offer.updated_at, ar)],
     ];
 
     return (
-        <ManagementModal title="Offer Details" onClose={onClose} large>
+        <ManagementModal title={t("Offer Details")} onClose={onClose} large>
             {close => (
                 <>
-                    <div className="modal-body">
+                    <div className="modal-body" dir={ar ? "rtl" : "ltr"}>
                         {details.map(([label, value]) => (
                             <div className="management-detail-row" key={label}>
-                                <strong>{label}</strong>
+                                <strong>{t(label)}</strong>
 
                                 <span style={{
                                     overflowWrap: "anywhere",
@@ -423,13 +452,13 @@ function OfferDetails({ offer, services, onClose }) {
                         ))}
                     </div>
 
-                    <div className="modal-footer">
+                    <div className="modal-footer" dir={ar ? "rtl" : "ltr"}>
                         <button
                             type="button"
                             className="management-secondary-btn"
                             onClick={close}
                         >
-                            Close
+                            {t("Close")}
                         </button>
                     </div>
                 </>
@@ -439,6 +468,13 @@ function OfferDetails({ offer, services, onClose }) {
 }
 
 export default function OwnerOffers() {
+    const { ar } = useOwnerLanguage();
+    const t = value => offerText(ar, value);
+    const [now, setNow] = useState(() => Date.now());
+    useEffect(() => {
+        const timer = setInterval(() => setNow(Date.now()), 1000);
+        return () => clearInterval(timer);
+    }, []);
     const [businesses, setBusinesses] = useState([]);
     const [businessId, setBusinessId] = useState("");
     const [services, setServices] = useState([]);
@@ -451,6 +487,8 @@ export default function OwnerOffers() {
     const [search, setSearch] = useState("");
     const [status, setStatus] = useState("");
     const [type, setType] = useState("");
+    const [windowFilter, setWindowFilter] = useState("");
+    const mutationLock = useRef(false);
     const [page, setPage] = useState(1);
     const [modal, setModal] = useState(null);
     const [notice, setNotice] = useState("");
@@ -513,9 +551,9 @@ export default function OwnerOffers() {
         && !busy
         && canManageOffers(business);
 
-    const statistics = offerStatistics(records);
+    const statistics = offerStatistics(loading || error ? [] : records);
 
-    const filtered = filterOffers(records, search, status, type);
+    const filtered = filterOfferWindows(filterOffers(records, search, status, type), windowFilter, now);
 
     const lastPage = Math.max(1, Math.ceil(filtered.length / 10));
     const currentPage = Math.min(page, lastPage);
@@ -547,6 +585,7 @@ export default function OwnerOffers() {
         setSearch("");
         setStatus("");
         setType("");
+        setWindowFilter("");
         setPage(1);
     }
 
@@ -557,17 +596,19 @@ export default function OwnerOffers() {
     }
 
     async function remove(offer) {
-        if (!writable) return;
+        if (!writable || mutationLock.current) return;
 
+        mutationLock.current = true;
         setBusy(true);
 
         try {
             const confirmation = await Swal.fire({
-                title: "Delete Offer?",
-                text: "Referenced offers cannot be deleted.",
+                title: t("Delete Offer?"),
+                text: t("Referenced offers cannot be deleted."),
                 icon: "warning",
                 showCancelButton: true,
-                confirmButtonText: "Delete",
+                confirmButtonText: t("Delete"),
+                cancelButtonText: t("Cancel"),
                 confirmButtonColor: "#dc3545",
                 focusCancel: true,
             });
@@ -581,27 +622,28 @@ export default function OwnerOffers() {
         } catch (requestError) {
             await Swal.fire({
                 icon: "error",
-                title: "Unable to delete offer",
-                text: getApiError(requestError),
+                title: t("Unable to delete offer"),
+                text: t(getApiError(requestError)),
             });
         } finally {
+            mutationLock.current = false;
             setBusy(false);
         }
     }
 
     const cards = [
         ["Total Offers", "total", Tag, "green", "All business offers"],
-        ["Active Offers", "active", CircleCheck, "gold", "Active status"],
+        ["Active Offers", "active", CircleCheck, "gold", "Configured active, including scheduled or expired"],
         ["Draft Offers", "draft", FileText, "green", "Unpublished offers"],
         ["Inactive Offers", "inactive", CircleX, "gold", "Disabled offers"],
     ];
 
     return (
-        <div className="management-page">
+        <div className="management-page" dir={ar ? "rtl" : "ltr"}>
             <header className="management-header">
                 <div>
-                    <h1>Offers Management</h1>
-                    <p>Manage your business discounts and promotional offers.</p>
+                    <h1>{t("Offers Management")}</h1>
+                    <p>{t("Manage your business discounts and promotional offers.")}</p>
                 </div>
 
                 <button
@@ -611,7 +653,7 @@ export default function OwnerOffers() {
                     onClick={() => setModal({ mode: "create" })}
                 >
                     <Plus size={18} />
-                    Add Offer
+                    {t("Add Offer")}
                 </button>
             </header>
 
@@ -619,18 +661,18 @@ export default function OwnerOffers() {
                 {cards.map(([label, key, Icon, color, description]) => (
                     <DashboardStatCard
                         key={key}
-                        label={label}
+                        label={t(label)}
                         value={statistics[key]}
                         icon={Icon}
                         color={color}
-                        description={description}
+                        description={t(description)}
                     />
                 ))}
             </div>
 
             {notice && (
                 <div className="alert alert-success" role="status">
-                    {notice}
+                    {t(notice)}
                 </div>
             )}
 
@@ -638,18 +680,18 @@ export default function OwnerOffers() {
                 <div className="management-filters">
                     <select
                         className="form-select"
-                        aria-label="Select business"
+                        aria-label={t("Select business")}
                         value={businessId}
-                        disabled={busy || loadingBusinesses}
+                        disabled={busy || loadingBusinesses || Boolean(modal)}
                         onChange={event =>
                             changeBusiness(event.target.value)
                         }
                     >
-                        <option value="">Select Business</option>
+                        <option value="">{t("Select Business")}</option>
 
                         {businesses.map(item => (
                             <option key={item.id} value={item.id}>
-                                {item.name_en}
+                                {offerName(item.name_en, item.name_ar, ar)}
                             </option>
                         ))}
                     </select>
@@ -657,8 +699,8 @@ export default function OwnerOffers() {
                     <input
                         type="search"
                         className="form-control"
-                        aria-label="Search offers"
-                        placeholder="Search offers..."
+                        aria-label={t("Search offers")}
+                        placeholder={t("Search offers...")}
                         maxLength={200}
                         value={search}
                         onChange={event => {
@@ -669,82 +711,87 @@ export default function OwnerOffers() {
 
                     <select
                         className="form-select"
-                        aria-label="Filter by status"
+                        aria-label={t("Filter by status")}
                         value={status}
                         onChange={event => {
                             setStatus(event.target.value);
                             setPage(1);
                         }}
                     >
-                        <option value="">All Statuses</option>
+                        <option value="">{t("All Statuses")}</option>
 
                         {offerStatuses.map(item => (
                             <option key={item} value={item}>
-                                {formatLabel(item)}
+                                {t(formatLabel(item))}
                             </option>
                         ))}
                     </select>
 
                     <select
                         className="form-select"
-                        aria-label="Filter by offer type"
+                        aria-label={t("Filter by offer type")}
                         value={type}
                         onChange={event => {
                             setType(event.target.value);
                             setPage(1);
                         }}
                     >
-                        <option value="">All Offer Types</option>
+                        <option value="">{t("All Offer Types")}</option>
 
                         {offerTypes.map(item => (
                             <option key={item} value={item}>
-                                {formatLabel(item)}
+                                {t(formatLabel(item))}
                             </option>
                         ))}
                     </select>
 
+                    <select className="form-select" aria-label={t("Filter by validity")} value={windowFilter} onChange={event => {setWindowFilter(event.target.value);setPage(1);}}>
+                        <option value="">{t("All validity periods")}</option>
+                        {offerWindows.map(item => <option key={item} value={item}>{t(formatLabel(item))}</option>)}
+                    </select>
                     <button
                         type="button"
                         className="management-secondary-btn"
                         onClick={resetFilters}
                     >
-                        Reset
+                        {t("Reset")}
                     </button>
 
                     <button
                         type="button"
                         className="management-secondary-btn"
-                        disabled={busy || loading}
+                        disabled={busy || loading || Boolean(modal)}
                         onClick={refresh}
                     >
                         <RotateCcw size={16} />
-                        Refresh
+                        {t("Refresh")}
                     </button>
                 </div>
 
                 {error && (
                     <div className="alert alert-danger" role="alert">
-                        {error}
+                        {t(error)}
                     </div>
                 )}
 
                 {business && !canManageOffers(business) && (
                     <div className="alert alert-warning">
-                        Offers are read-only due to the business status.
+                        {t("Offers are read-only due to the business status.")}
                     </div>
                 )}
 
+                {businessId && !loading && !error && records.length > 0 && <p className="small text-muted px-3 mb-2">{t("Validity reflects dates only; checkout confirms actual eligibility.")}</p>}
                 <div className="table-responsive">
-                    <table className="table management-table">
+                    <table className="table management-table" aria-busy={loading}>
                         <thead>
                             <tr>
                                 {[
                                     "ID", "Offer", "Service",
                                     "Type", "Discount", "Starts At",
-                                    "Ends At", "Status", "Actions",
+                                    "Ends At", "Status", "Validity", "Actions",
                                 ].map(label => (
                                     <th scope="col" key={label}>
-                                        {label}
+                                        {t(label)}
                                     </th>
                                 ))}
                             </tr>
@@ -753,11 +800,11 @@ export default function OwnerOffers() {
                         <tbody>
                             {loading || error || !businessId || !visible.length ? (
                                 <tr>
-                                    <td colSpan={9} className="text-center py-4 text-muted">
-                                        {loading ? "Loading offers..."
+                                    <td colSpan={10} className="text-center py-4 text-muted">
+                                        {t(loading ? "Loading offers..."
                                             : error ? "Unable to load offers."
                                             : !businessId ? "Select a business."
-                                            : "No offers found."}
+                                            : "No offers found.")}
                                     </td>
                                 </tr>
                             ) : visible.map(item => (
@@ -765,34 +812,33 @@ export default function OwnerOffers() {
                                     <td>{item.id}</td>
 
                                     <td>
-                                        <strong>{item.title_en}</strong>
+                                        <strong>{offerName(item.title_en, item.title_ar, ar)}</strong>
 
-                                        <div className="small text-muted" dir="rtl">
-                                            {item.title_ar}
+                                        <div className="small text-muted" dir={ar ? "ltr" : "rtl"}>
+                                            {item.title_ar && item.title_en ? (ar ? item.title_en : item.title_ar) : null}
                                         </div>
                                     </td>
 
                                     <td>
                                         {item.service_id
-                                            ? services.find(service =>
-                                                String(service.id) === String(item.service_id)
-                                            )?.name_en ?? `#${item.service_id}`
-                                            : "All eligible services"}
+                                            ? offerName(services.find(service => String(service.id) === String(item.service_id))?.name_en, services.find(service => String(service.id) === String(item.service_id))?.name_ar, ar) || `#${item.service_id}`
+                                            : t("All eligible services")}
                                     </td>
 
-                                    <td>{formatLabel(item.offer_type)}</td>
+                                    <td>{t(formatLabel(item.offer_type))}</td>
                                     <td>{formatDiscount(item)}</td>
-                                    <td>{formatDate(item.starts_at)}</td>
-                                    <td>{formatDate(item.ends_at)}</td>
-                                    <td><OfferBadge status={item.status} /></td>
+                                    <td>{formatDate(item.starts_at, ar)}</td>
+                                    <td>{formatDate(item.ends_at, ar)}</td>
+                                    <td><OfferBadge status={item.status} ar={ar} /></td>
+                                    <td>{t(formatLabel(offerWindow(item, now)))}</td>
 
                                     <td>
                                         <div className="d-flex gap-2">
                                             <button
                                                 type="button"
                                                 className="management-action-btn"
-                                                aria-label="View offer"
-                                                title="View offer"
+                                                aria-label={t("View offer")}
+                                                title={t("View offer")}
                                                 onClick={() =>
                                                     setModal({ mode: "view", offer: item })
                                                 }
@@ -803,8 +849,8 @@ export default function OwnerOffers() {
                                             <button
                                                 type="button"
                                                 className="management-action-btn"
-                                                aria-label="Edit offer"
-                                                title="Edit offer"
+                                                aria-label={t("Edit offer")}
+                                                title={t("Edit offer")}
                                                 disabled={!writable}
                                                 onClick={() =>
                                                     setModal({ mode: "edit", offer: item })
@@ -816,8 +862,8 @@ export default function OwnerOffers() {
                                             <button
                                                 type="button"
                                                 className="management-action-btn danger"
-                                                aria-label="Delete offer"
-                                                title="Delete offer"
+                                                aria-label={t("Delete offer")}
+                                                title={t("Delete offer")}
                                                 disabled={!writable}
                                                 onClick={() => remove(item)}
                                             >
@@ -834,14 +880,14 @@ export default function OwnerOffers() {
                 {!loading && !error && filtered.length > 0 && (
                     <div className="d-flex justify-content-between align-items-center p-3">
                         <span className="small text-muted">
-                            {filtered.length} offers — Page {currentPage} of {lastPage}
+                            {ar ? `${filtered.length} عرض — صفحة ${currentPage} من ${lastPage}` : `${filtered.length} offers — Page ${currentPage} of ${lastPage}`}
                         </span>
 
                         <div className="d-flex gap-2">
                             <button
                                 type="button"
                                 className="management-secondary-btn"
-                                aria-label="Previous page"
+                                aria-label={t("Previous page")}
                                 disabled={currentPage <= 1}
                                 onClick={() => setPage(currentPage - 1)}
                             >
@@ -851,7 +897,7 @@ export default function OwnerOffers() {
                             <button
                                 type="button"
                                 className="management-secondary-btn"
-                                aria-label="Next page"
+                                aria-label={t("Next page")}
                                 disabled={currentPage >= lastPage}
                                 onClick={() => setPage(currentPage + 1)}
                             >
@@ -865,6 +911,9 @@ export default function OwnerOffers() {
             {modal?.mode === "view" && (
                 <OfferDetails
                     offer={modal.offer}
+                    now={now}
+                    ar={ar}
+                    t={t}
                     services={services}
                     onClose={() => setModal(null)}
                 />
@@ -873,6 +922,9 @@ export default function OwnerOffers() {
             {(modal?.mode === "create" || modal?.mode === "edit") && (
                 <OfferForm
                     offer={modal.offer}
+                    now={now}
+                    ar={ar}
+                    t={t}
                     business={business}
                     services={services}
                     onClose={() => setModal(null)}

@@ -43,7 +43,11 @@ export function parseStart(value) {
 
     const date = new Date(`${value}+03:00`);
 
-    return date.getTime();
+    const instant = date.getTime();
+    if (!Number.isFinite(instant)) return NaN;
+    const local = new Date(instant + 3 * 3600000).toISOString().slice(0, 19);
+    const expected = value.length === 16 ? value + ":00" : value;
+    return local === expected ? instant : NaN;
 }
 
 export function getEndDate(value) {
@@ -197,4 +201,32 @@ export function advertisementMetrics(record) {
             ? `${(clicks / impressions * 100).toFixed(2)}%`
             : "-",
     };
+}
+
+
+export const advertisementWindows = Object.freeze([
+    "Scheduled",
+    "In campaign window",
+    "Window ended",
+    "Payment window missed",
+    "Not active",
+    "Unknown dates",
+]);
+
+// The server owns the persisted status and public eligibility.
+export function advertisementWindow(record, now) {
+    if (!record || !["active", "approved", "pending"].includes(record.status)) {
+        return "Not active";
+    }
+    const start = Date.parse(record.starts_at);
+    const end = Date.parse(record.ends_at);
+    if (![start, end, now].every(Number.isFinite) || end <= start) {
+        return "Unknown dates";
+    }
+    if (record.status !== "active") {
+        return now >= start ? "Payment window missed" : "Not active";
+    }
+    if (now < start) return "Scheduled";
+    if (now >= end) return "Window ended";
+    return "In campaign window";
 }

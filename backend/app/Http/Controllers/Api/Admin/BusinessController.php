@@ -31,12 +31,13 @@ class BusinessController extends Controller
             'category_id' => 'nullable|integer|exists:categories,id',
             'location_id' => 'nullable|integer|exists:locations,id',
             'page' => 'nullable|integer|min:1',
+            'per_page' => 'nullable|integer|in:10,25,50',
         ]);
 
         $query = Business::with([
             'owner:id,first_name,last_name',
-            'category:id,name_en',
-            'location:id,name_en',
+            'category:id,name_en,name_ar',
+            'location:id,name_en,name_ar',
         ])->withCount('services');
 
         // Search
@@ -72,7 +73,12 @@ class BusinessController extends Controller
 
         $businesses = $query
             ->latest('id')
-            ->paginate(10);
+            ->paginate((int) ($request->input('per_page') ?? 10));
+
+        $linked = $this->relatedIds($businesses->getCollection()->modelKeys(), (new Business())->getMorphClass());
+        foreach ($businesses as $item) {
+            $item->setAttribute('has_related_activity', isset($linked[(int) $item->id]));
+        }
 
         // Statistics
 
@@ -181,8 +187,8 @@ class BusinessController extends Controller
 
             'data' => $business->load([
                 'owner:id,first_name,last_name',
-                'category:id,name_en',
-                'location:id,name_en',
+                'category:id,name_en,name_ar',
+                'location:id,name_en,name_ar',
             ]),
         ], 201);
     }
@@ -199,6 +205,7 @@ class BusinessController extends Controller
             'location:id,name_en,name_ar',
         ]);
 
+        $business->setAttribute('has_related_activity', $this->hasRelatedActivity($business));
         $business->loadCount([
             'services',
             'reviews',
@@ -289,8 +296,8 @@ class BusinessController extends Controller
 
             'data' => $business->load([
                 'owner:id,first_name,last_name',
-                'category:id,name_en',
-                'location:id,name_en',
+                'category:id,name_en,name_ar',
+                'location:id,name_en,name_ar',
             ]),
         ]);
     }
@@ -398,9 +405,9 @@ class BusinessController extends Controller
 
             'address_ar' => 'nullable|string|max:1000',
 
-            'latitude' => 'nullable|numeric|between:-90,90',
+            'latitude' => 'nullable|required_with:longitude|numeric|between:-90,90',
 
-            'longitude' => 'nullable|numeric|between:-180,180',
+            'longitude' => 'nullable|required_with:latitude|numeric|between:-180,180',
 
             'status' => $business
                 ? 'required|in:draft,active,hidden,suspended,archived'
@@ -438,6 +445,15 @@ class BusinessController extends Controller
 
     private function hasRelatedActivity(Business $business): bool
     {
+        return isset($this->relatedIds([(int) $business->id], $business->getMorphClass())[(int) $business->id]);
+    }
+
+    private function relatedIds(array $ids, string $morph): array
+    {
+        if ($ids === []) {
+            return [];
+        }
+        $linked = [];
         $tables = [
             'services',
             'verification_requests',
@@ -450,44 +466,21 @@ class BusinessController extends Controller
             'reviews',
             'ai_plan_items',
         ];
-
         foreach ($tables as $table) {
-            if (
-                DB::table($table)
-                    ->where('business_id', $business->id)
-                    ->exists()
-            ) {
-                return true;
+            foreach (DB::table($table)->whereIn('business_id', $ids)->distinct()->pluck('business_id') as $id) {
+                $linked[(int) $id] = true;
             }
         }
-
-        if (
-            DB::table('reports')
-                ->where('reportable_type', $business->getMorphClass())
-                ->where('reportable_id', $business->id)
-                ->exists()
-        ) {
-            return true;
+        foreach ([
+            ['reports', 'reportable'],
+            ['media', 'mediable'],
+            ['favorites', 'favoritable'],
+        ] as [$table, $prefix]) {
+            foreach (DB::table($table)->where($prefix.'_type', $morph)
+                ->whereIn($prefix.'_id', $ids)->distinct()->pluck($prefix.'_id') as $id) {
+                $linked[(int) $id] = true;
+            }
         }
-
-        if (
-            DB::table('media')
-                ->where('mediable_type', $business->getMorphClass())
-                ->where('mediable_id', $business->id)
-                ->exists()
-        ) {
-            return true;
-        }
-
-        if (
-            DB::table('favorites')
-                ->where('favoritable_type', $business->getMorphClass())
-                ->where('favoritable_id', $business->id)
-                ->exists()
-        ) {
-            return true;
-        }
-
-        return false;
+        return $linked;
     }
 }

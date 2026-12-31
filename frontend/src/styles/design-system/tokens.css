@@ -1,0 +1,46 @@
+/* Ylla Tasha design system: only custom properties are global. */
+:root {
+    --yt-ds-deep: #0b392d;
+    --yt-ds-primary: #176b3a;
+    --yt-ds-primary-hover: #0e532c;
+    --yt-ds-accent: #f4c344;
+    --yt-ds-canvas: #f9f8f3;
+    --yt-ds-soft: #e9f1e7;
+    --yt-ds-surface: #ffffff;
+    --yt-ds-ink: #17382e;
+    --yt-ds-muted: #526e60;
+    --yt-ds-subtle: #61776a;
+    --yt-ds-border: #e1e7df;
+    --yt-ds-field-border: #dce5dc;
+    /* Strong outline for interactive controls; decorative card borders stay subtle. */
+    --yt-ds-control-border: #72857a;
+    --yt-ds-success: #176b3a;
+    --yt-ds-warning: #795000;
+    --yt-ds-warning-bg: #fbefd0;
+    --yt-ds-danger: #b42318;
+    --yt-ds-danger-bg: #fae9e6;
+    --yt-ds-neutral-bg: #f0f2ee;
+    --yt-ds-font-en: "Plus Jakarta Sans", Arial, sans-serif;
+    --yt-ds-font-ar: "IBM Plex Sans Arabic", Arial, sans-serif;
+    --yt-ds-font: var(--yt-ds-font-en);
+    --yt-ds-xs: 12px;
+    --yt-ds-sm: 14px;
+    --yt-ds-md: 16px;
+    --yt-ds-lg: 18px;
+    --yt-ds-title: clamp(24px, 2.5vw, 34px);
+    --yt-ds-display: clamp(36px, 4.7vw, 72px);
+    --yt-ds-space-1: 4px;
+    --yt-ds-space-2: 8px;
+    --yt-ds-space-3: 12px;
+    --yt-ds-space-4: 16px;
+    --yt-ds-space-6: 24px;
+    --yt-ds-space-8: 32px;
+    --yt-ds-space-12: 48px;
+    --yt-ds-space-16: 64px;
+    --yt-ds-radius-control: 10px;
+    --yt-ds-radius-panel: 16px;
+    --yt-ds-radius-pill: 999px;
+    --yt-ds-control-height: 48px;
+    --yt-ds-container: 1288px;
+    --yt-ds-shadow: 0 8px 24px #0b392d17;
+}

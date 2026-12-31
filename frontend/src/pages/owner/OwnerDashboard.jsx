@@ -1,4 +1,6 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
+import { useOwnerLanguage } from "../../hooks/useOwnerLanguage";
 
 import {
   Building2,
@@ -85,6 +87,8 @@ function getStatus(status) {
 
 
 export default function OwnerDashboard() {
+  const { ar } = useOwnerLanguage();
+  const t = (en, arabic) => ar ? arabic : en;
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -146,7 +150,7 @@ export default function OwnerDashboard() {
   const statusData = {
     labels: total > 0
       ? statuses.map((item) => item.label)
-      : ["No Bookings"],
+      : [t("No Bookings", "لا توجد حجوزات")],
 
     datasets: [{
       data: total > 0
@@ -189,18 +193,18 @@ export default function OwnerDashboard() {
   };
 
   return (
-    <div className="dashboard-page">
+    <div className="dashboard-page" dir={ar ? "rtl" : "ltr"} lang={ar ? "ar" : "en"}>
 
       <header className="dashboard-header">
         <div className="dashboard-header-content">
           <span className="dashboard-welcome">
-            YLLA-TASHA OWNER PORTAL
+            {t("YLLA-TASHA OWNER PORTAL", "يلا طشة | بوابة المالك")}
           </span>
 
-          <h1>Dashboard Overview</h1>
+          <h1>{t("Dashboard Overview", "نظرة عامة")}</h1>
 
           <p>
-            Monitor your businesses and manage your tourism business operations.
+            {t("Monitor your businesses, experiences and booking operations.", "تابع منشآتك وتجاربك وحجوزاتك.")}
           </p>
         </div>
       </header>
@@ -209,19 +213,19 @@ export default function OwnerDashboard() {
         <div className="dashboard-loading" role="status">
           <div className="spinner-border spinner-border-sm"
                aria-hidden="true" />
-          <span>Loading dashboard data...</span>
+          <span>{t("Loading dashboard data...", "جارٍ تحميل لوحة التحكم...")}</span>
         </div>
       )}
 
       {error && (
         <div className="alert alert-danger" role="alert">
-          {error}
+          {t(error, "تعذر تحميل لوحة التحكم. حاول مجدداً.")}
           <button
             type="button"
             className="btn btn-sm btn-outline-danger ms-3"
             onClick={retry}
           >
-            Try Again
+            {t("Try Again", "إعادة المحاولة")}
           </button>
         </div>
       )}
@@ -229,35 +233,35 @@ export default function OwnerDashboard() {
       <div className="dashboard-statistics">
 
         <DashboardStatCard
-          label="Active Businesses"
+          label={t("Active Businesses", "المنشآت النشطة")}
           value={statistics.active_businesses}
           icon={CircleCheck}
           color="green"
-          description="Active owned businesses"
+          description={t("Active owned businesses", "منشآتك النشطة")}
         />
 
         <DashboardStatCard
-          label="Total Businesses"
+          label={t("Total Businesses", "إجمالي المنشآت")}
           value={statistics.total_businesses}
           icon={Building2}
           color="gold"
-          description="Your businesses"
+          description={t("Your businesses", "منشآتك")}
         />
 
         <DashboardStatCard
-          label="Total Services"
+          label={t("Total Services", "إجمالي الخدمات")}
           value={statistics.total_services}
           icon={BriefcaseBusiness}
           color="green"
-          description="Your business services"
+          description={t("Your business services", "خدمات منشآتك")}
         />
 
         <DashboardStatCard
-          label="Total Bookings"
+          label={t("Total Bookings", "إجمالي الحجوزات")}
           value={statistics.total_bookings}
           icon={CalendarDays}
           color="gold"
-          description="Your booking records"
+          description={t("Your booking records", "سجلات حجوزاتك")}
         />
 
       </div>
@@ -269,25 +273,29 @@ export default function OwnerDashboard() {
             <div>
               <h3>
                 <ChartNoAxesColumnIncreasing size={18} />
-                Booking Activity
+                {t("Booking Activity", "نشاط الحجوزات")}
               </h3>
-              <p>Daily booking activity</p>
+              <p>{t("Daily booking activity", "نشاط الحجوزات اليومي")}</p>
             </div>
 
             <span className="dashboard-period">
               <CalendarDays size={14} />
-              Last 30 Days
+              {t("Last 30 Days", "آخر 30 يوماً")}
             </span>
           </div>
 
           <div className="dashboard-chart-container">
-            <div className="d-flex align-items-center justify-content-center h-100 text-muted">
-                {loading
-                    ? "Loading..."
-                    : error
-                        ? "Unable to load data."
-                        : "Daily booking activity is not available."}
-            </div>
+            {loading || error || !data?.booking_activity?.length ? (
+              <div className="d-flex align-items-center justify-content-center h-100 text-muted">
+                {loading ? t("Loading...", "جارٍ التحميل...") : error ? t("Unable to load data.", "تعذر تحميل البيانات.") : t("Daily booking activity is not available.", "بيانات النشاط اليومي غير متاحة.")}
+              </div>
+            ) : (
+              <div style={{ display: "flex", alignItems: "end", gap: 3, height: "100%", minHeight: 120 }} role="img" aria-label={t("Daily booking counts for the last 30 days", "عدد الحجوزات اليومية لآخر 30 يوماً")}>
+                {data.booking_activity.map(({ date, count }) => (
+                  <div key={date} title={`${date}: ${count}`} style={{ flex: 1, minWidth: 0, height: `${Math.max(1, Number(count) / Math.max(1, ...data.booking_activity.map(day => Number(day.count))) * 100)}%`, background: count ? "#176B3A" : "#E8EEE9", borderRadius: 3 }} />
+                ))}
+              </div>
+            )}
           </div>
         </section>
 
@@ -296,9 +304,9 @@ export default function OwnerDashboard() {
             <div>
               <h3>
                 <CircleCheck size={18} />
-                Booking Status
+                {t("Booking Status", "حالة الحجوزات")}
               </h3>
-              <p>Distribution by booking status</p>
+              <p>{t("Distribution by booking status", "توزيع الحجوزات حسب الحالة")}</p>
             </div>
           </div>
 
@@ -310,7 +318,7 @@ export default function OwnerDashboard() {
                   data={statusData}
                   options={statusOptions}
                   role="img"
-                  aria-label="Booking status distribution chart"
+                  aria-label={t("Booking status distribution chart", "مخطط توزيع حالات الحجوزات")}
                 />
               )}
 
@@ -318,7 +326,7 @@ export default function OwnerDashboard() {
                 <strong>
                   {data ? total.toLocaleString("en-US") : "—"}
                 </strong>
-                <span>Total Bookings</span>
+                <span>{t("Total Bookings", "إجمالي الحجوزات")}</span>
               </div>
             </div>
 
@@ -356,16 +364,16 @@ export default function OwnerDashboard() {
           <div>
             <h3>
               <CalendarDays size={18} />
-              Recent Bookings
+              {t("Recent Bookings", "أحدث الحجوزات")}
             </h3>
 
-            <p>Latest booking records for your businesses</p>
+            <p>{t("Latest booking records for your businesses", "أحدث سجلات حجوزات منشآتك")}</p>
           </div>
 
-          <span className="dashboard-view-all text-muted" aria-disabled="true">
-            View All Bookings
+          <Link className="dashboard-view-all" to="/owner/bookings">
+            {t("View All Bookings", "عرض كل الحجوزات")}
             <ArrowRight size={16} />
-          </span>
+          </Link>
         </div>
 
         <div className="table-responsive">
@@ -373,13 +381,13 @@ export default function OwnerDashboard() {
 
             <thead>
               <tr>
-                <th>Booking ID</th>
-                <th>Quantity</th>
-                <th>Business</th>
-                <th>Service</th>
-                <th>Amount</th>
-                <th>Status</th>
-                <th>Date</th>
+                <th>{t("Booking ID", "رقم الحجز")}</th>
+                <th>{t("Quantity", "العدد")}</th>
+                <th>{t("Business", "المنشأة")}</th>
+                <th>{t("Service", "الخدمة")}</th>
+                <th>{t("Amount", "المبلغ")}</th>
+                <th>{t("Status", "الحالة")}</th>
+                <th>{t("Date", "التاريخ")}</th>
               </tr>
             </thead>
 
@@ -389,10 +397,10 @@ export default function OwnerDashboard() {
                   <td colSpan={7}
                       className="text-center text-muted py-4">
                     {loading
-                      ? "Loading bookings..."
+                      ? t("Loading bookings...", "جارٍ تحميل الحجوزات...")
                       : error
-                        ? "Unable to load bookings."
-                        : "No bookings found."}
+                        ? t("Unable to load bookings.", "تعذر تحميل الحجوزات.")
+                        : t("No bookings found.", "لا توجد حجوزات.")}
                   </td>
                 </tr>
               ) : (
@@ -412,7 +420,7 @@ export default function OwnerDashboard() {
 
                       <td>
                         {booking.amount != null && Number.isFinite(amount)
-                          ? `${amount.toFixed(3)}`
+                          ? `JOD ${amount.toFixed(3)}`
                           : "—"}
                       </td>
 

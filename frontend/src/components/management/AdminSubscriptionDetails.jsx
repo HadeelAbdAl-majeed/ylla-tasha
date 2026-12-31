@@ -1,9 +1,10 @@
+import { monetizationText, monetizationName } from "../../utils/adminMonetizationPresentation.mjs";
 import ManagementModal from "./ManagementModal";
 
 import {
     formatMoney,
     formatDate,
-    formatLabel
+    formatLabel as rawLabel
 } from "../../utils/adminPaymentRules";
 
 import {
@@ -14,18 +15,21 @@ import {
 export default function AdminSubscriptionDetails({
     subscription,
     now,
-    onClose
+    onClose,
+    language = "en"
 }) {
+    const t = text => monetizationText(language,text);
+    const formatLabel=value=>t(rawLabel(value));
     const s = subscription;
     const plan = s.subscription_plan;
     const owner = s.business?.owner;
 
     const details = [
         ["Subscription ID", `#${s.id}`],
-        ["Business", s.business?.name_en],
+        ["Business", monetizationName(s.business,language)],
         ["Owner", [owner?.first_name, owner?.last_name].filter(Boolean).join(" ")],
         ["Owner Email", owner?.email],
-        ["Plan", plan?.name_en],
+        ["Plan", monetizationName(plan,language)],
         ["Subscription Price", formatMoney(s.price)],
         ["Subscription Commission", `${s.commission_rate}%`],
         ["Current Plan Price", plan ? formatMoney(plan.monthly_price) : "—"],
@@ -35,22 +39,23 @@ export default function AdminSubscriptionDetails({
         ["Payment Status", formatLabel(subscriptionPaymentState(s))],
         ["Starts At", formatDate(s.starts_at)],
         ["Ends At", formatDate(s.ends_at)],
-        ["Auto Renew", s.auto_renew ? "Enabled" : "Disabled"],
+        ["Auto Renew", s.auto_renew ? t("Enabled") : t("Disabled")],
         ["Created At", formatDate(s.created_at)]
     ];
 
     return (
         <ManagementModal
-            title="Subscription Details"
+            language={language}
+            title={t("Subscription Details")}
             large
             onClose={onClose}
         >
             <div className="modal-body">
                 <dl className="row">
                     {details.map(([label, value]) => (
-                        <div className="col-md-6 mb-3" key={label}>
+                        <div className="col-md-6 mb-3" key={t(label)}>
                             <dt className="text-muted small">
-                                {label}
+                                {t(label)}
                             </dt>
 
                             <dd className="fw-semibold text-break">
@@ -60,7 +65,7 @@ export default function AdminSubscriptionDetails({
                     ))}
                 </dl>
 
-                <h6>Subscribed Features Snapshot</h6>
+                <h6>{t("Subscribed Features Snapshot")}</h6>
 
                 <pre
                     className="border rounded p-3 small"
@@ -69,22 +74,22 @@ export default function AdminSubscriptionDetails({
                     {JSON.stringify(s.features_snapshot ?? [], null, 2)}
                 </pre>
 
-                <h6 className="mt-4">Payment History</h6>
+                <h6 className="mt-4">{t("Payment History")}</h6>
 
                 {!s.payments?.length ? (
                     <p className="text-muted">
-                        No payment records.
+                        {t("No payment records.")}
                     </p>
                 ) : (
                     <div className="table-responsive">
                         <table className="table management-table">
                             <thead>
                                 <tr>
-                                    <th>ID</th>
-                                    <th>Amount</th>
-                                    <th>Status</th>
-                                    <th>Provider</th>
-                                    <th>Paid At</th>
+                                    <th>{t("ID")}</th>
+                                    <th>{t("Amount")}</th>
+                                    <th>{t("Status")}</th>
+                                    <th>{t("Provider")}</th>
+                                    <th>{t("Paid At")}</th>
                                 </tr>
                             </thead>
 
@@ -111,7 +116,7 @@ export default function AdminSubscriptionDetails({
                     className="management-btn-secondary"
                     onClick={onClose}
                 >
-                    Close
+                    {t("Close")}
                 </button>
             </div>
         </ManagementModal>

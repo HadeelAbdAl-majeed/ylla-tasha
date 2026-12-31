@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
 import ManagementModal from "./ManagementModal";
+import { moderationText } from "../../utils/adminModerationPresentation.mjs";
 
 import {
     actionOptions,
@@ -17,8 +18,10 @@ export default function OperationsActionModal({
     kind,
     record,
     onClose,
-    onSuccess
+    onSuccess,
+    language = "en"
 }) {
+    const t = text => moderationText(language, text);
     const options = actionOptions(kind, record);
 
     const [status, setStatus] = useState("");
@@ -53,7 +56,7 @@ export default function OperationsActionModal({
                 result?.status !== status
             ) {
                 setUncertain(true);
-                setError("The result could not be verified. Refresh the records.");
+                setError(t("The result could not be verified. Refresh the records."));
                 return;
             }
 
@@ -67,7 +70,7 @@ export default function OperationsActionModal({
 
             setError(getApiError(
                 requestError,
-                "Unable to complete the action."
+                t("Unable to complete the action.")
             ));
         } finally {
             lock.current = false;
@@ -77,20 +80,21 @@ export default function OperationsActionModal({
 
     return (
         <ManagementModal
-            title="Confirm Administrative Action"
+            title={t("Confirm Administrative Action")}
+            language={language}
             busy={busy}
             onClose={onClose}
         >
             <form onSubmit={submit}>
                 <div className="modal-body">
-                    <p>Record #{record.id}</p>
+                    <p>{t("Record")} #{record.id}</p>
 
                     <p>
-                        Current Status: <strong>{label(record.status)}</strong>
+                        {t("Current Status")}: <strong>{t(label(record.status))}</strong>
                     </p>
 
                     <label htmlFor="action-status" className="form-label">
-                        New Status
+                        {t("New Status")}
                     </label>
 
                     <select
@@ -104,11 +108,11 @@ export default function OperationsActionModal({
                             setConfirmed(false);
                         }}
                     >
-                        <option value="">Select an action</option>
+                        <option value="">{t("Select an action")}</option>
 
                         {options.map(option => (
                             <option key={option} value={option}>
-                                {label(option)}
+                                {t(label(option))}
                             </option>
                         ))}
                     </select>
@@ -119,7 +123,7 @@ export default function OperationsActionModal({
                                 htmlFor="report-resolution"
                                 className="form-label"
                             >
-                                Resolution
+                                {t("Resolution")}
                             </label>
 
                             <textarea
@@ -140,23 +144,20 @@ export default function OperationsActionModal({
 
                     {status === "removed" && (
                         <div className="alert alert-danger">
-                            Removed reviews cannot be restored through
-                            the current moderation workflow.
+                            {t("Removed reviews cannot be restored through the current moderation workflow.")}
                         </div>
                     )}
 
                     {kind === "trips" && (
                         <div className="alert alert-warning">
-                            Cancelling a trip closes the trip and rejects
-                            pending participation requests.
+                            {t("Cancelling a trip closes the trip and rejects pending participation requests.")}
                         </div>
                     )}
 
                     {kind === "reports" &&
                         ["resolved", "dismissed"].includes(status) && (
                             <div className="alert alert-warning">
-                                This closes the report. It does not
-                                automatically remove the reported content.
+                                {t("This closes the report. It does not automatically remove the reported content.")}
                             </div>
                         )}
 
@@ -175,13 +176,13 @@ export default function OperationsActionModal({
                             htmlFor="confirm-operation"
                             className="form-check-label"
                         >
-                            I confirm this administrative decision.
+                            {t("I confirm this administrative decision.")}
                         </label>
                     </div>
 
                     {validation && (
                         <small className="text-muted d-block mt-2">
-                            {validation}
+                            {t(validation)}
                         </small>
                     )}
 
@@ -193,7 +194,7 @@ export default function OperationsActionModal({
 
                     {uncertain && (
                         <p className="text-danger">
-                            Close this dialog and refresh before retrying.
+                            {t("Close this dialog and refresh before retrying.")}
                         </p>
                     )}
                 </div>
@@ -205,7 +206,7 @@ export default function OperationsActionModal({
                         disabled={busy}
                         onClick={onClose}
                     >
-                        Close
+                        {t("Close")}
                     </button>
 
                     <button
@@ -213,7 +214,7 @@ export default function OperationsActionModal({
                         className="btn btn-success"
                         disabled={busy || uncertain || Boolean(validation)}
                     >
-                        {busy ? "Processing..." : "Confirm Action"}
+                        {t(busy ? "Processing..." : "Confirm Action")}
                     </button>
                 </div>
             </form>

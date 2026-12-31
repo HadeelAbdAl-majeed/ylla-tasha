@@ -23,7 +23,7 @@ test("Pending request is reviewable", () => {
 test("Pending request with documents can be approved", () => {
     assert.equal(canApprove({
         status: "pending",
-        documents: [{ id: 1 }]
+        documents: [{ id: 1, file_available: true }]
     }), true);
 });
 
@@ -46,7 +46,7 @@ test("Processed requests cannot be approved", () => {
     ]) {
         assert.equal(canApprove({
             status,
-            documents: [{ id: 1 }]
+            documents: [{ id: 1, file_available: true }]
         }), false);
     }
 });
@@ -181,4 +181,14 @@ test("Unsafe filename separators are removed", () => {
 test("Invalid dates are handled", () => {
     assert.equal(formatDate(null), "—");
     assert.equal(formatDate("invalid"), "—");
+});
+
+test("Every document must be available before approval", () => {
+    assert.equal(canApprove({status:"pending",documents:[{id:1,file_available:true},{id:2,file_available:false}]}),false);
+    assert.equal(canApprove({status:"pending",documents:[{id:1}]}),false);
+    assert.equal(canApprove({status:"pending",documents:[{id:1,file_available:true},{id:2,file_available:true}]}),true);
+});
+test("Rejection reason counts Unicode code points", () => {
+    assert.notEqual(validateRejectionReason("😀😀😀"), "");
+    assert.equal(validateRejectionReason("😀😀😀😀😀"), "");
 });

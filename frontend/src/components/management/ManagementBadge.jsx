@@ -1,4 +1,4 @@
-﻿import { formatLabel } from "../../utils/management";
+import { formatLabel } from "../../utils/management";
 
 const colors = {
   active: "success",
@@ -10,10 +10,10 @@ const colors = {
   admin: "success",
 };
 
-export default function ManagementBadge({ value }) {
+export default function ManagementBadge({ value, label }) {
   return (
     <span className={`management-badge ${colors[value] ?? "neutral"}`}>
-      {formatLabel(value)}
+      {label ?? formatLabel(value)}
     </span>
   );
 }

@@ -1,4 +1,4 @@
-﻿import { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   Users,
@@ -26,6 +26,9 @@ import { Line, Doughnut } from "react-chartjs-2";
 
 import DashboardStatCard from "../../components/dashboard/DashboardStatCard";
 import { getAdminDashboard } from "../../services/adminDashboardService";
+import { normalizeAdminDashboard, queueItems } from "../../utils/adminDashboardRules.mjs";
+import useAdminCatalogLanguage from "../../hooks/useAdminCatalogLanguage";
+import "../../styles/legacy/admin/admin-overview.css";
 
 ChartJS.register(
   CategoryScale,
@@ -71,8 +74,10 @@ const statusConfig = {
   },
 };
 
-function getStatus(status) {
-  return statusConfig[status] ?? {
+function getStatus(status, ar) {
+  const arabic = { pending_payment: "بانتظار الدفع", confirmed: "مؤكد", completed: "مكتمل", cancelled: "ملغى", expired: "منتهي", no_show: "عدم الحضور" };
+  if (Object.hasOwn(statusConfig, status)) return { ...statusConfig[status], label: ar ? arabic[status] : statusConfig[status].label };
+  return {
     label: String(status ?? "unknown")
       .replaceAll("_", " ")
       .replace(/\b\w/g, (letter) => letter.toUpperCase()),
@@ -82,7 +87,7 @@ function getStatus(status) {
 }
 
 function getInitials(name) {
-  return name?.trim()
+  return typeof name === "string" && name.trim()
     ? name.trim().split(/\s+/).slice(0, 2)
         .map((part) => Array.from(part)[0])
         .join("").toUpperCase()
@@ -137,6 +142,9 @@ const activityOptions = {
 };
 
 export default function AdminDashboard() {
+  const { language, toggleLanguage } = useAdminCatalogLanguage();
+  const ar = language === "ar";
+  const t = (en, arabic) => ar ? arabic : en;
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -150,7 +158,7 @@ export default function AdminDashboard() {
         const result = await getAdminDashboard(controller.signal);
 
         if (!controller.signal.aborted) {
-          setData(result);
+          setData(normalizeAdminDashboard(result));
           setError("");
         }
       } catch (error) {
@@ -184,7 +192,7 @@ export default function AdminDashboard() {
     ([status, count]) => ({
       status,
       count: Number(count),
-      ...getStatus(status),
+      ...getStatus(status, ar),
     })
   );
 
@@ -197,7 +205,7 @@ export default function AdminDashboard() {
     labels: activity.map((item) => item.label),
 
     datasets: [{
-      label: "Bookings",
+      label: t("Bookings", "الحجوزات"),
       data: activity.map((item) => Number(item.total)),
       borderColor: "#197653",
 
@@ -232,7 +240,7 @@ export default function AdminDashboard() {
   const statusData = {
     labels: total > 0
       ? statuses.map((item) => item.label)
-      : ["No Bookings"],
+      : [t("No Bookings", "لا توجد حجوزات")],
 
     datasets: [{
       data: total > 0
@@ -275,20 +283,23 @@ export default function AdminDashboard() {
   };
 
   return (
-    <div className="dashboard-page">
+    <div className="dashboard-page yt-admin-overview" lang={language} dir={ar ? "rtl" : "ltr"}>
 
       <header className="dashboard-header">
         <div className="dashboard-header-content">
           <span className="dashboard-welcome">
-            YLLA-TASHA ADMIN PORTAL
+            {t("YLLA-TASHA ADMIN PORTAL", "يلا طشة | بوابة الإدارة")}
           </span>
 
-          <h1>Dashboard Overview</h1>
+          <h1>{t("Dashboard Overview", "نظرة عامة")}</h1>
 
           <p>
-            Monitor your platform and manage your
-            tourism business operations.
+            {t("Monitor platform activity and manage tourism operations.", "تابع نشاط المنصة وأدر العمليات السياحية.")}
           </p>
+        </div>
+        <div className="yt-admin-overview-actions">
+          <button className="btn btn-outline-success btn-sm" type="button" onClick={toggleLanguage}>{ar ? "English" : "العربية"}</button>
+          <button className="btn btn-outline-success btn-sm" type="button" onClick={retry} disabled={loading}>{t("Refresh", "تحديث")}</button>
         </div>
       </header>
 
@@ -296,19 +307,20 @@ export default function AdminDashboard() {
         <div className="dashboard-loading" role="status">
           <div className="spinner-border spinner-border-sm"
                aria-hidden="true" />
-          <span>Loading dashboard data...</span>
+          <span>{t("Loading dashboard data...", "جارٍ تحميل البيانات...")}</span>
         </div>
       )}
 
       {error && (
         <div className="alert alert-danger" role="alert">
-          {error}
+          {t(error, "تعذر تحميل بيانات لوحة التحكم. حاول مجدداً.")}
+          {data && <span> {t("Showing the last successful result.", "يتم عرض آخر بيانات تم تحميلها بنجاح.")}</span>}
           <button
             type="button"
             className="btn btn-sm btn-outline-danger ms-3"
             onClick={retry}
           >
-            Try Again
+            {t("Try Again", "إعادة المحاولة")}
           </button>
         </div>
       )}
@@ -316,38 +328,54 @@ export default function AdminDashboard() {
       <div className="dashboard-statistics">
 
         <DashboardStatCard
-          label="Total Users"
+          label={t("Total Users", "إجمالي المستخدمين")}
           value={statistics.total_users}
           icon={Users}
           color="green"
-          description="Registered users"
+          description={t("Registered users", "المستخدمون المسجلون")}
         />
 
         <DashboardStatCard
-          label="Total Businesses"
+          label={t("Total Businesses", "إجمالي المنشآت")}
           value={statistics.total_businesses}
           icon={Building2}
           color="gold"
-          description="Registered businesses"
+          description={t("Registered businesses", "المنشآت المسجلة")}
         />
 
         <DashboardStatCard
-          label="Total Services"
+          label={t("Total Services", "إجمالي الخدمات")}
           value={statistics.total_services}
           icon={BriefcaseBusiness}
           color="green"
-          description="Platform services"
+          description={t("Platform services", "خدمات المنصة")}
         />
 
         <DashboardStatCard
-          label="Total Bookings"
+          label={t("Total Bookings", "إجمالي الحجوزات")}
           value={statistics.total_bookings}
           icon={CalendarDays}
           color="gold"
-          description="All booking records"
+          description={t("All booking records", "جميع سجلات الحجوزات")}
         />
 
       </div>
+
+      <section className="dashboard-card yt-admin-worklist" aria-label={t("Work queue", "قائمة المتابعة")}>
+        <div className="dashboard-card-header">
+          <div><h3>{t("Needs attention", "تحتاج إلى متابعة")}</h3><p>{t("Open the relevant module to review pending work.", "انتقل إلى القسم المناسب لمراجعة الطلبات.")}</p></div>
+        </div>
+        <div className="yt-admin-worklist-grid">
+          {queueItems.map(item => {
+            const count = data?.action_queue[item.key];
+            return <Link key={item.key} to={item.path} className="yt-admin-work-item">
+              <span>{ar ? item.ar : item.en}</span>
+              <strong>{count == null ? "—" : count.toLocaleString(language === "ar" ? "ar-JO" : "en-US")}</strong>
+              <span className="yt-admin-work-link">{t("Open module", "فتح القسم")} <ArrowRight size={15} aria-hidden="true"/></span>
+            </Link>;
+          })}
+        </div>
+      </section>
 
       <div className="dashboard-charts">
 
@@ -356,26 +384,26 @@ export default function AdminDashboard() {
             <div>
               <h3>
                 <ChartNoAxesColumnIncreasing size={18} />
-                Booking Activity
+                {t("Booking Activity", "نشاط الحجوزات")}
               </h3>
-              <p>Daily booking activity</p>
+              <p>{t("Daily booking activity", "النشاط اليومي للحجوزات")}</p>
             </div>
 
             <span className="dashboard-period">
               <CalendarDays size={14} />
-              Last 30 Days
+              {t("Last 30 Days", "آخر 30 يوماً")}
             </span>
           </div>
 
           <div className="dashboard-chart-container">
-            {data && (
+            {activity.length > 0 ? (
               <Line
                 data={activityData}
                 options={activityOptions}
                 role="img"
-                aria-label="Daily booking activity chart"
+                aria-label={t("Daily booking activity chart", "مخطط النشاط اليومي للحجوزات")}
               />
-            )}
+            ) : <p className="yt-admin-chart-empty">{loading ? t("Loading…", "جارٍ التحميل…") : t("No activity data available.", "لا تتوفر بيانات النشاط.")}</p>}
           </div>
         </section>
 
@@ -384,29 +412,29 @@ export default function AdminDashboard() {
             <div>
               <h3>
                 <CircleCheck size={18} />
-                Booking Status
+                {t("Booking Status", "حالات الحجوزات")}
               </h3>
-              <p>Distribution by booking status</p>
+              <p>{t("Distribution by booking status", "توزيع الحجوزات حسب الحالة")}</p>
             </div>
           </div>
 
           <div className="booking-status-layout">
 
             <div className="booking-doughnut">
-              {data && (
+              {data && Object.keys(data.booking_status).length > 0 && (
                 <Doughnut
                   data={statusData}
                   options={statusOptions}
                   role="img"
-                  aria-label="Booking status distribution chart"
+                  aria-label={t("Booking status distribution chart", "مخطط توزيع حالات الحجوزات")}
                 />
               )}
 
               <div className="doughnut-center">
                 <strong>
-                  {data ? total.toLocaleString("en-US") : "—"}
+                  {data && Object.keys(data.booking_status).length > 0 ? total.toLocaleString(language === "ar" ? "ar-JO" : "en-US") : "—"}
                 </strong>
-                <span>Total Bookings</span>
+                <span>{t("Total Bookings", "إجمالي الحجوزات")}</span>
               </div>
             </div>
 
@@ -444,17 +472,17 @@ export default function AdminDashboard() {
           <div>
             <h3>
               <CalendarDays size={18} />
-              Recent Bookings
+              {t("Recent Bookings", "أحدث الحجوزات")}
             </h3>
 
-            <p>Latest booking records on the platform</p>
+            <p>{t("Latest booking records on the platform", "أحدث الحجوزات على المنصة")}</p>
           </div>
 
           <Link
             to="/admin/bookings"
             className="dashboard-view-all"
           >
-            View All Bookings
+            {t("View All Bookings", "عرض كل الحجوزات")}
             <ArrowRight size={16} />
           </Link>
         </div>
@@ -464,13 +492,13 @@ export default function AdminDashboard() {
 
             <thead>
               <tr>
-                <th>Booking ID</th>
-                <th>Customer</th>
-                <th>Business</th>
-                <th>Service</th>
-                <th>Amount</th>
-                <th>Status</th>
-                <th>Date</th>
+                <th>{t("Booking ID", "رقم الحجز")}</th>
+                <th>{t("Customer", "العميل")}</th>
+                <th>{t("Business", "المنشأة")}</th>
+                <th>{t("Service", "الخدمة")}</th>
+                <th>{t("Amount", "المبلغ")}</th>
+                <th>{t("Status", "الحالة")}</th>
+                <th>{t("Date", "التاريخ")}</th>
               </tr>
             </thead>
 
@@ -480,19 +508,19 @@ export default function AdminDashboard() {
                   <td colSpan={7}
                       className="text-center text-muted py-4">
                     {loading
-                      ? "Loading bookings..."
+                      ? t("Loading bookings...", "جارٍ تحميل الحجوزات...")
                       : error
-                        ? "Unable to load bookings."
-                        : "No bookings found."}
+                        ? t("Unable to load bookings.", "تعذر تحميل الحجوزات.")
+                        : t("No bookings found.", "لا توجد حجوزات.")}
                   </td>
                 </tr>
               ) : (
                 bookings.map((booking) => {
-                  const status = getStatus(booking.status);
+                  const status = getStatus(booking.status, ar);
                   const amount = Number(booking.amount);
 
                   return (
-                    <tr key={booking.booking_number}>
+                    <tr key={booking.id ?? booking.booking_number}>
 
                       <td>{booking.booking_number ?? "—"}</td>
 
@@ -504,7 +532,7 @@ export default function AdminDashboard() {
                           </span>
 
                           <span className="booking-customer-name">
-                            {booking.customer || "Unknown Customer"}
+                            {booking.customer || t("Unknown Customer", "عميل غير معروف")}
                           </span>
                         </div>
                       </td>

@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import {
     Building2, CircleCheck, ShieldCheck, Clock,
     Plus, Search, RotateCcw, Eye, Pencil, Trash2,
-    ChevronLeft, ChevronRight, Save
+    Save
 } from "lucide-react";
 
 import Swal from "sweetalert2";
@@ -11,6 +11,10 @@ import "sweetalert2/dist/sweetalert2.min.css";
 
 import DashboardStatCard from "../../components/dashboard/DashboardStatCard";
 import ManagementModal from "../../components/management/ManagementModal";
+import ManagementPagination from "../../components/management/ManagementPagination";
+import useAdminCatalogLanguage from "../../hooks/useAdminCatalogLanguage";
+import { catalogName, catalogPageSizes, catalogPageSize, validCatalogCoordinates } from "../../utils/adminCatalogRules.mjs";
+import { listingText, listingDeleteReason } from "../../utils/adminListingsRules.mjs";
 
 import {
     getBusinesses, getBusiness, createBusiness,
@@ -41,40 +45,43 @@ function getError(error) {
         : data?.message ?? "Something went wrong. Please try again.";
 }
 
-function showError(error) {
+function showError(error, language = "en") {
+    const t = text => listingText(language, text);
     return Swal.fire({
         icon: "error",
-        title: "Error",
-        text: getError(error),
+        title: t("Error"),
+        text: t(getError(error)),
         confirmButtonColor: "#197653"
     });
 }
 
-function showSuccess(message) {
+function showSuccess(message, language = "en") {
+    const t = text => listingText(language, text);
     return Swal.fire({
         icon: "success",
-        title: "Success",
-        text: message,
+        title: t("Success"),
+        text: t(message),
         confirmButtonColor: "#197653"
     });
 }
 
-function Badge({ value }) {
+function Badge({ value, language = "en" }) {
+    const t = text => listingText(language, text);
     return (
         <span className={`management-badge ${badgeColor(value)}`}>
-            {formatLabel(value)}
+            {t(formatLabel(value))}
         </span>
     );
 }
 
 function SelectField({
     name, label, value, onChange, options,
-    placeholder, required = false, disabled = false
-}) {
+    placeholder, required = false, disabled = false, language = "en" }) {
+    const t = text => listingText(language, text);
     return (
         <div className="col-md-6">
             <label className="form-label" htmlFor={`business-${name}`}>
-                {label}{required ? " *" : ""}
+                {t(label)}{required ? " *" : ""}
             </label>
 
             <select
@@ -86,7 +93,7 @@ function SelectField({
                 required={required}
                 disabled={disabled}
             >
-                {placeholder && <option value="">{placeholder}</option>}
+                {placeholder && <option value="">{t(placeholder)}</option>}
 
                 {options.map(option => (
                     <option
@@ -94,15 +101,15 @@ function SelectField({
                         value={typeof option === "string" ? option : option.id}
                     >
                         {typeof option === "string"
-                            ? formatLabel(option)
-                            : option.label}
+                            ? t(formatLabel(option))
+                            : t(option.label)}
                     </option>
                 ))}
             </select>
 
             {name === "owner_id" && (
                 <small className="text-muted">
-                    Required for commercial businesses.
+                    {t("Required for commercial businesses.")}
                 </small>
             )}
         </div>
@@ -113,8 +120,8 @@ function TextField({
     name, label, value, onChange,
     required = false, maxLength,
     type = "text", rows, min, max,
-    placeholder, rtl = false
-}) {
+    placeholder, rtl = false, language = "en" }) {
+    const t = text => listingText(language, text);
     const props = {
         id: `business-${name}`,
         name,
@@ -122,7 +129,7 @@ function TextField({
         onChange,
         required,
         maxLength,
-        placeholder,
+        placeholder: placeholder ? t(placeholder) : undefined,
         className: "form-control",
         dir: rtl ? "rtl" : undefined
     };
@@ -130,7 +137,7 @@ function TextField({
     return (
         <div className="col-md-6">
             <label className="form-label" htmlFor={props.id}>
-                {label}{required ? " *" : ""}
+                {t(label)}{required ? " *" : ""}
             </label>
 
             {rows ? (
@@ -149,10 +156,10 @@ function TextField({
 }
 
 function BusinessForm({
-    business, owners, categories, locations, onClose, onSaved
-}) {
+    business, owners, categories, locations, onClose, onSaved, language = "en" }) {
+    const t = text => listingText(language, text);
     const editing = Boolean(business);
-    const locked = ownershipLocked(business);
+    const locked = ownershipLocked(business) || business?.has_related_activity === true;
 
     const [form, setForm] = useState(() => makeBusinessForm(business));
     const [busy, setBusy] = useState(false);
@@ -184,9 +191,9 @@ function BusinessForm({
 
     function text(name, label, options = {}) {
         return (
-            <TextField
+            <TextField language={language}
                 name={name}
-                label={label}
+                label={t(label)}
                 value={form[name]}
                 onChange={change}
                 {...options}
@@ -196,9 +203,9 @@ function BusinessForm({
 
     function select(name, label, options, extra = {}) {
         return (
-            <SelectField
+            <SelectField language={language}
                 name={name}
-                label={label}
+                label={t(label)}
                 value={form[name]}
                 onChange={change}
                 options={options}
@@ -215,7 +222,7 @@ function BusinessForm({
         setError("");
 
         if (requiresOwner(form.type) && !form.owner_id) {
-            setError("An owner is required for commercial businesses.");
+            setError(t("An owner is required for commercial businesses."));
             return;
         }
 
@@ -223,22 +230,26 @@ function BusinessForm({
             editing && form.status === "active"
             && !canActivate(form.type, business.verification_status)
         ) {
-            setError("Commercial businesses must be verified before activation.");
+            setError(t("Commercial businesses must be verified before activation."));
             return;
         }
 
+        if (!validCatalogCoordinates(form.latitude, form.longitude)) {
+            setError(t("Provide both valid coordinates or clear both."));
+            return;
+        }
         setBusy(true);
 
         try {
             if (editing) {
                 const confirmation = await Swal.fire({
                     target: document.querySelector(".modal.show") ?? document.body,
-                    title: "Save changes?",
-                    text: "Are you sure you want to update this business?",
+                    title: t("Save changes?"),
+                    text: t("Are you sure you want to update this business?"),
                     icon: "question",
                     showCancelButton: true,
-                    confirmButtonText: "Yes, Save Changes",
-                    cancelButtonText: "Cancel",
+                    confirmButtonText: t("Yes, Save Changes"),
+                    cancelButtonText: t("Cancel"),
                     confirmButtonColor: "#197653",
                     cancelButtonColor: "#6c757d",
                     reverseButtons: true,
@@ -255,7 +266,7 @@ function BusinessForm({
                 : await createBusiness(payload);
 
             onSaved(editing);
-            void showSuccess(response.message);
+            void showSuccess(response.message, language);
         } catch (requestError) {
             setError(getError(requestError));
         } finally {
@@ -264,8 +275,8 @@ function BusinessForm({
     }
 
     return (
-        <ManagementModal
-            title={editing ? "Edit Business" : "Add Business"}
+        <ManagementModal language={language}
+            title={editing ? t("Edit Business") : t("Add Business")}
             onClose={onClose}
             busy={busy}
             large
@@ -275,87 +286,87 @@ function BusinessForm({
                     <div className="modal-body">
                         {error && (
                             <div className="alert alert-danger" role="alert">
-                                {error}
+                                {t(error)}
                             </div>
                         )}
 
                         <fieldset disabled={busy}>
-                            <h6 className="fw-bold mb-3">Basic Information</h6>
+                            <h6 className="fw-bold mb-3">{t("Basic Information")}</h6>
 
                             <div className="row g-3">
-                                {text("name_en", "English Name", {
+                                {text("name_en", t("English Name"), {
                                     required: true, maxLength: 200
                                 })}
 
-                                {text("name_ar", "Arabic Name", {
+                                {text("name_ar", t("Arabic Name"), {
                                     maxLength: 200, rtl: true
                                 })}
 
-                                {text("slug", "Slug", {
+                                {text("slug", t("Slug"), {
                                     maxLength: 200,
-                                    placeholder: "Generated automatically"
+                                    placeholder: t("Generated automatically")
                                 })}
 
-                                {select("type", "Business Type", businessTypes, {
+                                {select("type", t("Business Type"), businessTypes, {
                                     required: true, disabled: locked
                                 })}
 
-                                {select("owner_id", "Owner", ownerOptions, {
-                                    placeholder: "Select Owner",
+                                {select("owner_id", t("Owner"), ownerOptions, {
+                                    placeholder: t("Select Owner"),
                                     required: requiresOwner(form.type),
                                     disabled: locked
                                 })}
 
-                                {select("category_id", "Category",
+                                {select("category_id", t("Category"),
                                     categories.map(item => ({
-                                        id: item.id, label: item.name_en
+                                        id: item.id, label: catalogName(item, language)
                                     })), {
-                                        placeholder: "Select Category",
+                                        placeholder: t("Select Category"),
                                         required: true
                                     }
                                 )}
 
-                                {select("location_id", "Location",
+                                {select("location_id", t("Location"),
                                     locations.map(item => ({
                                         id: item.id,
-                                        label: `${item.name_en} — ${formatLabel(item.type)}`
+                                        label: `${catalogName(item, language)} — ${t(formatLabel(item.type))}`
                                     })), {
-                                        placeholder: "Select Location",
+                                        placeholder: t("Select Location"),
                                         required: true
                                     }
                                 )}
 
                                 {editing && select(
-                                    "status", "Status", businessStatuses
+                                    "status", t("Status"), businessStatuses
                                 )}
 
-                                {text("description_en", "English Description", {
+                                {text("description_en", t("English Description"), {
                                     rows: 3, maxLength: 5000
                                 })}
 
-                                {text("description_ar", "Arabic Description", {
+                                {text("description_ar", t("Arabic Description"), {
                                     rows: 3, maxLength: 5000, rtl: true
                                 })}
                             </div>
 
                             <hr className="my-4" />
 
-                            <h6 className="fw-bold mb-3">Contact Information</h6>
+                            <h6 className="fw-bold mb-3">{t("Contact Information")}</h6>
 
                             <div className="row g-3">
-                                {text("phone", "Phone", {
+                                {text("phone", t("Phone"), {
                                     type: "tel", maxLength: 20
                                 })}
 
-                                {text("email", "Email", {
+                                {text("email", t("Email"), {
                                     type: "email", maxLength: 255
                                 })}
 
-                                {text("address_en", "English Address", {
+                                {text("address_en", t("English Address"), {
                                     rows: 2, maxLength: 1000
                                 })}
 
-                                {text("address_ar", "Arabic Address", {
+                                {text("address_ar", t("Arabic Address"), {
                                     rows: 2, maxLength: 1000, rtl: true
                                 })}
                             </div>
@@ -363,15 +374,15 @@ function BusinessForm({
                             <hr className="my-4" />
 
                             <h6 className="fw-bold mb-3">
-                                Geographic Coordinates
+                                {t("Geographic Coordinates")}
                             </h6>
 
                             <div className="row g-3">
-                                {text("latitude", "Latitude", {
+                                {text("latitude", t("Latitude"), {
                                     type: "number", min: -90, max: 90
                                 })}
 
-                                {text("longitude", "Longitude", {
+                                {text("longitude", t("Longitude"), {
                                     type: "number", min: -180, max: 180
                                 })}
                             </div>
@@ -385,7 +396,7 @@ function BusinessForm({
                             disabled={busy}
                             onClick={close}
                         >
-                            Cancel
+                            {t("Cancel")}
                         </button>
 
                         <button
@@ -394,8 +405,8 @@ function BusinessForm({
                             disabled={busy}
                         >
                             <Save size={17} />
-                            {busy ? "Saving..." : editing
-                                ? "Save Changes" : "Save Business"}
+                            {busy ? t("Saving...") : editing
+                                ? t("Save Changes") : t("Save Business")}
                         </button>
                     </div>
                 </form>
@@ -404,44 +415,45 @@ function BusinessForm({
     );
 }
 
-function BusinessDetails({ business, onClose }) {
+function BusinessDetails({ business, onClose, language = "en" }) {
+    const t = text => listingText(language, text);
     const details = [
-        ["ID", business.id],
-        ["English Name", business.name_en],
-        ["Arabic Name", business.name_ar],
-        ["Slug", business.slug],
-        ["Type", formatLabel(business.type)],
-        ["Owner", ownerName(business.owner)],
-        ["Owner Email", business.owner?.email],
-        ["Owner Phone", business.owner?.phone],
-        ["Category", business.category?.name_en],
-        ["Location", business.location?.name_en],
-        ["Status", formatLabel(business.status)],
-        ["Verification", formatLabel(business.verification_status)],
-        ["Services", business.services_count],
-        ["Reviews", business.reviews_count],
-        ["Offers", business.offers_count],
-        ["Trips", business.trips_count],
-        ["Phone", business.phone],
-        ["Email", business.email],
-        ["English Address", business.address_en],
-        ["Arabic Address", business.address_ar],
-        ["Latitude", business.latitude],
-        ["Longitude", business.longitude],
-        ["English Description", business.description_en],
-        ["Arabic Description", business.description_ar],
-        ["Created At", formatDate(business.created_at)],
-        ["Updated At", formatDate(business.updated_at)]
+        [t("ID"), business.id],
+        [t("English Name"), business.name_en],
+        [t("Arabic Name"), business.name_ar],
+        [t("Slug"), business.slug],
+        [t("Type"), t(formatLabel(business.type))],
+        [t("Owner"), ownerName(business.owner)],
+        [t("Owner Email"), business.owner?.email],
+        [t("Owner Phone"), business.owner?.phone],
+        [t("Category"), catalogName(business.category, language)],
+        [t("Location"), catalogName(business.location, language)],
+        [t("Status"), t(formatLabel(business.status))],
+        [t("Verification"), t(formatLabel(business.verification_status))],
+        [t("Services"), business.services_count],
+        [t("Reviews"), business.reviews_count],
+        [t("Offers"), business.offers_count],
+        [t("Trips"), business.trips_count],
+        [t("Phone"), business.phone],
+        [t("Email"), business.email],
+        [t("English Address"), business.address_en],
+        [t("Arabic Address"), business.address_ar],
+        [t("Latitude"), business.latitude],
+        [t("Longitude"), business.longitude],
+        [t("English Description"), business.description_en],
+        [t("Arabic Description"), business.description_ar],
+        [t("Created At"), formatDate(business.created_at)],
+        [t("Updated At"), formatDate(business.updated_at)]
     ];
 
     return (
-        <ManagementModal title="Business Details" onClose={onClose} large>
+        <ManagementModal language={language} title={t("Business Details")} onClose={onClose} large>
             {close => (
                 <>
                     <div className="modal-body">
                         {details.map(([label, value]) => (
                             <div className="management-detail-row" key={label}>
-                                <strong>{label}</strong>
+                                <strong>{t(label)}</strong>
                                 <span style={{
                                     overflowWrap: "anywhere",
                                     whiteSpace: "pre-wrap"
@@ -458,7 +470,7 @@ function BusinessDetails({ business, onClose }) {
                             className="management-secondary-btn"
                             onClick={close}
                         >
-                            Close
+                            {t("Close")}
                         </button>
                     </div>
                 </>
@@ -468,8 +480,11 @@ function BusinessDetails({ business, onClose }) {
 }
 
 export default function AdminBusinesses() {
+    const { language, toggleLanguage } = useAdminCatalogLanguage();
+    const t = text => listingText(language, text);
     const [filters, setFilters] = useState(emptyFilters);
     const [page, setPage] = useState(1);
+    const [perPage, setPerPage] = useState(10);
     const [version, setVersion] = useState(0);
     const [result, setResult] = useState(null);
     const [loading, setLoading] = useState(true);
@@ -485,7 +500,7 @@ export default function AdminBusinesses() {
                 const data = await getBusinesses({
                     ...filters,
                     search: filters.search.trim(),
-                    page
+                    page, per_page: perPage
                 }, controller.signal);
 
                 if (controller.signal.aborted) return;
@@ -512,7 +527,7 @@ export default function AdminBusinesses() {
             clearTimeout(timer);
             controller.abort();
         };
-    }, [filters, page, version]);
+    }, [filters, page, perPage, version]);
 
     function changeFilter(name, value) {
         setLoading(true);
@@ -557,7 +572,7 @@ export default function AdminBusinesses() {
             const business = await getBusiness(id);
             setModal({ mode, business });
         } catch (requestError) {
-            await showError(requestError);
+            await showError(requestError, language);
         } finally {
             setActionBusy(false);
         }
@@ -570,12 +585,12 @@ export default function AdminBusinesses() {
 
         try {
             const confirmation = await Swal.fire({
-                title: "Delete Business?",
-                text: "Are you sure you want to delete this business?",
+                title: t("Delete Business?"),
+                text: t("Are you sure you want to delete this business?"),
                 icon: "warning",
                 showCancelButton: true,
-                confirmButtonText: "Yes, Delete",
-                cancelButtonText: "Cancel",
+                confirmButtonText: t("Yes, Delete"),
+                cancelButtonText: t("Cancel"),
                 confirmButtonColor: "#dc3545",
                 cancelButtonColor: "#6c757d",
                 reverseButtons: true,
@@ -588,9 +603,9 @@ export default function AdminBusinesses() {
 
             refresh();
 
-            await showSuccess(response.message);
+            await showSuccess(response.message, language);
         } catch (requestError) {
-            await showError(requestError);
+            await showError(requestError, language);
         } finally {
             setActionBusy(false);
         }
@@ -604,28 +619,29 @@ export default function AdminBusinesses() {
     const locations = result?.locations ?? [];
 
     const cards = [
-        ["Total Businesses", "total", Building2, "green", "Registered businesses"],
-        ["Active Businesses", "active", CircleCheck, "gold", "Active business listings"],
-        ["Verified Businesses", "verified", ShieldCheck, "green", "Approved verifications"],
-        ["Pending Verification", "pending", Clock, "gold", "Awaiting verification"]
+        [t("Total Businesses"), "total", Building2, "green", t("Registered businesses")],
+        [t("Active Businesses"), "active", CircleCheck, "gold", t("Active business listings")],
+        [t("Verified Businesses"), "verified", ShieldCheck, "green", t("Approved verifications")],
+        [t("Pending Verification"), "pending", Clock, "gold", t("Awaiting verification")]
     ];
 
     const filterOptions = [
-        ["type", "All Types", businessTypes],
-        ["status", "All Statuses", businessStatuses],
-        ["verification_status", "All Verification Statuses", verificationStatuses],
-        ["category_id", "All Categories", categories],
-        ["location_id", "All Locations", locations]
+        ["type", t("All Types"), businessTypes],
+        ["status", t("All Statuses"), businessStatuses],
+        ["verification_status", t("All Verification Statuses"), verificationStatuses],
+        ["category_id", t("All Categories"), categories],
+        ["location_id", t("All Locations"), locations]
     ];
 
     return (
-        <div id="businessesManagement" className="management-page">
+        <div id="businessesManagement" className="management-page" lang={language} dir={language === "ar" ? "rtl" : "ltr"}>
             <header className="management-header">
                 <div>
-                    <h1>Businesses Management</h1>
-                    <p>Manage businesses, public places and their information.</p>
+                    <h1>{t("Businesses Management")}</h1>
+                    <p>{t("Manage businesses, public places and their information.")}</p>
                 </div>
 
+                <button type="button" className="management-secondary-btn" onClick={toggleLanguage} disabled={actionBusy}>{language === "ar" ? "English" : "العربية"}</button>
                 <button
                     type="button"
                     className="management-primary-btn"
@@ -633,7 +649,7 @@ export default function AdminBusinesses() {
                     onClick={() => setModal({ mode: "create" })}
                 >
                     <Plus size={18} />
-                    Add Business
+                    {t("Add Business")}
                 </button>
             </header>
 
@@ -641,24 +657,27 @@ export default function AdminBusinesses() {
                 {cards.map(([label, key, Icon, color, description]) => (
                     <DashboardStatCard
                         key={key}
-                        label={label}
+                        label={t(label)}
                         value={statistics[key]}
                         icon={Icon}
                         color={color}
-                        description={description}
+                        description={t(description)}
                     />
                 ))}
             </div>
 
             <section className="management-card">
                 <div className="management-filters">
+                    <select className="form-select" aria-label={t("Records per page")} value={perPage} onChange={event => { setPerPage(catalogPageSize(event.target.value)); setPage(1); setLoading(true); setError(""); }}>
+                        {catalogPageSizes.map(size => <option key={size} value={size}>{size}</option>)}
+                    </select>
                     <div className="management-search">
                         <Search
                             size={17}
                             aria-hidden="true"
                             style={{
                                 position: "absolute",
-                                left: 12,
+                                insetInlineStart: 12,
                                 top: "50%",
                                 transform: "translateY(-50%)",
                                 color: "#718078",
@@ -669,8 +688,8 @@ export default function AdminBusinesses() {
                         <input
                             type="search"
                             className="form-control"
-                            placeholder="Search businesses..."
-                            aria-label="Search businesses"
+                            placeholder={t("Search businesses...")}
+                            aria-label={t("Search businesses")}
                             maxLength={200}
                             value={filters.search}
                             onChange={event => changeFilter("search", event.target.value)}
@@ -681,11 +700,11 @@ export default function AdminBusinesses() {
                         <select
                             key={name}
                             className="form-select"
-                            aria-label={placeholder}
+                            aria-label={t(placeholder)}
                             value={filters[name]}
                             onChange={event => changeFilter(name, event.target.value)}
                         >
-                            <option value="">{placeholder}</option>
+                            <option value="">{t(placeholder)}</option>
 
                             {options.map(option => (
                                 <option
@@ -693,7 +712,7 @@ export default function AdminBusinesses() {
                                     value={typeof option === "string" ? option : option.id}
                                 >
                                     {typeof option === "string"
-                                        ? formatLabel(option) : option.name_en}
+                                        ? t(formatLabel(option)) : catalogName(option, language)}
                                 </option>
                             ))}
                         </select>
@@ -705,19 +724,19 @@ export default function AdminBusinesses() {
                         onClick={reset}
                     >
                         <RotateCcw size={16} />
-                        Reset
+                        {t("Reset")}
                     </button>
                 </div>
 
                 {error && (
                     <div className="alert alert-danger" role="alert">
-                        {error}
+                        {t(error)}
                         <button
                             type="button"
                             className="management-secondary-btn ms-3"
                             onClick={refresh}
                         >
-                            Retry
+                            {t("Retry")}
                         </button>
                     </div>
                 )}
@@ -727,11 +746,11 @@ export default function AdminBusinesses() {
                         <thead>
                             <tr>
                                 {[
-                                    "ID", "Business", "Owner", "Category",
-                                    "Location", "Type", "Services",
-                                    "Verification", "Status", "Actions"
+                                    t("ID"), t("Business"), t("Owner"), t("Category"),
+                                    t("Location"), t("Type"), t("Services"),
+                                    t("Verification"), t("Status"), t("Actions")
                                 ].map(label => (
-                                    <th key={label} scope="col">{label}</th>
+                                    <th key={label} scope="col">{t(label)}</th>
                                 ))}
                             </tr>
                         </thead>
@@ -740,9 +759,9 @@ export default function AdminBusinesses() {
                             {loading || error || !businesses.length ? (
                                 <tr>
                                     <td colSpan={10} className="text-center py-4 text-muted">
-                                        {loading ? "Loading businesses..."
-                                            : error ? "Unable to load businesses."
-                                            : "No businesses found."}
+                                        {loading ? t("Loading businesses...")
+                                            : error ? t("Unable to load businesses.")
+                                            : t("No businesses found.")}
                                     </td>
                                 </tr>
                             ) : businesses.map(business => (
@@ -755,27 +774,27 @@ export default function AdminBusinesses() {
                                                 <Building2 size={18} />
                                             </div>
                                             <div>
-                                                <strong>{business.name_en}</strong>
+                                                <strong>{catalogName(business, language)}</strong>
                                                 <small>{business.slug}</small>
                                             </div>
                                         </div>
                                     </td>
 
                                     <td>{ownerName(business.owner)}</td>
-                                    <td>{business.category?.name_en ?? "—"}</td>
-                                    <td>{business.location?.name_en ?? "—"}</td>
-                                    <td>{formatLabel(business.type)}</td>
+                                    <td>{catalogName(business.category, language) ?? "—"}</td>
+                                    <td>{catalogName(business.location, language) ?? "—"}</td>
+                                    <td>{t(formatLabel(business.type))}</td>
                                     <td>{business.services_count ?? 0}</td>
-                                    <td><Badge value={business.verification_status} /></td>
-                                    <td><Badge value={business.status} /></td>
+                                    <td><Badge language={language} value={business.verification_status} /></td>
+                                    <td><Badge language={language} value={business.status} /></td>
 
                                     <td>
                                         <div className="d-flex gap-2">
                                             <button
                                                 type="button"
                                                 className="management-action-btn"
-                                                title="View Business"
-                                                aria-label="View Business"
+                                                title={t("View Business")}
+                                                aria-label={t("View Business")}
                                                 disabled={actionBusy}
                                                 onClick={() => openBusiness(business.id, "view")}
                                             >
@@ -785,8 +804,8 @@ export default function AdminBusinesses() {
                                             <button
                                                 type="button"
                                                 className="management-action-btn"
-                                                title="Edit Business"
-                                                aria-label="Edit Business"
+                                                title={t("Edit Business")}
+                                                aria-label={t("Edit Business")}
                                                 disabled={actionBusy}
                                                 onClick={() => openBusiness(business.id, "edit")}
                                             >
@@ -796,9 +815,9 @@ export default function AdminBusinesses() {
                                             <button
                                                 type="button"
                                                 className="management-action-btn danger"
-                                                title="Delete Business"
-                                                aria-label="Delete Business"
-                                                disabled={actionBusy}
+                                                title={t(listingDeleteReason(business) || "Delete Business")}
+                                                aria-label={t("Delete Business")}
+                                                disabled={actionBusy || Boolean(listingDeleteReason(business))}
                                                 onClick={() => removeBusiness(business)}
                                             >
                                                 <Trash2 size={16} />
@@ -811,48 +830,18 @@ export default function AdminBusinesses() {
                     </table>
                 </div>
 
-                <div className="management-pagination">
-                    <span>
-                        Showing {pagination?.from ?? 0}–{pagination?.to ?? 0}
-                        {" "}of {pagination?.total ?? 0} businesses
-                    </span>
-
-                    <div className="d-flex align-items-center gap-2">
-                        <button
-                            type="button"
-                            className="management-secondary-btn"
-                            aria-label="Previous page"
-                            disabled={loading || Boolean(error) || page <= 1}
-                            onClick={() => changePage(page - 1)}
-                        >
-                            <ChevronLeft size={17} />
-                        </button>
-
-                        <span className="management-current-page">{page}</span>
-
-                        <button
-                            type="button"
-                            className="management-secondary-btn"
-                            aria-label="Next page"
-                            disabled={loading || Boolean(error)
-                                || page >= (pagination?.last_page ?? 1)}
-                            onClick={() => changePage(page + 1)}
-                        >
-                            <ChevronRight size={17} />
-                        </button>
-                    </div>
-                </div>
+                <ManagementPagination pagination={pagination} loading={loading || Boolean(error)} onChange={changePage} language={language} entity="businesses" />
             </section>
 
             {modal?.mode === "view" && (
-                <BusinessDetails
+                <BusinessDetails language={language}
                     business={modal.business}
                     onClose={() => setModal(null)}
                 />
             )}
 
             {(modal?.mode === "create" || modal?.mode === "edit") && (
-                <BusinessForm
+                <BusinessForm language={language}
                     business={modal.business}
                     owners={owners}
                     categories={categories}

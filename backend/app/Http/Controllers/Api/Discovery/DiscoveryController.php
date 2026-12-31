@@ -23,7 +23,10 @@ class DiscoveryController extends Controller
     }
     private function offers(): Builder
     {
-        return Offer::query()->active()->whereIn('business_id',$this->businesses()->select('id'))->where(fn($q)=>$q->whereNull('service_id')->orWhere(fn($q)=>$q->whereIn('service_id',$this->services()->select('id'))->whereHas('service',fn($q)=>$q->whereColumn('services.business_id','offers.business_id'))));
+        $used=Booking::query()->occupyingCapacity()->whereColumn('bookings.offer_id','offers.id')->selectRaw('COUNT(*)');
+        return Offer::query()->active()
+            ->where(fn($q)=>$q->whereNull('usage_limit')->orWhereRaw('('.$used->toSql().') < offers.usage_limit',$used->getBindings()))
+            ->where('discount_value','>',0)->whereIn('offers.business_id',$this->businesses()->select('id'))->where(fn($q)=>$q->whereNull('service_id')->orWhere(fn($q)=>$q->whereIn('service_id',$this->services()->select('id'))->whereHas('service',fn($q)=>$q->whereColumn('services.business_id','offers.business_id'))));
     }
     private function filters(Request $r): array
     {
@@ -152,6 +155,8 @@ class DiscoveryController extends Controller
             'date' => 'sometimes|required|date_format:Y-m-d',
         ]);
         $q = $this->serviceCards();
+        $businessFilter = $r->validate(['business_id' => 'sometimes|integer|min:1']);
+        if (isset($businessFilter['business_id'])) $q->where('business_id', $businessFilter['business_id']);
         $this->search($q, $f);
 
         if (isset($f['category_id'])) {
@@ -251,7 +256,55 @@ class DiscoveryController extends Controller
     }
     public function offerIndex(Request $r)
     {
-        return $this->page($this->offers()->orderBy('ends_at')->orderBy('id'),$this->filters($r));
+        $f=$this->filters($r)+$r->validate(['view'=>'sometimes|in:cards','rank'=>'sometimes|in:discount,ending','offer_id'=>'sometimes|integer|min:1']);
+        $services=$this->services()->where('is_bookable',true)->where('price','>',0)
+            ->where('payment_type','!=','free_reservation')
+            ->whereHas('business',fn($q)=>$q->where('type','commercial'));
+        if(isset($f['location_id'])) {
+            $ids=$this->descendants($f['location_id'],Location::class);
+            $services->whereHas('business',fn($q)=>$q->whereIn('location_id',$ids));
+        }
+        if(isset($f['category_id'])) {
+            $ids=$this->descendants($f['category_id'],Category::class);
+            $services->where(fn($q)=>$q->whereIn('category_id',$ids)->orWhere(fn($q)=>$q->whereNull('category_id')->whereHas('business',fn($q)=>$q->whereIn('category_id',$ids))));
+        }
+        $base='ROUND(deal.price*1000)*offers.minimum_quantity';
+        $cut="CASE WHEN offers.discount_type='percentage' THEN ROUND(($base)*offers.discount_value/100) ELSE ROUND(offers.discount_value*1000) END";
+        $net="(($base)-($cut))";
+        $pairs=$this->offers()->select('offers.id as oid','deal.id as sid')
+            ->joinSub($services->select(['id','business_id','name_en','name_ar','price','capacity']),'deal',function($join){
+                $join->on('deal.business_id','=','offers.business_id')
+                    ->where(fn($q)=>$q->whereNull('offers.service_id')->orWhereColumn('deal.id','offers.service_id'));
+            })
+            ->whereBetween('offers.minimum_quantity',[1,1000])
+            ->where(fn($q)=>$q->whereNull('deal.capacity')->orWhereColumn('deal.capacity','>=','offers.minimum_quantity'))
+            ->whereRaw("($base)<=999999999999 AND ($cut)>0 AND $net>=0")
+            ->selectRaw("($base) as original_fils,$net as final_fils,($cut)/($base) as saving_ratio");
+        if(isset($f['offer_id'])) $pairs->where('offers.id',$f['offer_id']);
+        if(isset($f['q'])){
+            $like='%'.str_replace(['!','%','_'],['!!','!%','!_'],$f['q']).'%';
+            $pairs->where(function($q)use($like){
+                foreach(['offers.title_en','offers.title_ar','deal.name_en','deal.name_ar'] as $column)
+                    $q->orWhereRaw("$column LIKE ? ESCAPE '!'",[$like]);
+                $q->orWhereHas('business',fn($b)=>$b->where(fn($w)=>$w->whereRaw("name_en LIKE ? ESCAPE '!'",[$like])->orWhereRaw("name_ar LIKE ? ESCAPE '!'",[$like])));
+            });
+        }
+        if(isset($f['min_price'])) $pairs->whereRaw("$net>=?",[round($f['min_price']*1000)]);
+        if(isset($f['max_price'])) $pairs->whereRaw("$net<=?",[round($f['max_price']*1000)]);
+        if(!isset($f['view'])){
+            $list=$this->offers()->whereIn('id',(clone $pairs)->select('offers.id'));
+            return $this->page($list->orderBy('ends_at')->orderBy('id'),$f);
+        }
+        $q=Offer::query()->joinSub($pairs,'matches12','matches12.oid','=','offers.id')
+            ->select('offers.*','matches12.sid','matches12.original_fils','matches12.final_fils');
+        if(($f['rank']??'')==='discount') $q->orderByDesc('matches12.saving_ratio');
+        elseif(in_array($f['sort']??'',['price_asc','price_desc'],true)) $q->orderBy('matches12.final_fils',$f['sort']==='price_asc'?'asc':'desc');
+        elseif(($f['sort']??'')==='name') $q->orderBy('offers.title_en');
+        $page=$q->orderBy('offers.ends_at')->orderBy('offers.id')->orderBy('matches12.sid')->paginate($f['per_page']??12);
+        $items=$this->serviceCards()->whereIn('id',$page->getCollection()->pluck('sid'))->get()->keyBy('id');
+        $page->through(fn($o)=>$o->only(['id','title_en','title_ar','description_en','description_ar','minimum_quantity','discount_value','discount_type','ends_at','original_fils','final_fils'])+
+            ['experience'=>$items->has($o->sid)?$this->card($items->get($o->sid)):null]);
+        return response()->json(['success'=>true,'data'=>$page]);
     }
     public function reviews(Request $r,int $business)
     {

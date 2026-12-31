@@ -109,6 +109,11 @@ export default function AuthProvider({ children }) {
                 ...auth,
                 login,
                 logout,
+                refreshProfile: async () => {
+                    const user = await restoreSession();
+                    setAuth({ ...guestState, user });
+                    return user;
+                },
             }}
         >
             {children}

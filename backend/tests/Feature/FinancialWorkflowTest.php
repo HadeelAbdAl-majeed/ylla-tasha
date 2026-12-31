@@ -149,11 +149,46 @@ class FinancialWorkflowTest extends TestCase
         $url='/api/customer/bookings/'.$id.'/pay';
         $this->postJson($url)->assertCreated()->assertJsonPath('data.amount','20.000');
         $this->postJson($url)->assertOk(); $this->assertDatabaseCount('payments',1);
+        $events = $this->getJson('/api/customer/notifications')->assertOk()->assertJsonPath('data.total',2)->json('data.items');
+        $this->assertEqualsCanonicalizing(['payment_sandbox_paid','booking_confirmed'],array_column($events,'event'));
+        $history='/api/customer/payments?scope=booking';
+        $paid=$this->getJson($history.'&status=paid&booking_id='.$id)->assertOk()
+            ->assertJsonPath('data.total',1)->assertJsonPath('data.data.0.booking_id',$id)
+            ->assertJsonPath('data.data.0.amount','20.000')->assertJsonPath('data.data.0.currency','JOD')
+            ->assertJsonPath('data.data.0.is_sandbox',true)->assertJsonPath('data.data.0.refunds',[])
+            ->json('data.data.0');
+        $this->assertArrayNotHasKey('idempotency_key',$paid);
+        $this->assertArrayNotHasKey('provider_reference',$paid);
+        $this->assertArrayNotHasKey('user_id',$paid);
+        $this->assertNotEmpty($paid['booking']['booking_number']);
+        $this->getJson($history.'&status=refunded')->assertOk()->assertJsonPath('data.total',0);
+        $this->getJson($history.'&booking_id=999999')->assertOk()->assertJsonPath('data.total',0);
+        $this->getJson($history.'&page=10001')->assertUnprocessable();
+        $this->getJson($history.'&status=invalid')->assertUnprocessable();
+        $this->getJson('/api/customer/payments?scope=invalid')->assertUnprocessable();
+        $this->getJson($history.'&booking_id=0')->assertUnprocessable();
+        $this->app['auth']->forgetGuards(); $this->actingAs($owner,'web');
+        $this->getJson($history.'&booking_id='.$id)->assertOk()->assertJsonPath('data.total',0);
+        $this->getJson('/api/customer/payments')->assertOk()->assertJsonPath('data.total',0);
         $this->app['auth']->forgetGuards(); $this->actingAs($admin,'web');
         $url='/api/admin/finance/bookings/'.$id.'/refund';
         $this->postJson($url,['reason'=>'Test cancellation'])->assertCreated();
         $this->postJson($url,['reason'=>'Test cancellation'])->assertOk();
         $this->assertDatabaseCount('refunds',1);
         $this->assertDatabaseHas('bookings',['id'=>$id,'status'=>'cancelled']);
+        $this->app['auth']->forgetGuards(); $this->actingAs($customer,'web');
+        $refunded=$this->getJson($history.'&status=refunded')->assertOk()
+            ->assertJsonPath('data.total',1)->assertJsonPath('data.data.0.status','refunded')
+            ->assertJsonPath('data.data.0.refunds.0.amount','20.000')
+            ->assertJsonPath('data.data.0.refunds.0.status','refunded')->json('data.data.0');
+        $this->assertSame($paid['id'],$refunded['id']);
+        $this->assertNotNull($refunded['refunds'][0]['refunded_at']);
+        $events = $this->getJson('/api/customer/notifications')->assertOk()->assertJsonPath('data.total',4)->json('data.items');
+        $this->assertEqualsCanonicalizing(['payment_sandbox_paid','booking_confirmed','payment_sandbox_refunded','booking_cancelled'],array_column($events,'event'));
+        foreach(['processed_by','reason','provider_reference'] as $key) $this->assertArrayNotHasKey($key,$refunded['refunds'][0]);
+        $this->getJson($history.'&status=paid')->assertOk()->assertJsonPath('data.total',0);
+        $this->getJson('/api/customer/payments')->assertOk()->assertJsonPath('data.total',1);
+        $this->assertDatabaseCount('payments',1);
+        $this->assertDatabaseCount('refunds',1);
     }
 }

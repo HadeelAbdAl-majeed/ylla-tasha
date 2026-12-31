@@ -146,7 +146,20 @@ class PlannerWorkflowTest extends TestCase
         $url='/api/customer/plans';
         $v=['location_id'=>$b->location_id,'plan_type'=>'budget_challenge','prompt'=>'Tour','language'=>'en','budget'=>20,'participants_count'=>2,'starts_at'=>now()->addDay()->toDateTimeString(),'ends_at'=>now()->addDays(3)->toDateTimeString()];
         $this->actingAs($customer,'web');
-        $this->postJson($url,array_merge($v,['budget'=>19]))->assertStatus(422);
+        $this->postJson($url,array_merge($v,['budget'=>19]))->assertStatus(422)
+            ->assertJsonPath('reason','budget')->assertJsonPath('minimum_group_fils',20000);
+        $this->postJson($url,array_merge($v,['participants_count'=>5,'budget'=>100]))
+            ->assertStatus(422)->assertJsonPath('reason','eligibility');
+        $day=now()->addDays(3)->setTimezone('Asia/Amman')->startOfDay();
+        $later=$slot->replicate();
+        $later->forceFill(['starts_at'=>$day->copy()->addDays(2)->addHours(11)->setTimezone(config('app.timezone')),
+            'ends_at'=>$day->copy()->addDays(2)->addHours(12)->setTimezone(config('app.timezone'))])->save();
+        $window=array_merge($v,['starts_at'=>$day->copy()->addHours(10)->toIso8601String(),
+            'ends_at'=>$day->copy()->addHours(13)->toIso8601String()]);
+        $this->postJson($url,$window)->assertStatus(422)->assertJsonPath('reason','window')
+            ->assertJsonPath('suggested_date',$day->copy()->addDays(2)->toDateString());
+        $this->postJson($url,array_merge($window,['budget'=>19]))->assertStatus(422)->assertJsonPath('suggested_date',null);
+        $this->assertDatabaseMissing('ai_plans',['user_id'=>$customer->id]);
         config(['planner_ai.key'=>'fake-test-key','planner_ai.model'=>'gemini-test']);
         \Illuminate\Support\Facades\Http::preventStrayRequests();
         \Illuminate\Support\Facades\Http::fake(['https://generativelanguage.googleapis.com/*'=>\Illuminate\Support\Facades\Http::response(['candidates'=>[['content'=>['parts'=>[['text'=>json_encode(['slot_ids'=>[$slot->id]])]]]]]])]);

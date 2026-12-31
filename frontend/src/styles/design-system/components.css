@@ -1,0 +1,86 @@
+/* Opt-in classes: no resets or global type/layout rules.
+   Import font assets already used by the public theme. */
+@import "@fontsource/plus-jakarta-sans/400.css";
+@import "@fontsource/plus-jakarta-sans/500.css";
+@import "@fontsource/plus-jakarta-sans/600.css";
+@import "@fontsource/plus-jakarta-sans/700.css";
+@import "@fontsource/plus-jakarta-sans/800.css";
+@import "@fontsource/ibm-plex-sans-arabic/400.css";
+@import "@fontsource/ibm-plex-sans-arabic/500.css";
+@import "@fontsource/ibm-plex-sans-arabic/600.css";
+@import "@fontsource/ibm-plex-sans-arabic/700.css";
+
+:where(.yt-ds-button, .yt-ds-field, .yt-ds-card, .yt-ds-badge, .yt-ds-state) {
+    box-sizing: border-box;
+    font-family: var(--yt-ds-font);
+    color: var(--yt-ds-ink);
+}
+:where(.yt-ds-button, .yt-ds-field, .yt-ds-card, .yt-ds-badge, .yt-ds-state):lang(ar),
+[dir="rtl"] :where(.yt-ds-button, .yt-ds-field, .yt-ds-card, .yt-ds-badge, .yt-ds-state) {
+    --yt-ds-font: var(--yt-ds-font-ar);
+}
+.yt-ds-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--yt-ds-space-2);
+    min-height: var(--yt-ds-control-height);
+    max-width: 100%;
+    padding: 10px 20px;
+    border: 1px solid transparent;
+    border-radius: var(--yt-ds-radius-control);
+    background: var(--yt-ds-primary);
+    color: var(--yt-ds-surface);
+    font: 700 var(--yt-ds-sm)/1.45 var(--yt-ds-font);
+    cursor: pointer;
+    text-align: center;
+    text-decoration: none;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+.yt-ds-button[data-variant="primary"]:hover:not(:disabled) { background: var(--yt-ds-primary-hover); }
+.yt-ds-button[data-variant="outline"] { background: var(--yt-ds-surface); color: var(--yt-ds-primary); border-color: var(--yt-ds-primary); }
+.yt-ds-button[data-variant="outline"]:hover:not(:disabled) { background: var(--yt-ds-soft); }
+.yt-ds-button[data-variant="accent"] { background: var(--yt-ds-accent); color: var(--yt-ds-deep); }
+.yt-ds-button[data-variant="accent"]:hover:not(:disabled) { filter: brightness(.96); }
+.yt-ds-button[data-variant="danger"] { background: var(--yt-ds-danger); color: var(--yt-ds-surface); }
+.yt-ds-button:disabled { background: var(--yt-ds-border); border-color: var(--yt-ds-border); color: var(--yt-ds-muted); cursor: not-allowed; }
+.yt-ds-button:focus-visible, .yt-ds-input:focus-visible {
+    outline: 3px solid var(--yt-ds-primary);
+    outline-offset: 3px;
+    box-shadow: 0 0 0 3px var(--yt-ds-surface);
+}
+.yt-ds-field { display: grid; gap: 6px; min-width: 0; font-size: var(--yt-ds-sm); }
+.yt-ds-label { font-weight: 600; }
+.yt-ds-input {
+    box-sizing: border-box;
+    min-height: var(--yt-ds-control-height);
+    width: 100%;
+    min-width: 0;
+    border: 1px solid var(--yt-ds-control-border);
+    border-radius: var(--yt-ds-radius-control);
+    padding: 10px 12px;
+    font: 400 var(--yt-ds-md)/1.4 var(--yt-ds-font);
+    color: var(--yt-ds-ink);
+    background: var(--yt-ds-surface);
+}
+.yt-ds-input:disabled { background: var(--yt-ds-neutral-bg); cursor: not-allowed; }
+.yt-ds-input[aria-invalid="true"] { border-color: var(--yt-ds-danger); }
+.yt-ds-help, .yt-ds-error { font-size: var(--yt-ds-xs); margin: 0; color: var(--yt-ds-muted); }
+.yt-ds-error { color: var(--yt-ds-danger); }
+.yt-ds-card, .yt-ds-state {
+    border: 1px solid var(--yt-ds-border);
+    border-radius: var(--yt-ds-radius-panel);
+    padding: var(--yt-ds-space-6);
+    background: var(--yt-ds-surface);
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+.yt-ds-state { display: grid; gap: var(--yt-ds-space-3); justify-items: start; }
+.yt-ds-state p { color: var(--yt-ds-muted); margin: 0; }
+.yt-ds-state[data-tone="error"] { border-color: var(--yt-ds-danger); }
+.yt-ds-state[data-tone="error"] strong { color: var(--yt-ds-danger); }
+.yt-ds-badge { display: inline-flex; align-items: center; padding: 5px 11px; border-radius: var(--yt-ds-radius-pill); font-size: var(--yt-ds-xs); line-height: 1.5; font-weight: 700; background: var(--yt-ds-neutral-bg); color: var(--yt-ds-muted); }
+.yt-ds-badge[data-tone="success"] { color: var(--yt-ds-success); background: var(--yt-ds-soft); }
+.yt-ds-badge[data-tone="warning"] { color: var(--yt-ds-warning); background: var(--yt-ds-warning-bg); }
+.yt-ds-badge[data-tone="danger"] { color: var(--yt-ds-danger); background: var(--yt-ds-danger-bg); }

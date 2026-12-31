@@ -1,0 +1,131 @@
+.yt-public .yt-account {
+    width: min(var(--yt-ds-container), calc(100% - 48px));
+    margin-inline: auto; padding-block: 25px 64px; min-height: 60vh;
+    color: var(--yt-ds-ink); font-family: var(--yt-ds-font-en);
+}
+.yt-public[dir="rtl"] .yt-account { font-family: var(--yt-ds-font-ar); }
+.yt-public .yt-account :is(h1,h2,h3) { font-family: inherit !important; color: var(--yt-ds-deep); line-height: 1.25; overflow-wrap: anywhere; }
+.yt-public .yt-account-crumb { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; font-size: 13px; color: var(--yt-ds-muted); margin-bottom: 21px; }
+.yt-public[dir="rtl"] .yt-account-crumb > span:not([aria-current]) { transform: scaleX(-1); }
+.yt-public .yt-account-crumb [aria-current] { font-weight: 700; color: var(--yt-ds-deep); }
+.yt-public .yt-account-layout { display: grid; grid-template-columns: 240px minmax(0,1fr); align-items: start; gap: 28px; }
+.yt-public .yt-account-content { min-width: 0; }
+.yt-public .yt-account-side { padding: 13px; background: var(--yt-ds-surface); border: 1px solid var(--yt-ds-border); border-radius: var(--yt-ds-radius-panel); position: sticky; top: 24px; min-width: 0; }
+.yt-public .yt-account-profile { display: flex; gap: 10px; align-items: center; padding: 9px 7px 18px; margin-bottom: 10px; border-bottom: 1px solid var(--yt-ds-border); }
+.yt-public .yt-account-profile b { overflow-wrap: anywhere; }
+.yt-public .yt-account-profile small, .yt-public .yt-account-count small { display: block; color: var(--yt-ds-muted); font-size: 12px; }
+.yt-public .yt-account-side nav { display: grid; gap: 4px; }
+.yt-public .yt-account-side nav a { display: flex; align-items: center; gap: 11px; padding: 12px; border-radius: 9px; min-height: 44px; font-size: 14px; color: var(--yt-ds-muted); font-weight: 700; }
+.yt-public .yt-account-side nav a:is(.active,:hover) { background: var(--yt-ds-soft); color: var(--yt-ds-primary); }
+.yt-public .yt-account-icon { width: 44px; height: 44px; display: grid; place-items: center; flex: none; border-radius: 11px; background: var(--yt-ds-soft); color: var(--yt-ds-primary); }
+.yt-public .yt-account-welcome { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 23px; }
+.yt-public .yt-account-welcome h1 { font-size: clamp(30px,3.6vw,44px); }
+.yt-public .yt-account-welcome p { color: var(--yt-ds-muted); margin-top: 7px; font-size: 15px; }
+.yt-public .yt-account-button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; border: 1px solid var(--yt-ds-primary); border-radius: var(--yt-ds-radius-control); padding: 11px 16px; min-height: 47px; background: var(--yt-ds-primary); color: var(--yt-ds-surface); font-size: 14px; font-weight: 700; text-align: center; }
+.yt-public .yt-account-button:not(:disabled):hover { color: var(--yt-ds-surface); background: var(--yt-ds-primary-hover); }
+.yt-public .yt-account-button.outline { background: var(--yt-ds-surface); color: var(--yt-ds-primary); border-color: var(--yt-ds-control-border); }
+.yt-public .yt-account-button.compact { font-size: 12px; padding: 8px 12px; min-height: 44px; }
+.yt-public .yt-account-button.danger { color: var(--yt-ds-surface); background: var(--yt-ds-danger); border-color: var(--yt-ds-danger); }
+.yt-public .yt-account-button.danger.outline { color: var(--yt-ds-danger); background: var(--yt-ds-surface); border-color: var(--yt-ds-danger); }
+.yt-public .yt-account-button.danger:not(:disabled):hover { color: var(--yt-ds-surface); background: var(--yt-ds-danger); }
+.yt-public .yt-account-button:disabled { color: var(--yt-ds-muted); background: var(--yt-ds-neutral-bg); border-color: var(--yt-ds-border); }
+.yt-public[dir="rtl"] .yt-account .lucide-arrow-right { transform: rotate(180deg); }
+.yt-public .yt-account-counts { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 14px; margin-bottom: 25px; }
+.yt-public .yt-account-count { display: flex; align-items: center; gap: 13px; min-width: 0; padding: 18px; border: 1px solid var(--yt-ds-border); border-radius: 14px; background: var(--yt-ds-surface); }
+.yt-public .yt-account-count:hover { border-color: var(--yt-ds-primary); }
+.yt-public .yt-account-count strong { display: block; font-size: 26px; line-height: 1.2; color: var(--yt-ds-deep); }
+.yt-public .yt-account-count small { margin-top: 4px; }
+.yt-public .yt-account-section { margin-top: 24px; }
+.yt-public .yt-account-section-heading { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 14px; }
+.yt-public .yt-account-section-heading h2, .yt-public .yt-account-panel h2 { font-size: 23px; }
+.yt-public .yt-account-section-heading a { display: inline-flex; align-items: center; gap: 5px; font-size: 13px; font-weight: 700; color: var(--yt-ds-primary); min-height: 44px; }
+.yt-public .yt-account-bookings { display: grid; gap: 12px; }
+.yt-public .yt-account-booking { display: grid; grid-template-columns: minmax(0,1.3fr) minmax(0,.85fr) auto; gap: 16px; align-items: center; padding: 18px 20px; background: var(--yt-ds-surface); border: 1px solid var(--yt-ds-border); border-radius: 15px; min-width: 0; }
+.yt-public .yt-account-booking-main { display: flex; gap: 13px; align-items: center; min-width: 0; }
+.yt-public .yt-account-thumb { width: 83px; min-height: 77px; display: grid; place-items: center; flex: none; padding: 7px; background: var(--yt-ds-soft); color: var(--yt-ds-primary); font-size: 12px; text-align: center; font-weight: 700; border-radius: 11px; overflow-wrap: anywhere; }
+.yt-public .yt-account-booking-main > div { min-width: 0; }
+.yt-public .yt-account-booking h3 { font-size: 17px; margin-bottom: 3px; }
+.yt-public .yt-account-booking p, .yt-public .yt-account-booking-meta { color: var(--yt-ds-muted); font-size: 13px; overflow-wrap: anywhere; }
+.yt-public .yt-account-booking-meta { display: grid; gap: 4px; min-width: 0; }
+.yt-public .yt-account-booking-meta strong { color: var(--yt-ds-ink); font-size: 16px; }
+.yt-public .yt-account-booking-action { display: grid; justify-items: end; gap: 9px; min-width: 0; }
+.yt-public .yt-account-status { display: inline-flex; align-items: center; gap: 5px; padding: 5px 10px; border-radius: var(--yt-ds-radius-pill); background: var(--yt-ds-neutral-bg); color: var(--yt-ds-muted); font-size: 12px; font-weight: 700; text-align: center; }
+.yt-public .yt-account-status.status-confirmed { background: var(--yt-ds-soft); color: var(--yt-ds-primary); }
+.yt-public .yt-account-status.status-pending_payment { background: var(--yt-ds-warning-bg); color: var(--yt-ds-warning); }
+.yt-public .yt-account-status.status-cancelled { background: var(--yt-ds-danger-bg); color: var(--yt-ds-danger); }
+.yt-public .yt-account-banner { margin-top: 27px; background: var(--yt-ds-deep); color: var(--yt-ds-surface); border-radius: 16px; padding: 25px; display: flex; justify-content: space-between; gap: 20px; align-items: center; }
+.yt-public .yt-account-banner h2 { color: var(--yt-ds-surface); font-size: 23px; }
+.yt-public .yt-account-banner p { color: #d8e9df; font-size: 14px; margin-top: 7px; }
+.yt-public .yt-account-banner .yt-account-button { background: var(--yt-ds-accent); color: var(--yt-ds-deep); border-color: var(--yt-ds-accent); }
+.yt-public .yt-account-banner .yt-account-button:hover { background: var(--yt-ds-accent); color: var(--yt-ds-deep); text-decoration: underline; }
+.yt-public .yt-account-filters { display: flex; flex-wrap: wrap; gap: 8px; border-bottom: 1px solid var(--yt-ds-border); padding-bottom: 13px; margin-bottom: 14px; }
+.yt-public .yt-account-filters a { display: inline-flex; align-items: center; min-height: 44px; padding: 7px 13px; border: 1px solid var(--yt-ds-border); background: var(--yt-ds-surface); border-radius: var(--yt-ds-radius-pill); color: var(--yt-ds-muted); font-size: 13px; font-weight: 700; }
+.yt-public .yt-account-filters a.active { background: var(--yt-ds-soft); color: var(--yt-ds-primary); border-color: var(--yt-ds-primary); }
+.yt-public .yt-account-result-count { font-size: 13px; color: var(--yt-ds-muted); margin-bottom: 13px; }
+.yt-public .yt-account-empty { padding: 34px 22px; text-align: center; border: 1px solid var(--yt-ds-border); border-radius: var(--yt-ds-radius-panel); background: var(--yt-ds-surface); }
+.yt-public .yt-account-empty .yt-account-icon { margin: 0 auto 12px; }
+.yt-public .yt-account-empty h3 { font-size: 20px; }
+.yt-public .yt-account-empty p { color: var(--yt-ds-muted); margin-block: 8px 16px; }
+.yt-public .yt-account-pagination { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 14px; margin-top: 20px; font-size: 13px; color: var(--yt-ds-muted); }
+.yt-public .yt-account-back { display: inline-flex; align-items: center; font-size: 14px; font-weight: 700; color: var(--yt-ds-primary); min-height: 44px; margin-bottom: 10px; }
+.yt-public .yt-account-panel { margin-bottom: 16px; padding: 24px; border: 1px solid var(--yt-ds-border); border-radius: var(--yt-ds-radius-panel); background: var(--yt-ds-surface); min-width: 0; overflow-wrap: anywhere; }
+.yt-public .yt-account-panel h2 { margin-bottom: 16px; }
+.yt-public .yt-account-panel p { color: var(--yt-ds-muted); font-size: 14px; margin-block: 8px; }
+.yt-public .yt-account-panel > .yt-account-button { margin-top: 12px; }
+.yt-public .yt-account-facts { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; }
+.yt-public .yt-account-facts > div { border: 1px solid var(--yt-ds-border); background: var(--yt-ds-canvas); border-radius: 10px; padding: 13px; }
+.yt-public .yt-account-facts small { display: block; font-size: 12px; color: var(--yt-ds-muted); margin-bottom: 3px; }
+.yt-public .yt-account-facts b { display: block; overflow-wrap: anywhere; font-size: 14px; }
+.yt-public .yt-account .yt-account-note { background: var(--yt-ds-warning-bg); color: var(--yt-ds-warning); padding: 12px; border-radius: var(--yt-ds-radius-control); margin-top: 12px; font-size: 13px; }
+.yt-public .yt-account-confirm { padding: 15px; background: var(--yt-ds-canvas); border: 1px solid var(--yt-ds-border); border-radius: var(--yt-ds-radius-control); }
+.yt-public .yt-account-confirm label { display: block; font-size: 13px; font-weight: 700; margin-top: 12px; }
+.yt-public .yt-account-confirm textarea { display: block; resize: vertical; margin-top: 5px; width: 100%; min-height: 90px; padding: 10px; border: 1px solid var(--yt-ds-control-border); border-radius: var(--yt-ds-radius-control); background: var(--yt-ds-surface); color: var(--yt-ds-ink); }
+.yt-public .yt-account-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+@media(max-width:1100px) {
+    .yt-public .yt-account-layout { grid-template-columns: 210px minmax(0,1fr); gap: 18px; }
+    .yt-public .yt-account-booking { grid-template-columns: minmax(0,1fr) auto; gap: 10px; }
+    .yt-public .yt-account-booking-meta { grid-column: 1; grid-row: 2; padding-inline-start: 96px; }
+    .yt-public .yt-account-booking-action { grid-column: 2; grid-row: 1/3; }
+    .yt-public .yt-account-count { padding: 13px; gap: 9px; }
+}
+@media(max-width:767px) {
+    .yt-public .yt-account { width: calc(100% - 32px); padding-block: 17px 40px; }
+    .yt-public .yt-account-crumb { margin-bottom: 14px; }
+    .yt-public .yt-account-layout { grid-template-columns: minmax(0,1fr); gap: 20px; }
+    .yt-public .yt-account-side { position: static; padding: 10px; }
+    .yt-public .yt-account-profile { display: none; }
+    .yt-public .yt-account-side nav { display: flex; flex-wrap: wrap; gap: 6px; }
+    .yt-public .yt-account-side nav a { flex: 1; justify-content: center; padding: 9px; font-size: 13px; }
+    .yt-public .yt-account-side nav a svg { width: 17px; height: 17px; }
+    .yt-public .yt-account-welcome { align-items: start; flex-wrap: wrap; margin-bottom: 17px; }
+    .yt-public .yt-account-welcome .yt-account-button { min-height: 44px; font-size: 13px; }
+    .yt-public .yt-account-counts { gap: 8px; margin-bottom: 17px; }
+    .yt-public .yt-account-count { display: block; padding: 11px; }
+    .yt-public .yt-account-count .yt-account-icon { width: 34px; height: 34px; margin-bottom: 9px; }
+    .yt-public .yt-account-count .yt-account-icon svg { width: 18px; height: 18px; }
+    .yt-public .yt-account-count strong { font-size: 22px; }
+    .yt-public .yt-account-count small { font-size: 11px; min-height: 30px; }
+    .yt-public .yt-account-section { margin-top: 19px; }
+    .yt-public .yt-account-section-heading h2 { font-size: 20px; }
+    .yt-public .yt-account-booking { padding: 14px; }
+    .yt-public .yt-account-thumb { width: 60px; min-height: 63px; font-size: 11px; }
+    .yt-public .yt-account-booking-main { gap: 9px; }
+    .yt-public .yt-account-booking h3 { font-size: 15px; }
+    .yt-public .yt-account-booking p, .yt-public .yt-account-booking-meta { font-size: 12px; }
+    .yt-public .yt-account-booking-meta { padding-inline-start: 0; }
+    .yt-public .yt-account-booking-meta strong { font-size: 14px; }
+    .yt-public .yt-account-booking-action .yt-account-button { font-size: 11px; padding-inline: 9px; }
+    .yt-public .yt-account-status { font-size: 11px; padding: 5px 8px; }
+    .yt-public .yt-account-banner { align-items: start; flex-direction: column; padding: 20px; }
+    .yt-public .yt-account-panel { padding: 17px; }
+    .yt-public .yt-account-facts { gap: 8px; }
+    .yt-public .yt-account-facts > div { padding: 10px; }
+}
+@media(max-width:345px) {
+    .yt-public .yt-account-booking { grid-template-columns: minmax(0,1fr); }
+    .yt-public .yt-account-booking-action { grid-column: 1; grid-row: 3; justify-items: start; grid-template-columns: auto 1fr; align-items: center; }
+    .yt-public .yt-account-booking-meta { grid-column: 1; grid-row: 2; }
+    .yt-public .yt-account-count { padding: 8px; }
+    .yt-public .yt-account-count small { font-size: 10px; }
+    .yt-public .yt-account-facts { grid-template-columns: minmax(0,1fr); }
+}

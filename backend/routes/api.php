@@ -39,6 +39,9 @@ Route::prefix('customer')
     ->name('api.customer.')
     ->group(function () {
 
+        Route::post('/forgot-password', [\App\Http\Controllers\Api\Customer\PasswordRecoveryController::class, 'forgot'])->middleware('throttle:5,1');
+        Route::post('/reset-password', [\App\Http\Controllers\Api\Customer\PasswordRecoveryController::class, 'reset'])->middleware('throttle:10,1');
+
         // Register customer
         Route::post('/register', [
             CustomerAuthController::class, 'register'
@@ -232,3 +235,12 @@ require __DIR__.'/monetization.php';
 require __DIR__.'/planner.php';
 
 require __DIR__.'/admin_operations.php';
+
+
+// YLLA_GOOGLE_CUSTOMER_AUTH_V1
+Route::prefix('auth/google')->group(function () {
+    Route::post('/start', [\App\Http\Controllers\Api\GoogleAuthController::class, 'start'])->middleware('throttle:10,1');
+    Route::get('/pending', [\App\Http\Controllers\Api\GoogleAuthController::class, 'pending'])->middleware('throttle:30,1');
+    Route::post('/complete', [\App\Http\Controllers\Api\GoogleAuthController::class, 'complete'])->middleware('throttle:5,1');
+    Route::post('/cancel', [\App\Http\Controllers\Api\GoogleAuthController::class, 'cancel'])->middleware('throttle:10,1');
+});

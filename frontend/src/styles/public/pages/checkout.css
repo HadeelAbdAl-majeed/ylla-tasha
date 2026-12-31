@@ -1,0 +1,61 @@
+.yt-public .yt-checkout {
+    width: min(var(--yt-ds-container), calc(100% - 48px));
+    margin-inline: auto; padding-block: 26px 64px; min-height: 60vh;
+    font-family: var(--yt-ds-font-en); color: var(--yt-ds-ink);
+}
+.yt-public[dir="rtl"] .yt-checkout { font-family: var(--yt-ds-font-ar); }
+.yt-public .yt-checkout :is(h1,h2,h3) { font-family: inherit !important; line-height: 1.25; color: var(--yt-ds-deep); overflow-wrap: anywhere; }
+.yt-public .yt-checkout-crumb { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 13px; color: var(--yt-ds-muted); }
+.yt-public .yt-checkout-crumb [aria-current] { color: var(--yt-ds-deep); font-weight: 700; }
+.yt-public .yt-checkout-intro { margin-block: 24px 22px; }
+.yt-public .yt-checkout-intro h1 { font-size: clamp(32px, 4vw, 48px); }
+.yt-public .yt-checkout-intro p { color: var(--yt-ds-muted); margin-top: 8px; }
+.yt-public .yt-checkout-steps { display: flex; align-items: center; gap: 14px; list-style: none; padding: 0 0 20px; margin: 0 0 28px; border-bottom: 1px solid var(--yt-ds-border); }
+.yt-public .yt-checkout-steps li { display: flex; align-items: center; gap: 9px; font-weight: 700; font-size: 14px; color: var(--yt-ds-muted); min-width: 0; }
+.yt-public .yt-checkout-steps li:not(:last-child)::after { content: ""; display: block; width: clamp(18px, 7vw, 100px); height: 1px; background: var(--yt-ds-border); margin-inline-start: 8px; }
+.yt-public .yt-checkout-steps li > span { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; border: 1px solid var(--yt-ds-border); background: var(--yt-ds-surface); flex: none; }
+.yt-public .yt-checkout-steps .current { color: var(--yt-ds-primary); }
+.yt-public .yt-checkout-steps .current > span { color: white; background: var(--yt-ds-primary); border-color: var(--yt-ds-primary); }
+.yt-public .yt-checkout-steps .done > span { background: var(--yt-ds-soft); color: var(--yt-ds-primary); }
+.yt-public .yt-checkout-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(320px, 390px); gap: 26px; align-items: start; }
+.yt-public .yt-checkout-info { display: grid; gap: 16px; min-width: 0; }
+.yt-public .yt-checkout-panel { padding: 25px; background: var(--yt-ds-surface); border: 1px solid var(--yt-ds-border); border-radius: var(--yt-ds-radius-panel); min-width: 0; overflow-wrap: anywhere; }
+.yt-public .yt-checkout-panel h2 { font-size: 22px; margin-bottom: 16px; }
+.yt-public .yt-checkout-panel h3 { font-size: 16px; }
+.yt-public .yt-checkout-panel p { color: var(--yt-ds-muted); font-size: 14px; margin-block: 8px; }
+.yt-public .yt-checkout-panel .yt-checkout-note { background: var(--yt-ds-warning-bg); color: var(--yt-ds-warning); border-radius: var(--yt-ds-radius-control); padding: 14px; margin-top: 16px; }
+.yt-public .yt-checkout-experience { display: flex; gap: 14px; align-items: center; border-bottom: 1px solid var(--yt-ds-border); padding-block: 6px 18px; }
+.yt-public .yt-checkout-thumb { display: grid; place-content: center; flex: 0 0 94px; min-height: 82px; border-radius: 12px; background: var(--yt-ds-soft); color: var(--yt-ds-primary); font-size: 12px; font-weight: 700; text-align: center; padding: 8px; }
+.yt-public .yt-checkout-facts { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 12px; margin-top: 18px; }
+.yt-public .yt-checkout-facts > div { background: var(--yt-ds-canvas); border: 1px solid var(--yt-ds-border); border-radius: 10px; padding: 13px; }
+.yt-public .yt-checkout-facts small { display: block; color: var(--yt-ds-muted); font-size: 12px; margin-bottom: 3px; }
+.yt-public .yt-checkout-facts b { display: block; font-size: 14px; }
+.yt-public .yt-checkout-summary { position: sticky; top: 24px; box-shadow: var(--yt-ds-shadow); }
+.yt-public .yt-checkout-row { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 8px; margin-block: 12px; color: var(--yt-ds-muted); font-size: 14px; }
+.yt-public .yt-checkout-row b { color: var(--yt-ds-ink); }
+.yt-public .yt-checkout-total { border-top: 1px solid var(--yt-ds-border); padding-top: 18px; margin-top: 18px; font-weight: 700; font-size: 16px; color: var(--yt-ds-ink); }
+.yt-public .yt-checkout-total strong { font-size: 25px; color: var(--yt-ds-primary); }
+.yt-public .yt-checkout-button { display: flex; align-items: center; justify-content: center; gap: 8px; color: var(--yt-ds-surface); background: var(--yt-ds-primary); border: 1px solid var(--yt-ds-primary); margin-top: 14px; border-radius: var(--yt-ds-radius-control); min-height: 52px; font-weight: 700; padding: 12px; width: 100%; text-align: center; }
+.yt-public .yt-checkout-button:not(:disabled):hover { background: var(--yt-ds-primary-hover); color: var(--yt-ds-surface); }
+.yt-public .yt-checkout-button.outline { background: var(--yt-ds-surface); color: var(--yt-ds-primary); border-color: var(--yt-ds-control-border); }
+.yt-public .yt-checkout-button:disabled { background: var(--yt-ds-neutral-bg); color: var(--yt-ds-muted); border-color: var(--yt-ds-border); }
+.yt-public .yt-checkout-panel .yt-checkout-secure { display: flex; align-items: center; justify-content: center; gap: 5px; text-align: center; font-size: 12px; margin-top: 12px; }
+.yt-public[dir="rtl"] .yt-checkout-button .lucide-arrow-right { transform: rotate(180deg); }
+@media(max-width: 1000px) {
+    .yt-public .yt-checkout-grid { grid-template-columns: minmax(0,1fr) minmax(290px,330px); gap: 16px; }
+    .yt-public .yt-checkout-panel { padding: 20px; }
+}
+@media(max-width: 767px) {
+    .yt-public .yt-checkout { width: calc(100% - 32px); padding-block: 18px 40px; }
+    .yt-public .yt-checkout-grid { grid-template-columns: minmax(0,1fr); }
+    .yt-public .yt-checkout-summary { position: static; }
+    .yt-public .yt-checkout-panel { padding: 18px; }
+    .yt-public .yt-checkout-steps { gap: 8px; flex-wrap: wrap; margin-bottom: 18px; }
+    .yt-public .yt-checkout-steps li { gap: 5px; font-size: 12px; }
+    .yt-public .yt-checkout-steps li > span { width: 25px; height: 25px; }
+    .yt-public .yt-checkout-steps li:not(:last-child)::after { width: 10px; margin-inline-start: 2px; }
+    .yt-public .yt-checkout-facts { gap: 8px; }
+    .yt-public .yt-checkout-facts > div { padding: 10px; }
+    .yt-public .yt-checkout-thumb { flex-basis: 76px; }
+}
+@media(max-width: 345px) { .yt-public .yt-checkout-facts { grid-template-columns: minmax(0,1fr); } }

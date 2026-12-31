@@ -38,3 +38,19 @@ YLLA_API_ROUTES.json
 
 YLLA_MEGA*.txt
 /backend/public/storage/
+/_backups/
+/reports/
+/storage/
+*.bak
+*.backup
+*.backup-*
+*.unified-backup
+*.center-backup
+*.navbar-backup
+*.before-grid
+*.sql
+client_secret*.json
+phpunit.*isolated.xml
+/backend/YLLA_*_AUDIT*.txt
+/backend/YLLA_SEED_SOURCE_REVIEW.txt
+/backend/*_audit.php

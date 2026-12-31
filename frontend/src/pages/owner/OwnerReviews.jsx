@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from "react";
+import { useOwnerLanguage } from "../../hooks/useOwnerLanguage";
+import { reviewText, reviewName } from "../../utils/ownerReviewPresentation";
 
 import {
     Star,
@@ -12,7 +14,6 @@ import {
 
 import DashboardStatCard from "../../components/dashboard/DashboardStatCard";
 import ManagementModal from "../../components/management/ManagementModal";
-import ManagementPagination from "../../components/management/ManagementPagination";
 
 import {
     getReviews,
@@ -28,6 +29,11 @@ import {
     filterReviews,
     formatReviewDate,
     paginateReviews,
+    reviewScope,
+    ratingBreakdown,
+    orderReviews,
+    replyLength,
+    reviewExcerpt,
 } from "../../utils/ownerReviewRules";
 
 import { getApiError } from "../../utils/management";
@@ -37,13 +43,15 @@ const emptyFilters = {
     rating: "",
     reply: "",
     business: "",
+    order: "newest",
 };
 
-function RatingStars({ rating }) {
+function RatingStars({ rating, ar }) {
+    if (!ratings.includes(Number(rating))) return <span className="text-muted">—</span>;
     return (
         <span
             className="d-inline-flex align-items-center gap-1"
-            aria-label={`${rating} out of 5 stars`}
+            aria-label={ar ? `${rating} من 5 نجوم` : `${rating} out of 5 stars`}
         >
             {ratings.map(value => (
                 <Star
@@ -62,31 +70,27 @@ function RatingStars({ rating }) {
     );
 }
 
-function ReplyBadge({ review }) {
+function ReplyBadge({ review, ar }) {
     return (
-        <span className={`badge ${
-            hasReply(review)
-                ? "text-bg-success"
-                : "text-bg-warning"
-        }`}>
-            {hasReply(review) ? "Replied" : "Unanswered"}
+        <span className={`management-badge ${hasReply(review) ? "success" : "warning"}`}>
+            {reviewText(ar, hasReply(review) ? "Replied" : "Unanswered")}
         </span>
     );
 }
 
-function ReviewModal({ review, editing, onClose, onSaved }) {
+function ReviewModal({ review, editing, ar, t, onClose, onSaved, onEdit }) {
     const [reply, setReply] = useState(review.owner_reply ?? "");
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState("");
 
     const lock = useRef(false);
+    const length = replyLength(reply);
+    const validation = validateReply(reply);
 
     async function submit(event) {
         event.preventDefault();
 
-        if (lock.current || !canReply(review)) return;
-
-        const validation = validateReply(reply);
+        if (!editing || lock.current || !canReply(review)) return;
 
         if (validation) {
             setError(validation);
@@ -117,35 +121,34 @@ function ReviewModal({ review, editing, onClose, onSaved }) {
         ["Review ID", review.id],
         ["Customer ID", review.user_id],
         ["Booking ID", review.booking_id],
-        ["Business", review.business?.name_en
-            ?? `#${review.business_id}`],
+        ["Business", reviewName(review.business, ar) || `#${review.business_id}`],
         ["Service ID", review.service_id ?? "-"],
-        ["Created At", formatReviewDate(review.created_at)],
-        ["Replied At", formatReviewDate(review.replied_at)],
+        ["Created At", formatReviewDate(review.created_at, ar)],
+        ["Replied At", formatReviewDate(review.replied_at, ar)],
     ];
 
     return (
         <ManagementModal
-            title={editing ? "Reply to Review" : "Review Details"}
+            title={t(editing ? (hasReply(review) ? "Edit reply" : "Reply to Review") : "Review Details")}
             onClose={onClose}
             busy={busy}
             large
         >
             {close => (
-                <form onSubmit={submit}>
+                <form onSubmit={submit} dir={ar ? "rtl" : "ltr"}>
                     <div className="modal-body">
 
                         {error && (
                             <div className="alert alert-danger" role="alert">
-                                {error}
+                                {t(error)}
                             </div>
                         )}
 
                         <div className="mb-4">
-                            <RatingStars rating={review.rating} />
+                            <RatingStars rating={review.rating} ar={ar} />
 
                             <div className="mt-2">
-                                <ReplyBadge review={review} />
+                                <ReplyBadge review={review} ar={ar} />
                             </div>
                         </div>
 
@@ -154,14 +157,14 @@ function ReviewModal({ review, editing, onClose, onSaved }) {
                                 className="management-detail-row"
                                 key={label}
                             >
-                                <strong>{label}</strong>
+                                <strong>{t(label)}</strong>
                                 <span>{value ?? "-"}</span>
                             </div>
                         ))}
 
                         <hr />
 
-                        <h6 className="fw-bold">Customer Review</h6>
+                        <h6 className="fw-bold">{t("Customer Review")}</h6>
 
                         <p
                             dir="auto"
@@ -170,7 +173,7 @@ function ReviewModal({ review, editing, onClose, onSaved }) {
                                 overflowWrap: "anywhere",
                             }}
                         >
-                            {review.comment || "No written comment."}
+                            {review.comment || t("No written comment.")}
                         </p>
 
                         <hr />
@@ -181,14 +184,16 @@ function ReviewModal({ review, editing, onClose, onSaved }) {
                                     htmlFor="owner-review-reply"
                                     className="form-label fw-bold"
                                 >
-                                    Your Reply
+                                    {t("Your Reply")}
                                 </label>
 
                                 <textarea
                                     id="owner-review-reply"
                                     className="form-control"
                                     rows={6}
-                                    maxLength={3000}
+                                    maxLength={6000}
+                                    aria-describedby="owner-reply-guidance"
+                                    aria-invalid={length > 3000}
                                     required
                                     dir="auto"
                                     disabled={busy}
@@ -197,16 +202,18 @@ function ReviewModal({ review, editing, onClose, onSaved }) {
                                         setReply(event.target.value);
                                         setError("");
                                     }}
-                                    placeholder="Write a professional reply..."
+                                    placeholder={t("Write a professional reply...")}
                                 />
 
                                 <div className="small text-muted mt-2">
-                                    {reply.length}/3000 characters
+                                    {length}/3000 {t("characters")}
                                 </div>
+                                {length > 3000 && <div className="text-danger small" role="alert">{t(validation)}</div>}
+                                <p id="owner-reply-guidance" className="small text-muted mt-2 mb-0">{t("Replies are public. Do not include private booking details or customer contact information.")}</p>
                             </>
                         ) : (
                             <>
-                                <h6 className="fw-bold">Owner Reply</h6>
+                                <h6 className="fw-bold">{t("Owner Reply")}</h6>
 
                                 <p
                                     dir="auto"
@@ -215,7 +222,7 @@ function ReviewModal({ review, editing, onClose, onSaved }) {
                                         overflowWrap: "anywhere",
                                     }}
                                 >
-                                    {review.owner_reply || "No reply yet."}
+                                    {review.owner_reply || t("No reply yet.")}
                                 </p>
                             </>
                         )}
@@ -229,16 +236,21 @@ function ReviewModal({ review, editing, onClose, onSaved }) {
                             disabled={busy}
                             onClick={close}
                         >
-                            {editing ? "Cancel" : "Close"}
+                            {t(editing ? "Cancel" : "Close")}
                         </button>
 
+                        {!editing && canReply(review) && (
+                            <button type="button" className="management-primary-btn" onClick={onEdit}>
+                                <Reply size={16} />{t(hasReply(review) ? "Edit reply" : "Reply")}
+                            </button>
+                        )}
                         {editing && (
                             <button
                                 type="submit"
                                 className="management-primary-btn"
-                                disabled={busy || !canReply(review)}
+                                disabled={busy || !canReply(review) || Boolean(validation)}
                             >
-                                {busy ? "Saving..." : "Publish Reply"}
+                                {t(busy ? "Saving..." : hasReply(review) ? "Save Reply" : "Publish Reply")}
                             </button>
                         )}
                     </div>
@@ -249,6 +261,8 @@ function ReviewModal({ review, editing, onClose, onSaved }) {
 }
 
 export default function OwnerReviews() {
+    const { ar } = useOwnerLanguage();
+    const t = value => reviewText(ar, value);
     const [records, setRecords] = useState([]);
     const [businesses, setBusinesses] = useState([]);
     const [filters, setFilters] = useState(emptyFilters);
@@ -281,8 +295,11 @@ export default function OwnerReviews() {
         return () => controller.abort();
     }, [version]);
 
-    const statistics = reviewStatistics(records);
-    const filtered = filterReviews(records, filters);
+    const scope = loading || error ? [] : reviewScope(records, filters.business);
+    const statistics = reviewStatistics(scope);
+    const distribution = ratingBreakdown(scope);
+    const selectedBusiness = businesses.find(item => String(item.id) === filters.business);
+    const filtered = orderReviews(filterReviews(scope, filters), filters.order);
     const pagination = paginateReviews(filtered, page);
 
     function refresh() {
@@ -331,24 +348,24 @@ export default function OwnerReviews() {
     ];
 
     return (
-        <div className="management-page">
+        <div className="management-page" dir={ar ? "rtl" : "ltr"}>
             <header className="management-header">
                 <div>
-                    <h1>Reviews Management</h1>
+                    <h1>{t("Reviews Management")}</h1>
 
                     <p>
-                        Monitor customer feedback and respond to reviews.
+                        {t("Monitor customer feedback and respond to reviews.")}
                     </p>
                 </div>
 
                 <button
                     type="button"
                     className="management-primary-btn"
-                    disabled={loading}
+                    disabled={loading || Boolean(modal)}
                     onClick={refresh}
                 >
                     <RotateCcw size={18} />
-                    Refresh Reviews
+                    {t("Refresh Reviews")}
                 </button>
             </header>
 
@@ -356,31 +373,55 @@ export default function OwnerReviews() {
                 {cards.map(([label, key, Icon, color, description]) => (
                     <DashboardStatCard
                         key={key}
-                        label={label}
-                        value={statistics[key]}
+                        label={t(label)}
+                        value={loading || error || (key === "average" && distribution.total === 0) ? null : statistics[key]}
                         icon={Icon}
                         color={color}
-                        description={description}
+                        description={t(description)}
                     />
                 ))}
             </div>
 
+            <section className="management-card p-3 mb-3" aria-busy={loading}>
+                <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                    <h6 className="fw-bold mb-0">{t("Rating breakdown")}</h6>
+                    <span className="small text-muted">{selectedBusiness ? reviewName(selectedBusiness, ar) || `#${selectedBusiness.id}` : t("All Businesses")}</span>
+                </div>
+                <div className="row g-3 align-items-center">
+                    <div className="col-md-4">
+                        <div className="fs-3 fw-bold">{loading || error || !distribution.total ? "—" : statistics.average.toFixed(2)} / 5</div>
+                        <div className="small text-muted">{t("Published ratings")}: {loading || error ? "—" : distribution.total}</div>
+                        <div className="mt-3 fw-semibold">{t("Reply rate")}: {distribution.replyRate == null ? "—" : distribution.replyRate + "%"}</div>
+                    </div>
+                    <div className="col-md-8">
+                        {distribution.rows.map(item => (
+                            <div key={item.rating} className="d-flex align-items-center gap-2 mb-2">
+                                <span className="d-inline-flex align-items-center gap-1" style={{minWidth:44}}>{item.rating}<Star size={14} fill="#D9A441" color="#D9A441" aria-hidden="true"/></span>
+                                <progress className="flex-grow-1" style={{height:10, accentColor:"#D9A441", minWidth:0}} value={item.percent} max={100} aria-label={`${item.rating} ${t("Stars")}: ${item.count}`}/>
+                                <span className="small text-muted" style={{minWidth:32,textAlign:"end"}}>{loading || error ? "—" : item.count}</span>
+                            </div>
+                        ))}
+                    </div>
+                </div>
+            </section>
+
             {notice && (
                 <div className="alert alert-success" role="status">
-                    {notice}
+                    {t(notice)}
                 </div>
             )}
 
             {error && (
                 <div className="alert alert-danger" role="alert">
-                    {error}
+                    {t(error)}
 
                     <button
                         type="button"
                         className="btn btn-sm btn-outline-danger ms-3"
+                        disabled={Boolean(modal)}
                         onClick={refresh}
                     >
-                        Retry
+                        {t("Retry")}
                     </button>
                 </div>
             )}
@@ -391,8 +432,8 @@ export default function OwnerReviews() {
                     <input
                         type="search"
                         className="form-control"
-                        placeholder="Search reviews..."
-                        aria-label="Search reviews"
+                        placeholder={t("Search reviews...")}
+                        aria-label={t("Search reviews")}
                         maxLength={200}
                         value={filters.search}
                         onChange={event =>
@@ -402,187 +443,104 @@ export default function OwnerReviews() {
 
                     <select
                         className="form-select"
-                        aria-label="Filter by business"
+                        aria-label={t("Filter by business")}
                         value={filters.business}
                         onChange={event =>
                             changeFilter("business", event.target.value)
                         }
                     >
-                        <option value="">All Businesses</option>
+                        <option value="">{t("All Businesses")}</option>
 
                         {businesses.map(item => (
                             <option key={item.id} value={item.id}>
-                                {item.name_en}
+                                {reviewName(item, ar) || `#${item.id}`}
                             </option>
                         ))}
                     </select>
 
                     <select
                         className="form-select"
-                        aria-label="Filter by rating"
+                        aria-label={t("Filter by rating")}
                         value={filters.rating}
                         onChange={event =>
                             changeFilter("rating", event.target.value)
                         }
                     >
-                        <option value="">All Ratings</option>
+                        <option value="">{t("All Ratings")}</option>
 
                         {[...ratings].reverse().map(rating => (
                             <option key={rating} value={rating}>
-                                {rating} {rating === 1 ? "Star" : "Stars"}
+                                {rating} {t(rating === 1 ? "Star" : "Stars")}
                             </option>
                         ))}
                     </select>
 
                     <select
                         className="form-select"
-                        aria-label="Filter by reply status"
+                        aria-label={t("Filter by reply status")}
                         value={filters.reply}
                         onChange={event =>
                             changeFilter("reply", event.target.value)
                         }
                     >
-                        <option value="">All Replies</option>
-                        <option value="replied">Replied</option>
-                        <option value="unanswered">Unanswered</option>
+                        <option value="">{t("All Replies")}</option>
+                        <option value="replied">{t("Replied")}</option>
+                        <option value="unanswered">{t("Unanswered")}</option>
                     </select>
 
+                    <select className="form-select" aria-label={t("Sort reviews")} value={filters.order} onChange={event => changeFilter("order", event.target.value)}>
+                        <option value="newest">{t("Newest first")}</option>
+                        <option value="unanswered_first">{t("Unanswered first")}</option>
+                        <option value="lowest">{t("Lowest rating first")}</option>
+                    </select>
                     <button
                         type="button"
                         className="management-secondary-btn"
                         onClick={resetFilters}
                     >
-                        Reset
+                        {t("Reset")}
                     </button>
                 </div>
 
-                <div className="table-responsive">
-                    <table className="table management-table">
-                        <thead>
-                            <tr>
-                                {[
-                                    "ID",
-                                    "Customer",
-                                    "Business",
-                                    "Service",
-                                    "Rating",
-                                    "Comment",
-                                    "Reply Status",
-                                    "Date",
-                                    "Actions",
-                                ].map(label => (
-                                    <th scope="col" key={label}>
-                                        {label}
-                                    </th>
-                                ))}
-                            </tr>
-                        </thead>
-
-                        <tbody>
-                            {loading || error || !pagination.data.length ? (
-                                <tr>
-                                    <td
-                                        colSpan={9}
-                                        className="text-center py-4 text-muted"
-                                    >
-                                        {loading
-                                            ? "Loading reviews..."
-                                            : error
-                                                ? "Unable to load reviews."
-                                                : "No reviews found."}
-                                    </td>
-                                </tr>
-                            ) : pagination.data.map(review => (
-                                <tr key={review.id}>
-                                    <td>{review.id}</td>
-
-                                    <td>#{review.user_id}</td>
-
-                                    <td>
-                                        {review.business?.name_en
-                                            ?? `#${review.business_id}`}
-                                    </td>
-
-                                    <td>
-                                        {review.service_id
-                                            ? `#${review.service_id}`
-                                            : "-"}
-                                    </td>
-
-                                    <td>
-                                        <RatingStars rating={review.rating} />
-                                    </td>
-
-                                    <td>
-                                        <div
-                                            className="text-truncate"
-                                            style={{ maxWidth: 220 }}
-                                            dir="auto"
-                                            title={review.comment ?? ""}
-                                        >
-                                            {review.comment || "-"}
+                <div className="p-3" aria-busy={loading}>
+                    {loading || error || !pagination.data.length ? (
+                        <div className="text-center text-muted py-4" role="status">{t(loading ? "Loading reviews..." : error ? "Unable to load reviews." : "No reviews found.")}</div>
+                    ) : (
+                        <div className="d-grid gap-3">
+                            {pagination.data.map(review => (
+                                <article className="management-card p-3" key={review.id}>
+                                    <div className="d-flex flex-wrap justify-content-between align-items-start gap-2">
+                                        <div style={{minWidth:0}}>
+                                            <strong style={{overflowWrap:"anywhere"}}>{reviewName(review.business, ar) || `#${review.business_id}`}</strong>
+                                            <div className="text-muted small">{t("Review ID")} #{review.id} · {formatReviewDate(review.created_at, ar)}</div>
                                         </div>
-                                    </td>
-
-                                    <td>
-                                        <ReplyBadge review={review} />
-                                    </td>
-
-                                    <td>
-                                        {formatReviewDate(review.created_at)}
-                                    </td>
-
-                                    <td>
-                                        <div className="d-flex gap-2">
-                                            <button
-                                                type="button"
-                                                className="management-action-btn"
-                                                title="View review"
-                                                aria-label="View review"
-                                                onClick={() =>
-                                                    setModal({
-                                                        review,
-                                                        editing: false,
-                                                    })
-                                                }
-                                            >
-                                                <Eye size={16} />
-                                            </button>
-
-                                            <button
-                                                type="button"
-                                                className="management-action-btn"
-                                                title={hasReply(review)
-                                                    ? "Edit reply"
-                                                    : "Reply"}
-                                                aria-label={hasReply(review)
-                                                    ? "Edit reply"
-                                                    : "Reply"}
-                                                disabled={!canReply(review)}
-                                                onClick={() =>
-                                                    setModal({
-                                                        review,
-                                                        editing: true,
-                                                    })
-                                                }
-                                            >
-                                                <Reply size={16} />
-                                            </button>
-                                        </div>
-                                    </td>
-                                </tr>
+                                        <ReplyBadge review={review} ar={ar}/>
+                                    </div>
+                                    <div className="mt-2"><RatingStars rating={review.rating} ar={ar}/></div>
+                                    {review.service_id && <div className="text-muted small mt-1">{t("Service ID")} #{review.service_id}</div>}
+                                    <p className="mb-2 mt-3" dir="auto" style={{whiteSpace:"pre-wrap",overflowWrap:"anywhere"}}>{reviewExcerpt(review.comment) || t("No written comment.")}</p>
+                                    {hasReply(review) && <div className="border rounded p-3 mt-2 mb-3">
+                                        <strong className="small">{t("Owner Reply")}</strong>
+                                        <p className="mb-0 mt-1" dir="auto" style={{whiteSpace:"pre-wrap",overflowWrap:"anywhere"}}>{reviewExcerpt(review.owner_reply)}</p>
+                                    </div>}
+                                    <div className="d-flex flex-wrap gap-2 mt-3">
+                                        <button type="button" className="management-secondary-btn" onClick={() => setModal({review,editing:false})}><Eye size={16}/>{t("View review")}</button>
+                                        {canReply(review) && <button type="button" className="management-primary-btn" onClick={() => setModal({review,editing:true})}><Reply size={16}/>{t(hasReply(review) ? "Edit reply" : "Reply")}</button>}
+                                    </div>
+                                </article>
                             ))}
-                        </tbody>
-                    </table>
+                        </div>
+                    )}
                 </div>
-
-                {!loading && !error && (
-                    <ManagementPagination
-                        pagination={pagination}
-                        loading={loading}
-                        onChange={setPage}
-                        entity="reviews"
-                    />
+                {!loading && !error && pagination.total > 0 && (
+                    <div className="management-pagination">
+                        <span aria-live="polite">{ar ? `عرض ${pagination.from}–${pagination.to} من ${pagination.total}` : `Showing ${pagination.from}–${pagination.to} of ${pagination.total} reviews`}</span>
+                        <div className="d-flex align-items-center gap-2">
+                            <button type="button" className="management-secondary-btn" disabled={pagination.current_page <= 1} onClick={() => setPage(pagination.current_page-1)}>{t("Previous")}</button>
+                            <span>{pagination.current_page}</span>
+                            <button type="button" className="management-secondary-btn" disabled={pagination.current_page >= pagination.last_page} onClick={() => setPage(pagination.current_page+1)}>{t("Next")}</button>
+                        </div>
+                    </div>
                 )}
             </section>
 
@@ -591,6 +549,9 @@ export default function OwnerReviews() {
                     key={`${modal.review.id}-${modal.editing}`}
                     review={modal.review}
                     editing={modal.editing}
+                    ar={ar}
+                    t={t}
+                    onEdit={() => setModal({review:modal.review,editing:true})}
                     onClose={() => setModal(null)}
                     onSaved={saved}
                 />

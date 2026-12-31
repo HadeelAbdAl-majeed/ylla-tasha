@@ -86,3 +86,438 @@
         transform: none;
     }
 }
+
+/* YLLA_PREMIUM_GALLERY_V2 */
+
+.yt-public .yt-home-theme #community-moments {
+    margin-block: 24px;
+    padding-block: 24px 28px;
+}
+
+.yt-public .yt-home-theme #community-moments .yt-gallery-heading {
+    margin-bottom: 22px;
+}
+
+.yt-public .yt-home-theme #community-moments .yt-gallery-heading h2 {
+    font-family: inherit;
+    font-size: clamp(24px,2.6vw,32px);
+    font-weight: 750;
+    letter-spacing: -.025em;
+    line-height: 1.3;
+    color: var(--home-deep);
+}
+
+/* Gallery layout */
+
+.yt-public .yt-home-theme #community-moments .yt-gallery-grid {
+    display: grid;
+    grid-template-columns: repeat(3,minmax(0,1fr));
+    grid-auto-rows: auto;
+    gap: 18px;
+}
+
+.yt-public .yt-home-theme #community-moments .yt-gallery-item {
+    position: relative;
+    isolation: isolate;
+    grid-column: span 1;
+    min-width: 0;
+    aspect-ratio: 4 / 3;
+    overflow: hidden;
+    border-radius: 21px;
+    background: var(--home-soft);
+    box-shadow: 0 6px 22px rgba(13,55,43,.09);
+    transition:
+        transform .3s ease,
+        box-shadow .3s ease;
+}
+
+/* Photography */
+
+.yt-public .yt-home-theme #community-moments .yt-gallery-image-link {
+    position: absolute;
+    inset: 0;
+    display: block;
+    border-radius: inherit;
+    overflow: hidden;
+}
+
+.yt-public .yt-home-theme #community-moments .yt-gallery-item img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center;
+    transition: transform .5s ease;
+}
+
+.yt-public .yt-home-theme #community-moments .yt-gallery-item:first-child img {
+    object-position: center 42%;
+}
+
+/* Gradient for readable captions */
+
+.yt-public .yt-home-theme #community-moments .yt-gallery-item::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    background: linear-gradient(
+        180deg,
+        transparent 35%,
+        rgba(8,38,31,.18) 60%,
+        rgba(8,38,31,.9) 100%
+    );
+}
+
+/* Destination captions */
+
+.yt-public .yt-home-theme #community-moments .yt-gallery-caption {
+    position: absolute;
+    inset-inline: 20px;
+    bottom: 18px;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    pointer-events: none;
+}
+
+.yt-public .yt-home-theme #community-moments .yt-gallery-name {
+    font-family: inherit;
+    font-size: clamp(17px,1.7vw,23px);
+    font-weight: 750;
+    color: #fffdf7;
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+    text-shadow: 0 2px 8px rgba(0,0,0,.3);
+}
+
+.yt-public .yt-home-theme #community-moments .yt-gallery-arrow {
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    width: 39px;
+    height: 39px;
+    border-radius: 50%;
+    background: var(--yt-ds-accent);
+    color: var(--home-deep);
+    font-size: 20px;
+    font-weight: 600;
+    transition:
+        background .25s ease,
+        transform .25s ease;
+}
+
+.yt-public[dir="rtl"] .yt-home-theme #community-moments .yt-gallery-arrow {
+    transform: scaleX(-1);
+}
+
+/* Keyboard focus */
+
+.yt-public .yt-home-theme #community-moments .yt-gallery-image-link:focus-visible {
+    outline: 3px solid var(--yt-ds-accent);
+    outline-offset: -5px;
+    z-index: 3;
+}
+
+/* Premium hover */
+
+@media(hover:hover) and (pointer:fine) {
+
+    .yt-public .yt-home-theme #community-moments .yt-gallery-item:hover {
+        transform: translateY(-4px);
+        box-shadow: 0 14px 32px rgba(13,55,43,.17);
+    }
+
+    .yt-public .yt-home-theme #community-moments .yt-gallery-item:hover img {
+        transform: scale(1.06);
+    }
+
+    .yt-public .yt-home-theme #community-moments .yt-gallery-item:hover .yt-gallery-arrow {
+        background: #fffdf7;
+    }
+}
+
+/* Tablet */
+
+@media(max-width:900px) {
+
+    .yt-public .yt-home-theme #community-moments .yt-gallery-grid {
+        grid-template-columns: repeat(2,minmax(0,1fr));
+        gap: 14px;
+    }
+}
+
+/* Mobile */
+
+@media(max-width:600px) {
+
+    .yt-public .yt-home-theme #community-moments .yt-gallery-grid {
+        gap: 10px;
+    }
+
+    .yt-public .yt-home-theme #community-moments .yt-gallery-item {
+        aspect-ratio: 4 / 5;
+        border-radius: 16px;
+    }
+
+    .yt-public .yt-home-theme #community-moments .yt-gallery-caption {
+        inset-inline: 11px;
+        bottom: 12px;
+        gap: 6px;
+    }
+
+    .yt-public .yt-home-theme #community-moments .yt-gallery-name {
+        font-size: 15px;
+    }
+
+    .yt-public .yt-home-theme #community-moments .yt-gallery-arrow {
+        width: 28px;
+        height: 28px;
+        font-size: 15px;
+    }
+}
+
+/* Accessibility */
+
+@media(prefers-reduced-motion:reduce) {
+
+    .yt-public .yt-home-theme #community-moments * {
+        transition: none !important;
+    }
+
+    .yt-public .yt-home-theme #community-moments .yt-gallery-item:hover,
+    .yt-public .yt-home-theme #community-moments .yt-gallery-item:hover img {
+        transform: none !important;
+    }
+}
+
+/* END YLLA_PREMIUM_GALLERY_V2 */
+
+
+/* YLLA_GALLERY_MASONRY_V3 */
+
+.yt-public .yt-home-theme #community-moments .yt-gallery-grid {
+    display: grid;
+    grid-template-columns: repeat(4,minmax(0,1fr));
+    grid-auto-rows: clamp(170px,17vw,265px);
+    gap: 15px;
+    overflow: visible;
+}
+
+.yt-public .yt-home-theme #community-moments .yt-gallery-item {
+    position: relative;
+    isolation: isolate;
+    grid-column: span 1;
+    aspect-ratio: auto;
+    min-width: 0;
+    margin: 0;
+    border-radius: 21px;
+    overflow: hidden;
+    box-shadow: 0 5px 20px rgba(13,55,43,.08);
+    transition:
+        transform .35s ease,
+        box-shadow .35s ease;
+}
+
+.yt-public .yt-home-theme #community-moments .yt-gallery-wide {
+    grid-column: span 2;
+}
+
+.yt-public .yt-home-theme #community-moments .yt-gallery-image-link {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    padding: 0;
+    border: 0;
+    border-radius: inherit;
+    background: transparent;
+    cursor: zoom-in;
+    overflow: hidden;
+}
+
+.yt-public .yt-home-theme #community-moments .yt-gallery-item img {
+    width: 100%;
+    height: 100%;
+    display: block;
+    object-fit: cover;
+    transition: transform .55s ease;
+}
+
+.yt-public .yt-home-theme #community-moments .yt-gallery-item::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    background: linear-gradient(
+        to bottom,
+        transparent 52%,
+        rgba(8,38,31,.15) 69%,
+        rgba(8,38,31,.78) 100%
+    );
+}
+
+.yt-public .yt-home-theme #community-moments .yt-gallery-caption {
+    position: absolute;
+    inset-inline: 17px;
+    bottom: 15px;
+    z-index: 2;
+    pointer-events: none;
+}
+
+.yt-public .yt-home-theme #community-moments .yt-gallery-name {
+    color: #fffdf7;
+    font-family: inherit;
+    font-size: clamp(16px,1.6vw,23px);
+    font-weight: 700;
+    line-height: 1.3;
+    text-shadow: 0 2px 8px rgba(0,0,0,.35);
+}
+
+.yt-public .yt-home-theme #community-moments .yt-gallery-arrow {
+    display: none;
+}
+
+.yt-public .yt-home-theme #community-moments .yt-gallery-image-link:focus-visible {
+    outline: 3px solid var(--yt-ds-accent);
+    outline-offset: -5px;
+    z-index: 3;
+}
+
+/* Smooth card enlargement */
+
+@media(hover:hover) and (pointer:fine) {
+    .yt-public .yt-home-theme #community-moments .yt-gallery-item:hover {
+        z-index: 5;
+        transform: scale(1.045) translateY(-3px);
+        box-shadow: 0 18px 40px rgba(13,55,43,.20);
+    }
+
+    .yt-public .yt-home-theme #community-moments .yt-gallery-item:hover img {
+        transform: scale(1.09);
+    }
+}
+
+/* Same-page image preview */
+
+.yt-public .yt-gallery-lightbox {
+    position: fixed;
+    inset: 0;
+    margin: auto;
+    width: min(1000px, calc(100% - 32px));
+    max-height: 92dvh;
+    padding: 12px;
+    border: 1px solid var(--yt-ds-border);
+    border-radius: 20px;
+    background: #fcfaf5;
+    color: var(--yt-ds-deep);
+    box-shadow: 0 30px 90px rgba(0,0,0,.35);
+    overflow: auto;
+}
+
+.yt-public .yt-gallery-lightbox:not([open]) {
+    display: none;
+}
+
+.yt-public .yt-gallery-lightbox::backdrop {
+    background: rgba(5,25,20,.88);
+    backdrop-filter: blur(7px);
+}
+
+.yt-public .yt-gallery-lightbox-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    min-height: 50px;
+    padding: 0 8px 10px;
+}
+
+.yt-public .yt-gallery-close {
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    width: 40px;
+    height: 40px;
+    border: none;
+    border-radius: 50%;
+    background: var(--yt-ds-soft);
+    color: var(--yt-ds-deep);
+    font-size: 27px;
+    cursor: pointer;
+}
+
+.yt-public .yt-gallery-full-image {
+    display: block;
+    width: 100%;
+    max-height: 75dvh;
+    object-fit: contain;
+    border-radius: 12px;
+    background: var(--yt-ds-deep);
+}
+
+@media(max-width:700px) {
+    .yt-public .yt-home-theme #community-moments .yt-gallery-grid {
+        grid-template-columns: repeat(2,minmax(0,1fr));
+        grid-auto-rows: clamp(130px,28vw,190px);
+        gap: 10px;
+    }
+
+    .yt-public .yt-home-theme #community-moments .yt-gallery-item {
+        border-radius: 15px;
+    }
+
+    .yt-public .yt-home-theme #community-moments .yt-gallery-name {
+        font-size: 15px;
+    }
+}
+
+@media(prefers-reduced-motion:reduce) {
+    .yt-public .yt-home-theme #community-moments .yt-gallery-item,
+    .yt-public .yt-home-theme #community-moments .yt-gallery-item img {
+        transition: none !important;
+        transform: none !important;
+    }
+}
+
+/* END YLLA_GALLERY_MASONRY_V3 */
+
+
+/* YLLA_GALLERY_HOVER_V5 */
+
+.yt-public .yt-home-theme #community-moments .yt-gallery-grid {
+    overflow: visible;
+}
+
+.yt-public .yt-home-theme #community-moments .yt-gallery-item {
+    transition: transform .4s ease, box-shadow .4s ease;
+}
+
+@media (hover:hover) and (pointer:fine) {
+
+    .yt-public .yt-home-theme #community-moments .yt-gallery-item:hover {
+        position: relative;
+        z-index: 20;
+        transform: scale(1.13) translateY(-5px);
+        box-shadow: 0 22px 50px rgba(13,55,43,.3);
+    }
+
+    .yt-public .yt-home-theme #community-moments .yt-gallery-item:hover img {
+        transform: scale(1.10);
+        transition: transform .6s ease;
+    }
+}
+
+@media (prefers-reduced-motion:reduce) {
+
+    .yt-public .yt-home-theme #community-moments .yt-gallery-item,
+    .yt-public .yt-home-theme #community-moments .yt-gallery-item img {
+        transition: none !important;
+        transform: none !important;
+    }
+}

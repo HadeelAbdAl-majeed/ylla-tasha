@@ -60,3 +60,6 @@ Route::prefix('admin')
             ->name('logout');
 
     });
+
+// YLLA_GOOGLE_CUSTOMER_AUTH_V1
+Route::get('/auth/google/callback', [\App\Http\Controllers\Api\GoogleAuthController::class, 'callback'])->middleware('throttle:20,1');
