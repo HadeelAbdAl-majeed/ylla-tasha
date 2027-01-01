@@ -1,3 +1,4 @@
+import CompactDashboardTable from "../../components/management/CompactDashboardTable";
 import { useEffect, useState } from "react";
 import { Tag, Layers, Eye, RotateCcw } from "lucide-react";
 import DashboardStatCard from "../../components/dashboard/DashboardStatCard";
@@ -40,7 +41,7 @@ function OfferDetails({offer,language,onClose}) {
     </ManagementModal>;
 }
 export default function AdminOffers() {
-    const {language,toggleLanguage}=useAdminCatalogLanguage();
+    const { language }=useAdminCatalogLanguage();
     const t=text=>adminOfferText(language,text);
     const [filters,setFilters]=useState(initialFilters);
     const [page,setPage]=useState(1);
@@ -80,7 +81,7 @@ export default function AdminOffers() {
     return <div className="management-page" lang={language} dir={language==="ar"?"rtl":"ltr"}>
         <header className="management-header">
             <div><h1>{t("Offers Management")}</h1><p>{t("Monitor offer terms, periods and usage limits.")}</p></div>
-            <button type="button" className="management-secondary-btn" onClick={toggleLanguage}>{language==="ar"?"English":"العربية"}</button>
+            
         </header>
         <div className="dashboard-statistics">
             <DashboardStatCard label={t("Matching Offers")} value={blocked?0:pagination?.total??0} icon={Tag} color="green" description={t("Matching offers across all pages")}/>
@@ -100,7 +101,7 @@ export default function AdminOffers() {
                 <button type="button" className="management-secondary-btn" onClick={reset}><RotateCcw size={16}/>{t("Reset")}</button>
             </div>
             {error&&!invalid&&<div className="alert alert-danger" role="alert">{t(error)} <button type="button" className="management-secondary-btn" onClick={refresh}>{t("Retry")}</button></div>}
-            <div className="table-responsive"><table className="table management-table" aria-busy={loading&&!invalid}>
+            <div className="table-responsive"><CompactDashboardTable primaryColumns={[1, 2, 3, 4, 7]} className="table management-table" aria-busy={loading&&!invalid}>
                 <thead><tr>{["ID","Offer","Business","Discount","Ends At","Used Bookings","Remaining Uses","Recorded Status","Period","Actions"].map(label=><th key={label} scope="col">{t(label)}</th>)}</tr></thead>
                 <tbody>{message?<tr><td colSpan={10} className="text-center py-4" role="status">{t(message)}</td></tr>:rows.map(offer=>{
                     const usage=offerUsage(offer);
@@ -113,7 +114,7 @@ export default function AdminOffers() {
                         <td><button type="button" className="management-action-btn" title={t("View Offer")} aria-label={`${t("View Offer")} ${offer.id}`} onClick={()=>setSelected(offer)}><Eye size={16}/></button></td>
                     </tr>;
                 })}</tbody>
-            </table></div>
+            </CompactDashboardTable></div>
             <p className="text-muted small px-3">{t("Validity and usage are snapshots; checkout confirms actual eligibility.")}</p>
             <ManagementPagination pagination={pagination} loading={blocked} onChange={next=>{setPage(next);refresh();}} language={language} entity="offers"/>
         </section>

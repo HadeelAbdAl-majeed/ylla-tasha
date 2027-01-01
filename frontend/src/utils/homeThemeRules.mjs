@@ -1,3 +1,4 @@
+// YLLA_GOVERNORATES_ONLY_V1
 import { destinationExploreUrl, homeExploreUrl } from "./exploreSearchRules.mjs";
 
 const shortcuts = [
@@ -57,8 +58,14 @@ export function homeLocationLabels(locations = [], language = "en") {
 // Public outing search offers governorates, while detailed locations remain available
 // for card addresses, owner forms and the discovery API's descendant-based queries.
 export function governorateLocations(locations = []) {
-    return locations.filter(item => item.type === "governorate")
-        .sort((a, b) => String(a.name_en || a.name_ar).localeCompare(String(b.name_en || b.name_ar), "en"));
+    const names = new Set(["ajloun","amman","aqaba","balqa","irbid","jerash","karak","maan","madaba","mafraq","tafilah","zarqa"]);
+    const seen = new Set();
+    return locations.filter(item => {
+        const key=String(item.name_en||"").trim().toLowerCase();
+        if(item.type!=="governorate"||!names.has(key)||seen.has(key))return false;
+        seen.add(key);
+        return true;
+    }).sort((a,b)=>String(a.name_en).localeCompare(String(b.name_en),"en"));
 }
 
 export function governorateLocationId(locations = [], id = "") {
@@ -66,7 +73,10 @@ export function governorateLocationId(locations = [], id = "") {
     const seen = new Set();
     let item = byId.get(String(id));
     while (item && !seen.has(String(item.id))) {
-        if (item.type === "governorate") return String(item.id);
+        if (item.type === "governorate") {
+            const key=String(item.name_en||"").trim().toLowerCase();
+            return String(governorateLocations(locations).find(x=>String(x.name_en||"").trim().toLowerCase()===key)?.id||"");
+        }
         seen.add(String(item.id));
         item = byId.get(String(item.parent_id));
     }

@@ -1,3 +1,4 @@
+import CompactDashboardTable from "../../components/management/CompactDashboardTable";
 import { useEffect, useRef, useState } from "react";
 import { useOwnerLanguage } from "../../hooks/useOwnerLanguage";
 import { offerText, offerName } from "../../utils/ownerOfferPresentation";
@@ -782,7 +783,7 @@ export default function OwnerOffers() {
 
                 {businessId && !loading && !error && records.length > 0 && <p className="small text-muted px-3 mb-2">{t("Validity reflects dates only; checkout confirms actual eligibility.")}</p>}
                 <div className="table-responsive">
-                    <table className="table management-table" aria-busy={loading}>
+                    <CompactDashboardTable primaryColumns={[1, 2, 4, 7, 8]} className="table management-table" aria-busy={loading}>
                         <thead>
                             <tr>
                                 {[
@@ -874,7 +875,7 @@ export default function OwnerOffers() {
                                 </tr>
                             ))}
                         </tbody>
-                    </table>
+                    </CompactDashboardTable>
                 </div>
 
                 {!loading && !error && filtered.length > 0 && (

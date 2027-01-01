@@ -316,6 +316,16 @@ class VerificationController extends Controller
             ]);
         }
 
+        // Owner approval requires both identity and commercial registration.
+        if ($verification->type === 'owner') {
+            $types = $documents->pluck('document_type');
+            if (!$types->contains('identity') || !$types->contains('business_registration')) {
+                throw ValidationException::withMessages([
+                    'documents' => ['Owner verification requires identity and business registration.'],
+                ]);
+            }
+        }
+
         foreach ($documents as $document) {
 
             if (

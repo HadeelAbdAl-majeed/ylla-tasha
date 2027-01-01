@@ -1,10 +1,14 @@
+import useDashboardLanguage from "../../hooks/useDashboardLanguage";
+
 export default function ManagementPagination({
   pagination,
   loading,
   onChange,
   entity = "records",
-  language = "en",
+  language: requestedLanguage,
 }) {
+  const portalLanguage = useDashboardLanguage();
+  const language = requestedLanguage ?? portalLanguage;
   if (!pagination) return null;
 
   const {

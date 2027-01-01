@@ -61,6 +61,32 @@ class CrossPortalJourneyTest extends TestCase
         $this->actingAs($user->fresh(), 'web');
     }
 
+    public function test_contact_changes_require_correct_current_password(): void
+    {
+        // The class setUp already refuses to migrate any non-isolated test database.
+        // Use separate accounts so contact endpoint rate limits do not overlap.
+        foreach (['email' => Str::uuid().'@example.test', 'phone' => '+962791234567'] as $field => $replacement) {
+            $user = $this->account();
+            $verification = $field.'_verified_at';
+            $user->forceFill([$verification => now()])->save();
+            $original = $user->{$field};
+            $this->switchActor($user);
+            $url = '/api/customer/profile/'.$field;
+
+            $this->patchJson($url, [$field => $replacement])
+                ->assertUnprocessable()->assertJsonValidationErrors('current_password');
+            $this->patchJson($url, [$field => $replacement, 'current_password' => 'WrongTestPassword'])
+                ->assertUnprocessable()->assertJsonValidationErrors('current_password');
+            $this->assertSame($original, $user->fresh()->{$field});
+            $this->assertNotNull($user->fresh()->{$verification});
+
+            $this->patchJson($url, [$field => $replacement, 'current_password' => 'TestPassword123'])
+                ->assertOk()->assertJsonPath('data.'.$field, $replacement);
+            $this->assertSame($replacement, $user->fresh()->{$field});
+            $this->assertNull($user->fresh()->{$verification});
+        }
+    }
+
     public function test_real_cross_portal_domain_journey(): void
     {
         $admin = $this->account('admin');
@@ -75,10 +101,22 @@ class CrossPortalJourneyTest extends TestCase
         // Customer applies for ownership; neither the customer nor a pending applicant can use admin/owner privileges.
         $this->switchActor($applicant);
         $this->getJson('/api/owner/me')->assertForbidden();
+        $this->post('/api/customer/owner-application', [
+            'identity_document' => UploadedFile::fake()->create('identity.pdf', 100, 'application/pdf'),
+        ], ['Accept' => 'application/json'])->assertUnprocessable()->assertJsonValidationErrors('business_registration_document');
+        $this->assertDatabaseMissing('verification_requests', ['user_id' => $applicant->id, 'type' => 'owner']);
+        $this->assertDatabaseHas('users', ['id' => $applicant->id, 'owner_status' => 'not_applied']);
         $ownerRequest = $this->post('/api/customer/owner-application', [
             'identity_document' => UploadedFile::fake()->create('identity.pdf', 100, 'application/pdf'),
+            'business_registration_document' => UploadedFile::fake()->create('registration.pdf', 100, 'application/pdf'),
         ], ['Accept' => 'application/json'])
-            ->assertCreated()->assertJsonPath('owner_status', 'pending')->json('data.id');
+            ->assertCreated()->assertJsonPath('owner_status', 'pending')->assertJsonCount(2, 'data.documents')
+            ->assertJsonMissingPath('data.documents.0.file_path')->assertJsonMissingPath('data.documents.1.file_path')->json('data.id');
+        foreach (['identity', 'business_registration'] as $type) {
+            $document = DB::table('verification_documents')->where('verification_request_id', $ownerRequest)->where('document_type', $type)->first();
+            $this->assertNotNull($document);
+            Storage::disk('local')->assertExists($document->file_path);
+        }
         $this->switchActor($applicant);
         $this->getJson('/api/owner/me')->assertForbidden();
         $this->patchJson('/api/admin/verifications/'.$ownerRequest.'/approve')->assertForbidden();

@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from "react";
-import { ArrowLeft, ArrowRight, Eye, EyeOff, MapPin, LogOut } from "lucide-react";
+import { ArrowLeft, ArrowRight, Eye, EyeOff, MapPin, LogOut, UserRound, Store, Check } from "lucide-react";
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import useAuth from "../../hooks/useAuth";
 import { canAccessPortal, getUserPortal } from "../../utils/authRules";
 import { registerCustomer } from "../../services/authService";
 import { GoogleAuthButton, GoogleAuthCompletion } from "../../components/public/auth/GoogleAuth";
-import { customerAuthPath, customerPayload, customerRequestError, safeCustomerReturn, safeExploreContext, validateCustomer } from "../../utils/customerAuthRules.mjs";
+import { customerPayload, customerRequestError, safeExploreContext, validateCustomer } from "../../utils/customerAuthRules.mjs";
+import { selectedAuthIntent, customerDestination, sharedAuthPath, googleAuthReturn, authenticatedDestination } from "../../utils/unifiedAuthRules.mjs";
 import "../../styles/public/typography.css";
 import "../../styles/public/pages/customer-auth.css";
 
@@ -59,7 +60,27 @@ function AuthField({ name, value, onChange, t, error, type = "text", placeholder
     </div>;
 }
 
-function CustomerAuthForm({ registering, language, t, destination, explore, initialEmail, accountCreated, googleResult }) {
+function PortalChoice({ intent, onChange, disabled, language }) {
+    const ar = language === "ar";
+    const options = [
+        ["customer", UserRound, ar ? "مستخدم" : "User"],
+        ["owner", Store, ar ? "صاحب منشأة" : "Business owner"]
+    ];
+    return <fieldset className="yt-auth-portal" disabled={disabled}>
+        <legend>{ar ? "تسجيل الدخول كـ" : "Sign in as"}</legend>
+        <div className="yt-auth-portal-options">
+            {options.map(([value, Icon, label]) => <label className="yt-auth-portal-option" key={value}>
+                <input type="radio" name="portal_choice" value={value} checked={intent === value} onChange={() => onChange(value)}/>
+                <Icon size={18} aria-hidden="true"/><span>{label}</span>{intent === value && <Check size={14} aria-hidden="true"/>}
+            </label>)}
+        </div>
+        <p className="yt-auth-portal-hint">{intent === "owner"
+            ? (ar ? "ادخل بحسابك نفسه. إذا تمت الموافقة على طلبك ستنتقل إلى لوحة إدارة المنشأة." : "Use your existing account. Approved owners go directly to their dashboard.")
+            : (ar ? "استكشف التجارب واحجز وخطط لطشتك." : "Explore, book experiences and plan your next tasha.")}</p>
+    </fieldset>;
+}
+
+function CustomerAuthForm({ registering, language, t, destination, explore, initialEmail, accountCreated, googleResult, intent, onIntentChange }) {
     const { login } = useAuth();
     const navigate = useNavigate();
     const [form, setForm] = useState({
@@ -87,7 +108,8 @@ function CustomerAuthForm({ registering, language, t, destination, explore, init
     async function submit(event) {
         event.preventDefault();
         if (locked.current || googleBusy) return;
-        const nextErrors = validateCustomer(form, registering, language);
+        const submission = registering ? { ...form, password_confirmation: form.password } : form;
+        const nextErrors = validateCustomer(submission, registering, language);
         setErrors(nextErrors);
         setMessage("");
         if (Object.keys(nextErrors).length) {
@@ -99,7 +121,7 @@ function CustomerAuthForm({ registering, language, t, destination, explore, init
         let created = false;
         try {
             if (registering) {
-                await registerCustomer(customerPayload(form, true, language));
+                await registerCustomer(customerPayload(submission, true, language));
                 created = true;
             }
             await login(customerPayload(form, false, language), "customer");
@@ -107,7 +129,7 @@ function CustomerAuthForm({ registering, language, t, destination, explore, init
         } catch (error) {
             if (!mounted.current) return;
             if (created) {
-                navigate(customerAuthPath("login", destination, explore), {
+                navigate(sharedAuthPath("login", destination, explore, intent), {
                     replace: true, state: { accountCreated: true, email: form.email.trim() }
                 });
             } else {
@@ -127,6 +149,7 @@ function CustomerAuthForm({ registering, language, t, destination, explore, init
     return <>
         <h2 id="customer-auth-title">{registering ? t.registerTitle : t.loginTitle}</h2>
         <p className="yt-auth-subtitle">{registering ? t.registerSub : t.loginSub}</p>
+        {!registering && <PortalChoice intent={intent} onChange={onIntentChange} disabled={submitting || googleBusy} language={language}/>}
         {accountCreated && <p className="yt-auth-success" role="status">{t.created}</p>}
         <form onSubmit={submit} noValidate aria-busy={submitting}>
             {registering && <div className="yt-auth-names">
@@ -136,15 +159,16 @@ function CustomerAuthForm({ registering, language, t, destination, explore, init
             {field("email", { type: "email", placeholder: "you@example.com", autoComplete: "email", maxLength: 255 })}
             {registering && field("phone", { type: "tel", placeholder: "+962 7X XXX XXXX", autoComplete: "tel", maxLength: 20 })}
             {field("password", { type: "password", placeholder: t.passwordPlaceholder, autoComplete: registering ? "new-password" : "current-password", maxLength: 72 })}
-            {registering ? field("password_confirmation", { type: "password", placeholder: t.confirmPlaceholder, autoComplete: "new-password", maxLength: 72 })
-                : <label className="yt-auth-remember"><input type="checkbox" name="remember" checked={form.remember} onChange={change} disabled={submitting || googleBusy} />{t.remember}</label>}
-            {!registering && <p className="yt-auth-switch"><Link to="/forgot-password">{language === "ar" ? "نسيت كلمة المرور؟" : "Forgot password?"}</Link></p>}
+            {!registering && <div className="yt-auth-form-help">
+                <label className="yt-auth-remember"><input type="checkbox" name="remember" checked={form.remember} onChange={change} disabled={submitting || googleBusy} />{t.remember}</label>
+                <Link className="yt-auth-forgot" to="/forgot-password">{language === "ar" ? "نسيت كلمة المرور؟" : "Forgot password?"}</Link>
+            </div>}
             {message && <p className="yt-auth-error" role="alert">{message}</p>}
-            <button type="submit" className="yt-auth-submit" disabled={submitting || googleBusy}>{submitting ? t.working : registering ? t.create : t.signIn}<Arrow size={19} aria-hidden="true" /></button>
+            <button type="submit" className="yt-auth-submit" disabled={submitting || googleBusy}>{submitting ? t.working : registering ? t.create : intent === "owner" ? (language === "ar" ? "دخول صاحب المنشأة" : "Sign in as owner") : t.signIn}<Arrow size={19} aria-hidden="true" /></button>
         </form>
-        <GoogleAuthButton language={language} destination={destination} explore={explore} result={googleResult} disabled={submitting} onBusyChange={setGoogleBusy} />
+        <GoogleAuthButton language={language} destination={googleAuthReturn(intent, destination)} explore={explore} result={googleResult} disabled={submitting} onBusyChange={setGoogleBusy} />
         <p className="yt-auth-switch">{registering ? t.existing : t.newUser}{" "}
-            {submitting ? <span>{registering ? t.signIn : t.registerLink}</span> : <Link to={customerAuthPath(registering ? "login" : "register", destination, explore)} replace>
+            {submitting ? <span>{registering ? t.signIn : t.registerLink}</span> : <Link to={sharedAuthPath(registering ? "login" : "register", destination, explore, intent)} replace>
                 {registering ? t.signIn : t.registerLink}</Link>}
         </p>
     </>;
@@ -153,7 +177,7 @@ function CustomerAuthForm({ registering, language, t, destination, explore, init
 export default function CustomerAuthPage({ mode = "login" }) {
     const registering = mode === "register";
     const [language, setLanguage] = useState(() => localStorage.getItem("yt-language") === "ar" ? "ar" : "en");
-    const [params] = useSearchParams();
+    const [params, setParams] = useSearchParams();
     const googleResult = params.get("google");
     const location = useLocation();
     const { user, loading, sessionError, logout } = useAuth();
@@ -161,7 +185,17 @@ export default function CustomerAuthPage({ mode = "login" }) {
     const [logoutError, setLogoutError] = useState("");
     const ar = language === "ar";
     const t = words[language];
-    const destination = safeCustomerReturn(params.get("returnTo"));
+    const intent = selectedAuthIntent(params.get("portal"), params.get("returnTo"), mode);
+    const destination = customerDestination(params.get("returnTo"));
+    function changeIntent(value) {
+        setParams(previous => {
+            const next = new URLSearchParams(previous);
+            next.set("portal", value);
+            next.set("returnTo", destination);
+            next.delete("google");
+            return next;
+        }, { replace: true });
+    }
     const explore = safeExploreContext(params.get("explore"));
     const BackArrow = ar ? ArrowRight : ArrowLeft;
 
@@ -191,7 +225,7 @@ export default function CustomerAuthPage({ mode = "login" }) {
     }
 
     if (!loading && canAccessPortal(user, "customer")) {
-        return <Navigate to={destination} state={{ returnTo: explore }} replace />;
+        return <Navigate to={authenticatedDestination(user, intent, destination)} state={{ returnTo: explore }} replace />;
     }
 
     const portal = getUserPortal(user);
@@ -218,8 +252,8 @@ export default function CustomerAuthPage({ mode = "login" }) {
                         {logoutError && <p className="yt-auth-error" role="alert">{logoutError}</p>}
                         <button type="button" className="yt-auth-submit" disabled={signingOut} onClick={signOut}>{t.signOut}<LogOut size={18} /></button>
                         <p className="yt-auth-switch"><Link to={`/${portal}/dashboard`}>{t.dashboard}</Link></p>
-                    </> : googleResult === "complete" ? <GoogleAuthCompletion language={language} destination={destination} explore={explore} /> : <CustomerAuthForm key={mode} registering={registering} language={language} t={t} destination={destination}
-                        explore={explore} initialEmail={location.state?.email} accountCreated={location.state?.accountCreated === true} googleResult={googleResult} />}
+                    </> : googleResult === "complete" ? <GoogleAuthCompletion language={language} destination={googleAuthReturn(intent, destination)} explore={explore} /> : <CustomerAuthForm key={mode} registering={registering} language={language} t={t} destination={destination}
+                        explore={explore} initialEmail={location.state?.email} accountCreated={location.state?.accountCreated === true} googleResult={googleResult} intent={intent} onIntentChange={changeIntent} />}
             </section>
         </div>
         <footer className="yt-auth-footer">© 2026 Ylla Tasha</footer>

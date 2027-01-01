@@ -117,6 +117,40 @@ class GoogleAuthFlowTest extends TestCase
         $this->assertSame(1, User::where('email', $existing->email)->count());
     }
 
+    public function test_linked_approved_owner_can_use_shared_google_login(): void
+    {
+        $user = User::create([
+            'first_name'=>'Linked','last_name'=>'Owner','email'=>'google-test@gmail.com',
+            'phone'=>'+962790000002','password'=>'TestPassword123!',
+        ]);
+        $user->forceFill(['owner_status'=>'approved'])->save();
+        DB::table('google_identities')->insert(['user_id'=>$user->id,'subject'=>'123456789','created_at'=>now(),'updated_at'=>now()]);
+        $this->provider();
+        $flow = $this->flow();
+        $flow['context']['returnTo'] = '/account/owner-application?portal=owner';
+        $response = $this->withSession(['google_auth.flow'=>$flow])->get('/auth/google/callback?state=test-state&code=mock-code');
+        $this->assertStringContainsString('google=success', $response->headers->get('Location'));
+        $this->assertStringContainsString('returnTo=%2Faccount%2Fowner-application%3Fportal%3Downer', $response->headers->get('Location'));
+        $this->assertAuthenticatedAs($user, 'web');
+        $this->assertSame('approved', $user->fresh()->owner_status);
+    }
+
+    public function test_pending_owner_google_sign_in_does_not_grant_owner_access(): void
+    {
+        $user = User::create([
+            'first_name'=>'Pending','last_name'=>'Owner','email'=>'google-test@gmail.com',
+            'phone'=>'+962790000002','password'=>'TestPassword123!',
+        ]);
+        $user->forceFill(['owner_status'=>'pending'])->save();
+        DB::table('google_identities')->insert(['user_id'=>$user->id,'subject'=>'123456789','created_at'=>now(),'updated_at'=>now()]);
+        $this->provider();
+        $response = $this->withSession(['google_auth.flow'=>$this->flow()])->get('/auth/google/callback?state=test-state&code=mock-code');
+        $this->assertStringContainsString('google=success', $response->headers->get('Location'));
+        $this->assertAuthenticatedAs($user, 'web');
+        $this->assertSame('pending', $user->fresh()->owner_status);
+        $this->getJson('/api/owner/me')->assertForbidden();
+    }
+
     public function test_linked_user_can_sign_in_without_password_and_admin_is_rejected(): void
     {
         $user = User::create([

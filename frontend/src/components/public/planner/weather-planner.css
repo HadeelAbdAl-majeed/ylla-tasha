@@ -1,0 +1,32 @@
+/* Weather cards use the same green, cream and gold design tokens as the planner. */
+.yt-planner .yp-weather-panel{border:1px solid #d6e4d5;background:#f1f6ee;border-radius:15px;padding:16px;min-width:0;margin:2px 0}
+.yt-planner .yp-weather-result{margin:0 0 18px}
+.yt-planner .yp-weather-heading{display:flex;align-items:center;gap:10px;margin-bottom:12px;color:var(--yt-ds-deep)}
+.yt-planner .yp-weather-heading>div{flex:1;min-width:0}
+.yt-planner .yp-weather-heading h3{font-size:16px}
+.yt-planner .yp-weather-heading small{display:block;font-size:12px;margin:2px 0 0}
+.yt-planner .yp-weather-icon{width:43px;height:43px;flex:0 0 43px;background:#e0edda;border-radius:12px;display:grid;place-items:center;color:var(--yt-ds-primary)}
+.yt-planner .yp-weather-heading button{padding:7px;min-height:36px;min-width:36px;display:grid;place-items:center}
+.yt-planner .yp-weather-panel>p{font-size:13px}
+.yt-planner .yp-weather-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.yt-planner .yp-weather-metrics>div{background:white;border:1px solid #dce6d8;border-radius:11px;padding:10px;min-width:0;color:var(--yt-ds-primary)}
+.yt-planner .yp-weather-metrics small{display:block;font-size:11px;line-height:1.3;margin:4px 0}
+.yt-planner .yp-weather-metrics strong{display:block;font-size:clamp(14px,1.5vw,19px);font-weight:750;color:var(--yt-ds-deep);overflow-wrap:anywhere}
+.yt-planner .yp-weather-metrics strong small{display:inline;font-weight:500}
+.yt-planner .yp-weather-advice{display:flex;align-items:flex-start;gap:8px;border:1px solid #d6e4d5;border-radius:10px;background:#e6f0e2;padding:10px;margin-top:10px;color:var(--yt-ds-primary);font-size:13px}
+.yt-planner .yp-weather-advice svg{flex-shrink:0;margin-top:2px}
+.yt-planner .yp-weather-advice small{display:block;font-size:12px;color:inherit;margin:3px 0 0}
+.yt-planner .yp-weather-advice.is-caution,.yt-planner .yp-weather-hour-list .is-caution,.yt-planner .yp-weather-stops .is-caution{background:#fff2d9;border-color:#ecd29c;color:#79501b}
+.yt-planner .yp-weather-advice button{margin-top:8px;display:flex;align-items:center;gap:7px;font-size:12px}
+.yt-planner .yp-weather-hours{margin-top:12px;font-size:13px}
+.yt-planner .yp-weather-hours summary{cursor:pointer;font-weight:650;color:var(--yt-ds-primary)}
+.yt-planner .yp-weather-hour-list{display:flex;gap:6px;overflow-x:auto;padding:8px 0}
+.yt-planner .yp-weather-hour-list>div{background:white;border:1px solid #dce6d8;border-radius:9px;padding:9px;flex:0 0 84px;display:grid;gap:3px;font-size:12px;justify-items:start}
+.yt-planner .yp-weather-hour-list>div span:last-of-type{font-size:11px}
+.yt-planner .yp-weather-source{display:block;font-size:11px;line-height:1.5}
+.yt-planner .yp-weather-stops{margin-top:12px;border-top:1px solid #d6e4d5;padding-top:10px}
+.yt-planner .yp-weather-stops .yp-weather-stop-heading{font-size:13px;font-weight:700;margin:0 0 7px;padding:0;border:0;background:transparent;color:var(--yt-ds-deep);display:block}
+.yt-planner .yp-weather-stops>div{display:flex;justify-content:space-between;gap:12px;padding:8px;border:1px solid #d6e4d5;background:white;border-radius:8px;margin-top:5px;font-size:12px}
+.yt-planner .yp-weather-stops strong{flex-shrink:0;align-self:center}
+.yt-planner .yp-weather-stops small{display:block;margin:2px 0 0;font-size:11px;color:inherit}
+@media(max-width:420px){.yt-planner .yp-weather-panel{padding:12px}.yt-planner .yp-weather-metrics>div{padding:7px}.yt-planner .yp-weather-metrics small{font-size:10px}}

@@ -1,3 +1,4 @@
+import CompactDashboardTable from "../../components/management/CompactDashboardTable";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import {
@@ -142,7 +143,7 @@ const activityOptions = {
 };
 
 export default function AdminDashboard() {
-  const { language, toggleLanguage } = useAdminCatalogLanguage();
+  const { language } = useAdminCatalogLanguage();
   const ar = language === "ar";
   const t = (en, arabic) => ar ? arabic : en;
   const [data, setData] = useState(null);
@@ -298,7 +299,7 @@ export default function AdminDashboard() {
           </p>
         </div>
         <div className="yt-admin-overview-actions">
-          <button className="btn btn-outline-success btn-sm" type="button" onClick={toggleLanguage}>{ar ? "English" : "العربية"}</button>
+          
           <button className="btn btn-outline-success btn-sm" type="button" onClick={retry} disabled={loading}>{t("Refresh", "تحديث")}</button>
         </div>
       </header>
@@ -488,7 +489,7 @@ export default function AdminDashboard() {
         </div>
 
         <div className="table-responsive">
-          <table className="table dashboard-table align-middle">
+          <CompactDashboardTable primaryColumns={[1, 2, 4, 5, 6]} className="table dashboard-table align-middle">
 
             <thead>
               <tr>
@@ -560,7 +561,7 @@ export default function AdminDashboard() {
               )}
             </tbody>
 
-          </table>
+          </CompactDashboardTable>
         </div>
 
       </section>

@@ -1,3 +1,4 @@
+import CompactDashboardTable from "../../components/management/CompactDashboardTable";
 import useAdminCatalogLanguage from "../../hooks/useAdminCatalogLanguage";
 import { financeText, recordScopeLabel } from "../../utils/adminFinancePresentation.mjs";
 import { useEffect, useState } from "react";
@@ -156,7 +157,7 @@ function FinancialCard({
 }
 
 export default function AdminFinanceDashboard() {
-    const {language,toggleLanguage}=useAdminCatalogLanguage();
+    const { language }=useAdminCatalogLanguage();
     const t=text=>financeText(language,text);
     const [data, setData] = useState(null);
     const [loading, setLoading] = useState(true);
@@ -309,7 +310,7 @@ export default function AdminFinanceDashboard() {
                         {t("Monitor platform collections, refunds, settlements and owner balances.")}
                     </p>
                 </div>
-                <button type="button" className="management-secondary-btn" onClick={toggleLanguage}>{language==="ar"?"English":"العربية"}</button>
+                
             </header>
 
             <div className="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
@@ -531,7 +532,7 @@ export default function AdminFinanceDashboard() {
                 </div>
 
                 <div className="table-responsive">
-                    <table className="table dashboard-table align-middle">
+                    <CompactDashboardTable className="table dashboard-table align-middle">
                         <thead>
                             <tr>
                                 {[
@@ -591,7 +592,7 @@ export default function AdminFinanceDashboard() {
                                 </tr>
                             ))}
                         </tbody>
-                    </table>
+                    </CompactDashboardTable>
                 </div>
             </section>
 

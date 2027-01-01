@@ -1,3 +1,4 @@
+import CompactDashboardTable from "../../components/management/CompactDashboardTable";
 import { useEffect, useState } from "react";
 import { useOwnerLanguage } from "../../hooks/useOwnerLanguage";
 import { Link } from "react-router-dom";
@@ -560,7 +561,7 @@ export default function OwnerBookings() {
                 )}
 
                 <div className="table-responsive">
-                    <table
+                    <CompactDashboardTable
                         className="table management-table"
                         aria-busy={loading}
                     >
@@ -671,7 +672,7 @@ export default function OwnerBookings() {
                                 );
                             })}
                         </tbody>
-                    </table>
+                    </CompactDashboardTable>
                 </div>
 
                 <div className="management-pagination">

@@ -4,28 +4,11 @@ import { ArrowRight, MapPin, Star, X } from "lucide-react";
 import { getCustomerReviews, saveCustomerReview } from "../../../services/customerReviewService";
 import { canEditReview, canWriteReview, reviewId, reviewPath, reviewPayload, reviewViews } from "../../../utils/customerReviewRules.mjs";
 import { accountBookingPath, accountListPath } from "../../../utils/customerAccountRules.mjs";
+import { dateFor, reviewItem } from "../../../utils/reviewPresentation.mjs";
 import "../../../styles/public/pages/customer-reviews.css";
 
 const t = (ar, en, arabic) => ar ? arabic : en;
-const nameFor = (value, ar) => ar ? value?.name_ar || value?.name_en : value?.name_en || value?.name_ar;
 const number = (value, ar) => new Intl.NumberFormat(ar ? "ar-JO" : "en-JO").format(value);
-function dateFor(value, ar) {
-    if (!value) return "";
-    const date = new Date(value);
-    return Number.isFinite(date.getTime()) ? new Intl.DateTimeFormat(ar ? "ar-JO" : "en-JO", {
-        dateStyle: "medium", timeZone: "Asia/Amman"
-    }).format(date) : "";
-}
-function reviewItem(item, submitted, ar) {
-    const slot = submitted ? item.booking?.availability_slot : item.availability_slot;
-    const service = submitted ? item.service : slot?.service;
-    const business = submitted ? item.business : service?.business;
-    return {
-        title: nameFor(service, ar) || nameFor(business, ar) || t(ar, "Past experience", "تجربة سابقة"),
-        provider: [service && nameFor(business, ar), nameFor(business?.location, ar)].filter(Boolean).join(" · "),
-        date: dateFor(slot?.starts_at || (submitted ? null : item.completed_at), ar)
-    };
-}
 function ReviewItem({ info }) {
     return <div className="yt-review-item"><span className="yt-review-thumb"><MapPin size={25} aria-hidden="true" /></span>
         <div><h3>{info.title}</h3>{info.provider && <p>{info.provider}</p>}{info.date && <p>{info.date}</p>}</div></div>;
@@ -73,7 +56,7 @@ function ReviewCard({ ar, item, submitted, onCompose }) {
     </article>;
 }
 
-function ReviewDialog({ ar, target, onClose, onSaved, onRecheck }) {
+export function ReviewDialog({ ar, target, onClose, onSaved, onRecheck }) {
     const dialog = useRef(null), lock = useRef(false);
     const titleId = useId(), ratingId = useId(), commentId = useId(), errorId = useId();
     const [rating, setRating] = useState(target.item?.rating || 0);

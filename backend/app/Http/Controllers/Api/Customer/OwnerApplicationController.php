@@ -47,13 +47,19 @@ class OwnerApplicationController extends Controller
                 'mimes:pdf,jpg,jpeg,png',
                 'max:5120',
             ],
+            'business_registration_document' => [
+                'required',
+                'file',
+                'mimes:pdf,jpg,jpeg,png',
+                'max:5120',
+            ],
         ]);
 
         // Get authenticated customer
         $user = $request->user();
 
-        // Track uploaded file for cleanup
-        $path = null;
+        // Track every uploaded file so a failed transaction leaves no orphan documents.
+        $paths = [];
 
         try {
 
@@ -61,7 +67,7 @@ class OwnerApplicationController extends Controller
                 $request,
                 $user,
                 $validated,
-                &$path
+                &$paths
             ) {
 
                 // Lock the customer record
@@ -92,15 +98,18 @@ class OwnerApplicationController extends Controller
                     abort(409, 'You already have a pending application.');
                 }
 
-                // Store identity document privately
-                $path = $request->file('identity_document')
-                    ->store('verification/owners', 'local');
+                // Store both required documents privately using the existing document types.
+                foreach ([
+                    'identity' => 'identity_document',
+                    'business_registration' => 'business_registration_document',
+                ] as $type => $field) {
+                    $path = $request->file($field)->store('verification/owners', 'local');
 
-                // Check whether upload succeeded
-                if (!$path) {
-                    throw new \RuntimeException(
-                        'Unable to upload identity document.'
-                    );
+                    if (!$path) {
+                        throw new \RuntimeException('Unable to upload a verification document.');
+                    }
+
+                    $paths[$type] = $path;
                 }
 
                 // Create verification request
@@ -114,11 +123,13 @@ class OwnerApplicationController extends Controller
 
                 $application->save();
 
-                // Create related verification document
-                $application->documents()->create([
-                    'document_type' => 'identity',
-                    'file_path' => $path,
-                ]);
+                // Store a separate private document record for each upload.
+                foreach ($paths as $type => $path) {
+                    $application->documents()->create([
+                        'document_type' => $type,
+                        'file_path' => $path,
+                    ]);
+                }
 
                 // Update customer owner status
                 $customer->owner_status = 'pending';
@@ -131,8 +142,8 @@ class OwnerApplicationController extends Controller
 
         } catch (\Throwable $exception) {
 
-            // Remove uploaded document if the transaction fails
-            if ($path) {
+            // Remove all uploaded documents if the transaction fails.
+            foreach ($paths as $path) {
                 try {
                     Storage::disk('local')->delete($path);
                 } catch (\Throwable $cleanupException) {

@@ -1,3 +1,4 @@
+import CompactDashboardTable from "../../components/management/CompactDashboardTable";
 import { useEffect, useState } from "react";
 import { Eye, Layers, ShieldCheck, RotateCcw } from "lucide-react";
 import DashboardStatCard from "../../components/dashboard/DashboardStatCard";
@@ -24,7 +25,7 @@ function Value({record,field,format,t}) {
 
 export default function AdminModeration({kind}) {
     const config=modules[kind];
-    const {language,toggleLanguage}=useAdminCatalogLanguage();
+    const { language }=useAdminCatalogLanguage();
     const t=text=>moderationText(language,text);
     const [filters,setFilters]=useState({});
     const [page,setPage]=useState(1);
@@ -63,7 +64,7 @@ export default function AdminModeration({kind}) {
     return <div className="management-page" lang={language} dir={language==="ar"?"rtl":"ltr"}>
         <header className="management-header">
             <div><h1>{t(config.title)}</h1><p>{t(config.description)}</p></div>
-            <button type="button" className="management-secondary-btn" onClick={toggleLanguage}>{language==="ar"?"English":"العربية"}</button>
+            
         </header>
         <div className="dashboard-statistics">
             <DashboardStatCard label={t("Matching Records")} value={blocked?0:pagination?.total??0} icon={ShieldCheck} color="green" description={t("Across all matching pages")}/>
@@ -88,7 +89,7 @@ export default function AdminModeration({kind}) {
                 <button type="button" className="management-secondary-btn" disabled={Boolean(invalid)} onClick={refresh}>{t("Refresh")}</button>
             </div>
             {error&&!invalid&&<div className="alert alert-danger" role="alert">{t(error)} <button type="button" className="management-secondary-btn" onClick={refresh}>{t("Retry")}</button></div>}
-            <div className="table-responsive"><table className="table management-table align-middle" aria-busy={loading&&!invalid}>
+            <div className="table-responsive"><CompactDashboardTable className="table management-table align-middle" aria-busy={loading&&!invalid}>
                 <thead><tr>{config.columns.map(([field,heading])=><th key={field} scope="col">{t(heading)}</th>)}<th scope="col">{t("Actions")}</th></tr></thead>
                 <tbody>{message?<tr><td colSpan={config.columns.length+1} className="text-center py-4" role="status">{t(message)}</td></tr>:rows.map(record=><tr key={record.id}>
                     {config.columns.map(([field,,format])=><td key={field}><div className="text-break" style={{maxWidth:field==="comment"||field==="reason"?"240px":undefined,overflowWrap:"anywhere"}}><Value record={record} field={field} format={format} t={t}/></div></td>)}
@@ -97,7 +98,7 @@ export default function AdminModeration({kind}) {
                         {actionOptions(kind,record).length>0&&<button type="button" className="management-action-btn" aria-label={`${t("Manage Status")} ${record.id}`} title={t("Manage Status")} onClick={()=>setAction(record)}><ShieldCheck size={16}/></button>}
                     </div></td>
                 </tr>)}</tbody>
-            </table></div>
+            </CompactDashboardTable></div>
             <ManagementPagination pagination={blocked?null:pagination} loading={blocked} onChange={next=>{setPage(next);refresh();}} language={language}/>
         </section>
         {selected&&<ManagementModal language={language} title={`${t("View Details")} — #${selected.id}`} onClose={()=>setSelected(null)} large>

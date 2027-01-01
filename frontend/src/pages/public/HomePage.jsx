@@ -35,7 +35,7 @@ const destinations = [
     { id:"jerash", image:"jerash", en:{name:"Jerash",sub:"History & culture"}, ar:{name:"جرش",sub:"التاريخ والثقافة"} },
     { id:"dead-sea", image:"deadsea", en:{name:"Dead Sea",sub:"Relax & unwind"}, ar:{name:"البحر الميت",sub:"الراحة والاستجمام"} }
 ];
-const asset = name => `/images/home/theme/${name}.webp`;
+
 
 function DestinationCards({ destinations, language, locations }) {
     const [activeIndex, setActiveIndex] = useState(2);
@@ -128,7 +128,7 @@ export default function HomePage() {
         if (hash==="#local-offers" && offersRef.current) offersRef.current.open=true;
     },[hash,key]);
     const choices=homeShortcuts(options.categories);
-    const Arrow=ArrowRight;
+
     const offers=home?.offers || [];
     const experiences=home?.services || [];
     function change(name,value){setFilters(previous=>({...previous,[name]:value}));}
@@ -155,7 +155,7 @@ export default function HomePage() {
             <SectionHeading title={ar?"شو على بالك اليوم؟":"What are you in the mood for?"} subtitle={ar?"اختار نوع الطشة اللي بناسبك.":"Choose the outing that fits your day."} action={ar?"كل التصنيفات":"All categories"} to="/explore"/>
             {optionsStatus==="ready" ? <div className="yt-new-category-grid">
                 {choices.map(c=>{const Icon=icons[c.key];return <Link className="yt-new-category" to={categoryTarget(c.id)} key={c.key}><span><Icon size={28} aria-hidden="true"/></span>{c[language]}<small>{categoryHints[c.key][language]}</small></Link>;})}
-                <Link className="yt-new-category" to="/outings"><span><UsersRound size={28} aria-hidden="true"/></span>{ar?"طلعات جماعية":"Group outings"}<small>{ar?"يلا مع بعض":"Go together"}</small></Link>
+                <Link className="yt-new-category" to="/outings"><span><UsersRound size={28} aria-hidden="true"/></span>{ar?"طشة":"Tasha"}<small>{ar?"يلا مع بعض":"Go together"}</small></Link>
                 {choices.length===0 && <Link className="yt-new-category" to="/explore"><span><Compass size={28}/></span>{ar?"استكشف الكل":"Explore all"}</Link>}
             </div> : <p className="yt-new-state" role={optionsStatus==="error"?"alert":"status"}>{optionsStatus==="error"?(ar?"تعذر تحميل التصنيفات.":"Categories unavailable."):(ar?"جاري التحميل...":"Loading categories...")}</p>}
         </section>
@@ -167,7 +167,7 @@ export default function HomePage() {
         <SponsoredPlacements placement="featured" language={language} className="yt-new-wrap" limit={3} />
         <section className="yt-new-wrap yt-new-section yt-new-tools">
             <div className="yt-new-feature-grid">
-                <article className="yt-new-group"><div><h2>{ar?"يلا مع أصحابك":"Better together."}</h2><p>{ar?"انضم لطلعة جماعية أو خطط لشيء جديد مع أصحابك.":"Find group outings and meet people who enjoy the same experiences."}</p><Link className="yt-new-gold" to="/outings">{ar?"استكشف الرحلات الجماعية":"Explore group trips"}</Link></div></article>
+                <article className="yt-new-group"><div><h2>{ar?"يلا مع أصحابك":"Better together."}</h2><p>{ar?"انضم لطلعة جماعية أو خطط لشيء جديد مع أصحابك.":"Find group outings and meet people who enjoy the same experiences."}</p><Link className="yt-new-gold" to="/outings">{ar?"استكشف طشة":"Explore Tasha"}</Link></div></article>
                 <article className="yt-new-planner"><h2>{ar?"محتار وين تروح؟":"Not sure where to go?"}</h2><p>{ar?"خطط حسب اهتماماتك وميزانيتك.":"Find inspiration around your interests and budget."}</p><Link className="yt-new-primary" to="/planner">{ar?"خطط لطلعتك":"Explore planning tools"}</Link></article>
             </div>
             <div className="yt-new-secondary-grid">

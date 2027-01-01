@@ -1,3 +1,6 @@
+import useDashboardLanguage from "../../hooks/useDashboardLanguage";
+import { dashboardText } from "../../utils/dashboardText.mjs";
+import CompactDashboardTable from "../../components/management/CompactDashboardTable";
 import { useEffect, useState } from "react";
 import { useOwnerLanguage } from "../../hooks/useOwnerLanguage";
 
@@ -41,11 +44,11 @@ const bookingOptions = [
     { id: "0", label: "Not Bookable" }
 ];
 
-function notify(icon, text) {
+function notify(icon, text, language) {
     return Swal.fire({
         icon,
-        title: icon === "success" ? "Success" : "Error",
-        text,
+        title: dashboardText(language,icon === "success" ? "Success" : "Error"),
+        text: dashboardText(language,text),
         confirmButtonColor: "#197653"
     });
 }
@@ -59,13 +62,14 @@ function Badge({ label, active }) {
 }
 
 function SelectOptions({ options }) {
+    const dashboardLocale = useDashboardLanguage();
     return options.map(option => {
         const value = typeof option === "string"
             ? option : option.id;
 
         const label = typeof option === "string"
-            ? formatLabel(option)
-            : option.label ?? option.name_en;
+            ? dashboardText(dashboardLocale, formatLabel(option))
+            : dashboardText(dashboardLocale,option.label ?? (dashboardLocale==="ar" ? option.name_ar || option.name_en : option.name_en));
 
         return (
             <option key={value} value={value}>
@@ -135,6 +139,7 @@ function ServiceForm({
     service, ownershipLocked,
     businesses, categories, onClose, onSaved
 }) {
+    const dashboardLocale = useDashboardLanguage();
     const { ar } = useOwnerLanguage();
     const editing = Boolean(service);
 
@@ -152,7 +157,7 @@ function ServiceForm({
         )
         .map(item => ({
         id: item.id,
-        label: `${item.name_en} (${formatLabel(item.status)})`
+        label: `${ar ? item.name_ar || item.name_en : item.name_en} (${dashboardText(dashboardLocale, formatLabel(item.status))})`
     }));
 
     if (
@@ -163,7 +168,7 @@ function ServiceForm({
     ) {
         businessOptions.push({
             id: service.business_id,
-            label: service.business?.name_en ??
+            label: (ar ? service.business?.name_ar || service.business?.name_en : service.business?.name_en) ??
                 `Business #${service.business_id}`
         });
     }
@@ -220,12 +225,12 @@ function ServiceForm({
                 const confirmation = await Swal.fire({
                     target: document.querySelector(".modal.show") ??
                         document.body,
-                    title: "Save changes?",
-                    text: "Are you sure you want to update this service?",
+                    title: dashboardText(dashboardLocale, "Save changes?"),
+                    text: dashboardText(dashboardLocale, "Are you sure you want to update this service?"),
                     icon: "question",
                     showCancelButton: true,
-                    confirmButtonText: "Yes, Save Changes",
-                    cancelButtonText: "Cancel",
+                    confirmButtonText: dashboardText(dashboardLocale, "Yes, Save Changes"),
+                    cancelButtonText: dashboardText(dashboardLocale, "Cancel"),
                     confirmButtonColor: "#197653",
                     reverseButtons: true,
                     returnFocus: false
@@ -243,7 +248,7 @@ function ServiceForm({
                 : await createService(form);
 
             onSaved(editing);
-            void notify("success", response.message);
+            void notify("success", response.message,dashboardLocale);
         } catch (requestError) {
             setError(getApiError(requestError));
         } finally {
@@ -253,7 +258,7 @@ function ServiceForm({
 
     return (
         <ManagementModal
-            title={editing ? (ar ? "تعديل الخدمة" : "Edit Service") : (ar ? "إضافة خدمة" : "Add Service")}
+            title={editing ? (ar ? "تعديل الخدمة" : dashboardText(dashboardLocale, "Edit Service")) : (ar ? "إضافة خدمة" : dashboardText(dashboardLocale, "Add Service"))}
             onClose={onClose}
             busy={busy}
             large
@@ -268,59 +273,57 @@ function ServiceForm({
                         )}
 
                         <fieldset disabled={busy}>
-                            <div className="alert alert-info" role="status">{ar ? "حدد وحدة التسعير وشروط الحجز بعناية. السعر بالدينار الأردني لكل وحدة مختارة." : "Choose the pricing unit and booking requirements carefully. Prices are in JOD per selected unit."}</div>
+                            <div className="alert alert-info" role="status">{ar ? "حدد وحدة التسعير وشروط الحجز بعناية. السعر بالدينار الأردني لكل وحدة مختارة." : dashboardText(dashboardLocale, "Choose the pricing unit and booking requirements carefully. Prices are in JOD per selected unit.")}</div>
                             <h6 className="fw-bold mb-3">
-                                {ar ? "المعلومات الأساسية" : "Basic Information"}
+                                {ar ? "المعلومات الأساسية" : dashboardText(dashboardLocale, "Basic Information")}
                             </h6>
 
                             <div className="row g-3">
-                                {field("name_en", "English Name", {
+                                {field("name_en", dashboardText(dashboardLocale, "English Name"), {
                                     required: true, maxLength: 200
                                 })}
 
-                                {field("name_ar", "Arabic Name", {
+                                {field("name_ar", dashboardText(dashboardLocale, "Arabic Name"), {
                                     maxLength: 200, rtl: true
                                 })}
 
-                                {field("business_id", "Business", {
+                                {field("business_id", dashboardText(dashboardLocale, "Business"), {
                                     options: businessOptions,
-                                    placeholder: "Select Business",
+                                    placeholder: dashboardText(dashboardLocale, "Select Business"),
                                     required: true,
                                     disabled: editing || ownershipLocked
                                 })}
 
-                                {field("category_id", "Category", {
+                                {field("category_id", dashboardText(dashboardLocale, "Category"), {
                                     options: categoryOptions,
-                                    placeholder: "No Category"
+                                    placeholder: dashboardText(dashboardLocale, "No Category")
                                 })}
 
-                                {field("type", "Service Type", {
+                                {field("type", dashboardText(dashboardLocale, "Service Type"), {
                                     options: serviceTypes,
                                     required: true
                                 })}
 
-                                {field("status", "Status", {
+                                {field("status", dashboardText(dashboardLocale, "Status"), {
                                     options: serviceStatuses,
                                     required: true
                                 })}
 
-                                {field("description_en", "English Description", {
+                                {field("description_en", dashboardText(dashboardLocale, "English Description"), {
                                     rows: 3, maxLength: 5000
                                 })}
 
-                                {field("description_ar", "Arabic Description", {
+                                {field("description_ar", dashboardText(dashboardLocale, "Arabic Description"), {
                                     rows: 3, maxLength: 5000, rtl: true
                                 })}
                             </div>
 
                             <hr className="my-4" />
 
-                            <h6 className="fw-bold mb-3">
-                                Pricing &amp; Payment
-                            </h6>
+                            <h6 className="fw-bold mb-3">{dashboardText(dashboardLocale, "Pricing & Payment")}</h6>
 
                             <div className="row g-3">
-                                {field("price", "Price (JOD)", {
+                                {field("price", dashboardText(dashboardLocale, "Price (JOD)"), {
                                     type: "number",
                                     required: true,
                                     min: form.payment_type === "free_reservation"
@@ -330,18 +333,18 @@ function ServiceForm({
                                     readOnly: form.payment_type === "free_reservation"
                                 })}
 
-                                {field("pricing_unit", "Pricing Unit", {
+                                {field("pricing_unit", dashboardText(dashboardLocale, "Pricing Unit"), {
                                     options: pricingUnits,
                                     required: true
                                 })}
 
-                                {field("payment_type", "Payment Type", {
+                                {field("payment_type", dashboardText(dashboardLocale, "Payment Type"), {
                                     options: paymentTypes,
                                     required: true
                                 })}
 
                                 {form.payment_type === "deposit" &&
-                                    field("deposit_amount", "Deposit Amount (JOD)", {
+                                    field("deposit_amount", dashboardText(dashboardLocale, "Deposit Amount (JOD)"), {
                                         type: "number",
                                         required: true,
                                         min: 0.001,
@@ -353,33 +356,31 @@ function ServiceForm({
 
                             <hr className="my-4" />
 
-                            <h6 className="fw-bold mb-3">
-                                Booking Settings
-                            </h6>
+                            <h6 className="fw-bold mb-3">{dashboardText(dashboardLocale, "Booking Settings")}</h6>
 
                             <div className="row g-3">
-                                {field("duration_minutes", "Duration (Minutes)", {
+                                {field("duration_minutes", dashboardText(dashboardLocale, "Duration (Minutes)"), {
                                     type: "number",
                                     min: 1, max: 4294967295, step: 1
                                 })}
 
-                                {field("capacity", "Capacity", {
+                                {field("capacity", dashboardText(dashboardLocale, "Capacity"), {
                                     type: "number",
                                     min: 1, max: 4294967295, step: 1
                                 })}
 
-                                {field("minimum_notice_minutes", "Minimum Notice (Minutes)", {
+                                {field("minimum_notice_minutes", dashboardText(dashboardLocale, "Minimum Notice (Minutes)"), {
                                     type: "number",
                                     min: 0, max: 4294967295,
                                     step: 1, required: true
                                 })}
 
-                                {field("environment", "Environment", {
+                                {field("environment", dashboardText(dashboardLocale, "Environment"), {
                                     options: environments,
                                     required: true
                                 })}
 
-                                {field("is_bookable", "Booking Availability", {
+                                {field("is_bookable", dashboardText(dashboardLocale, "Booking Availability"), {
                                     options: bookingOptions,
                                     required: true
                                 })}
@@ -393,9 +394,7 @@ function ServiceForm({
                             className="management-secondary-btn"
                             disabled={busy}
                             onClick={close}
-                        >
-                            Cancel
-                        </button>
+                        >{dashboardText(dashboardLocale, "Cancel")}</button>
 
                         <button
                             type="submit"
@@ -403,7 +402,7 @@ function ServiceForm({
                             disabled={busy}
                         >
                             {busy ? "Saving..." : editing
-                                ? "Save Changes" : "Save Service"}
+                                ? dashboardText(dashboardLocale, "Save Changes") : dashboardText(dashboardLocale, "Save Service")}
                         </button>
                     </div>
                 </form>
@@ -413,31 +412,32 @@ function ServiceForm({
 }
 
 function ServiceDetails({ service, onClose }) {
+    const dashboardLocale = useDashboardLanguage();
     const details = [
-        ["ID", service.id],
-        ["English Name", service.name_en],
-        ["Arabic Name", service.name_ar],
-        ["Business", service.business?.name_en],
-        ["Category", service.category?.name_en],
-        ["Type", formatLabel(service.type)],
-        ["Price", formatMoney(service.price)],
-        ["Pricing Unit", formatLabel(service.pricing_unit)],
-        ["Payment Type", formatLabel(service.payment_type)],
-        ["Deposit", formatMoney(service.deposit_amount)],
-        ["Duration (Minutes)", service.duration_minutes],
-        ["Capacity", service.capacity],
-        ["Minimum Notice (Minutes)", service.minimum_notice_minutes],
-        ["Environment", formatLabel(service.environment)],
-        ["Bookable", service.is_bookable ? "Yes" : "No"],
-        ["Status", formatLabel(service.status)],
-        ["English Description", service.description_en],
-        ["Arabic Description", service.description_ar],
-        ["Created At", formatDate(service.created_at)],
-        ["Updated At", formatDate(service.updated_at)]
+        [dashboardText(dashboardLocale, "ID"), service.id],
+        [dashboardText(dashboardLocale, "English Name"), service.name_en],
+        [dashboardText(dashboardLocale, "Arabic Name"), service.name_ar],
+        [dashboardText(dashboardLocale, "Business"), service.business?.name_en],
+        [dashboardText(dashboardLocale, "Category"), service.category?.name_en],
+        [dashboardText(dashboardLocale, "Type"), dashboardText(dashboardLocale, formatLabel(service.type))],
+        [dashboardText(dashboardLocale, "Price"), formatMoney(service.price)],
+        [dashboardText(dashboardLocale, "Pricing Unit"), dashboardText(dashboardLocale, formatLabel(service.pricing_unit))],
+        [dashboardText(dashboardLocale, "Payment Type"), dashboardText(dashboardLocale, formatLabel(service.payment_type))],
+        [dashboardText(dashboardLocale, "Deposit"), formatMoney(service.deposit_amount)],
+        [dashboardText(dashboardLocale, "Duration (Minutes)"), service.duration_minutes],
+        [dashboardText(dashboardLocale, "Capacity"), service.capacity],
+        [dashboardText(dashboardLocale, "Minimum Notice (Minutes)"), service.minimum_notice_minutes],
+        [dashboardText(dashboardLocale, "Environment"), dashboardText(dashboardLocale, formatLabel(service.environment))],
+        [dashboardText(dashboardLocale, "Bookable"), service.is_bookable ? dashboardText(dashboardLocale, "Yes") : dashboardText(dashboardLocale, "No")],
+        [dashboardText(dashboardLocale, "Status"), dashboardText(dashboardLocale, formatLabel(service.status))],
+        [dashboardText(dashboardLocale, "English Description"), service.description_en],
+        [dashboardText(dashboardLocale, "Arabic Description"), service.description_ar],
+        [dashboardText(dashboardLocale, "Created At"), formatDate(service.created_at)],
+        [dashboardText(dashboardLocale, "Updated At"), formatDate(service.updated_at)]
     ];
 
     return (
-        <ManagementModal title="Service Details" onClose={onClose} large>
+        <ManagementModal title={dashboardText(dashboardLocale, "Service Details")} onClose={onClose} large>
             {close => (
                 <>
                     <div className="modal-body">
@@ -461,9 +461,7 @@ function ServiceDetails({ service, onClose }) {
                             type="button"
                             className="management-secondary-btn"
                             onClick={close}
-                        >
-                            Close
-                        </button>
+                        >{dashboardText(dashboardLocale, "Close")}</button>
                     </div>
                 </>
             )}
@@ -472,6 +470,7 @@ function ServiceDetails({ service, onClose }) {
 }
 
 export default function OwnerServices() {
+    const dashboardLocale = useDashboardLanguage();
     const { ar } = useOwnerLanguage();
     const [filters, setFilters] = useState(emptyFilters);
     const [page, setPage] = useState(1);
@@ -584,7 +583,7 @@ export default function OwnerServices() {
                 ownershipLocked: Boolean(response.ownership_locked)
             });
         } catch (requestError) {
-            await notify("error", getApiError(requestError));
+            await notify("error", getApiError(requestError),dashboardLocale);
         } finally {
             setActionBusy(false);
         }
@@ -597,12 +596,12 @@ export default function OwnerServices() {
 
         try {
             const confirmation = await Swal.fire({
-                title: "Delete Service?",
-                text: "Are you sure you want to delete this service?",
+                title: dashboardText(dashboardLocale, "Delete Service?"),
+                text: dashboardText(dashboardLocale, "Are you sure you want to delete this service?"),
                 icon: "warning",
                 showCancelButton: true,
-                confirmButtonText: "Yes, Delete",
-                cancelButtonText: "Cancel",
+                confirmButtonText: dashboardText(dashboardLocale, "Yes, Delete"),
+                cancelButtonText: dashboardText(dashboardLocale, "Cancel"),
                 confirmButtonColor: "#dc3545",
                 reverseButtons: true,
                 focusCancel: true
@@ -617,9 +616,9 @@ export default function OwnerServices() {
 
             refresh();
 
-            await notify("success", response.message);
+            await notify("success", response.message,dashboardLocale);
         } catch (requestError) {
-            await notify("error", getApiError(requestError));
+            await notify("error", getApiError(requestError),dashboardLocale);
         } finally {
             setActionBusy(false);
         }
@@ -632,27 +631,27 @@ export default function OwnerServices() {
     const categories = result?.categories ?? [];
 
     const cards = [
-        ["Total Services", "total", BriefcaseBusiness, "green", "All your business services"],
-        ["Active Services", "active", CircleCheck, "gold", "Active service listings"],
-        ["Bookable Services", "bookable", CalendarCheck, "green", "Booking-enabled services"],
-        ["Inactive Services", "inactive", CircleX, "gold", "Inactive service listings"]
+        [dashboardText(dashboardLocale, "Total Services"), "total", BriefcaseBusiness, "green", dashboardText(dashboardLocale, "All your business services")],
+        [dashboardText(dashboardLocale, "Active Services"), "active", CircleCheck, "gold", dashboardText(dashboardLocale, "Active service listings")],
+        [dashboardText(dashboardLocale, "Bookable Services"), "bookable", CalendarCheck, "green", dashboardText(dashboardLocale, "Booking-enabled services")],
+        [dashboardText(dashboardLocale, "Inactive Services"), "inactive", CircleX, "gold", dashboardText(dashboardLocale, "Inactive service listings")]
     ];
 
     const filterOptions = [
-        ["business_id", "All Businesses", businesses],
-        ["category_id", "All Categories", categories],
-        ["type", "All Types", serviceTypes],
-        ["status", "All Statuses", serviceStatuses],
-        ["payment_type", "All Payment Types", paymentTypes],
-        ["is_bookable", "All Booking Settings", bookingOptions]
+        ["business_id", dashboardText(dashboardLocale, "All Businesses"), businesses],
+        ["category_id", dashboardText(dashboardLocale, "All Categories"), categories],
+        ["type", dashboardText(dashboardLocale, "All Types"), serviceTypes],
+        ["status", dashboardText(dashboardLocale, "All Statuses"), serviceStatuses],
+        ["payment_type", dashboardText(dashboardLocale, "All Payment Types"), paymentTypes],
+        ["is_bookable", dashboardText(dashboardLocale, "All Booking Settings"), bookingOptions]
     ];
 
     return (
         <div id="servicesManagement" className="management-page">
             <header className="management-header">
                 <div>
-                    <h1>{ar ? "خدماتي وتجربتي" : "My Services & Experiences"}</h1>
-                    <p>{ar ? "إدارة الخدمات والأسعار وإعدادات الحجز لمنشآتك." : "Manage your business services, pricing and booking settings."}</p>
+                    <h1>{ar ? "خدماتي وتجربتي" : dashboardText(dashboardLocale, "My Services & Experiences")}</h1>
+                    <p>{ar ? "إدارة الخدمات والأسعار وإعدادات الحجز لمنشآتك." : dashboardText(dashboardLocale, "Manage your business services, pricing and booking settings.")}</p>
                 </div>
 
                 <button
@@ -668,7 +667,7 @@ export default function OwnerServices() {
                     onClick={() => setModal({ mode: "create" })}
                 >
                     <Plus size={18} />
-                    {ar ? "إضافة خدمة" : "Add Service"}
+                    {ar ? "إضافة خدمة" : dashboardText(dashboardLocale, "Add Service")}
                 </button>
             </header>
 
@@ -704,8 +703,8 @@ export default function OwnerServices() {
                         <input
                             type="search"
                             className="form-control"
-                            placeholder={ar ? "ابحث عن خدمة..." : "Search services..."}
-                            aria-label={ar ? "البحث عن الخدمات" : "Search services"}
+                            placeholder={ar ? "ابحث عن خدمة..." : dashboardText(dashboardLocale, "Search services...")}
+                            aria-label={ar ? "البحث عن الخدمات" : dashboardText(dashboardLocale, "Search services")}
                             maxLength={200}
                             value={filters.search}
                             onChange={event =>
@@ -730,8 +729,8 @@ export default function OwnerServices() {
                     ))}
 
                     {[
-                        ["min_price", "Min Price"],
-                        ["max_price", "Max Price"]
+                        ["min_price", dashboardText(dashboardLocale, "Min Price")],
+                        ["max_price", dashboardText(dashboardLocale, "Max Price")]
                     ].map(([name, label]) => (
                         <input
                             key={name}
@@ -753,9 +752,7 @@ export default function OwnerServices() {
                         className="management-secondary-btn"
                         onClick={reset}
                     >
-                        <RotateCcw size={16} />
-                        Reset
-                    </button>
+                        <RotateCcw size={16} />{dashboardText(dashboardLocale, "Reset")}</button>
                 </div>
 
                 {(error || filterError) && (
@@ -767,21 +764,19 @@ export default function OwnerServices() {
                                 type="button"
                                 className="management-secondary-btn ms-3"
                                 onClick={refresh}
-                            >
-                                Retry
-                            </button>
+                            >{dashboardText(dashboardLocale, "Retry")}</button>
                         )}
                     </div>
                 )}
 
                 <div className="table-responsive">
-                    <table className="table management-table">
+                    <CompactDashboardTable primaryColumns={[1, 2, 4, 7]} className="table management-table">
                         <thead>
                             <tr>
                                 {[
-                                    "ID", "Service", "Business", "Type",
-                                    "Price (JOD)", "Payment", "Bookable",
-                                    "Status", "Actions"
+                                    dashboardText(dashboardLocale, "ID"), dashboardText(dashboardLocale, "Service"), dashboardText(dashboardLocale, "Business"), dashboardText(dashboardLocale, "Type"),
+                                    dashboardText(dashboardLocale, "Price (JOD)"), dashboardText(dashboardLocale, "Payment"), dashboardText(dashboardLocale, "Bookable"),
+                                    dashboardText(dashboardLocale, "Status"), dashboardText(dashboardLocale, "Actions")
                                 ].map(label => (
                                     <th key={label} scope="col">{label}</th>
                                 ))}
@@ -793,12 +788,12 @@ export default function OwnerServices() {
                                 <tr>
                                     <td colSpan={9} className="text-center py-4 text-muted">
                                         {filterError
-                                            ? "Please correct the price filters."
+                                            ? dashboardText(dashboardLocale, "Please correct the price filters.")
                                             : loading
-                                                ? "Loading services..."
+                                                ? dashboardText(dashboardLocale, "Loading services...")
                                                 : error
-                                                    ? "Unable to load services."
-                                                    : (ar ? "لا توجد خدمات مطابقة." : "No services found.")}
+                                                    ? dashboardText(dashboardLocale, "Unable to load services.")
+                                                    : (ar ? "لا توجد خدمات مطابقة." : dashboardText(dashboardLocale, "No services found."))}
                                     </td>
                                 </tr>
                             ) : services.map(service => (
@@ -814,33 +809,33 @@ export default function OwnerServices() {
                                             <div>
                                                 <strong>{ar ? service.name_ar || service.name_en : service.name_en}</strong>
                                                 <small>
-                                                    {(ar ? service.category?.name_ar || service.category?.name_en : service.category?.name_en) ?? (ar ? "بدون تصنيف" : "No category")}
+                                                    {(ar ? service.category?.name_ar || service.category?.name_en : service.category?.name_en) ?? (ar ? "بدون تصنيف" : dashboardText(dashboardLocale, "No category"))}
                                                 </small>
                                             </div>
                                         </div>
                                     </td>
 
                                     <td>{(ar ? service.business?.name_ar || service.business?.name_en : service.business?.name_en) ?? "—"}</td>
-                                    <td>{formatLabel(service.type)}</td>
+                                    <td>{dashboardText(dashboardLocale, formatLabel(service.type))}</td>
 
                                     <td>
                                         {formatMoney(service.price)}
                                         {" / "}
-                                        {formatLabel(service.pricing_unit)}
+                                        {dashboardText(dashboardLocale, formatLabel(service.pricing_unit))}
                                     </td>
 
-                                    <td>{formatLabel(service.payment_type)}</td>
+                                    <td>{dashboardText(dashboardLocale, formatLabel(service.payment_type))}</td>
 
                                     <td>
                                         <Badge
-                                            label={service.is_bookable ? "Yes" : "No"}
+                                            label={service.is_bookable ? dashboardText(dashboardLocale, "Yes") : dashboardText(dashboardLocale, "No")}
                                             active={service.is_bookable}
                                         />
                                     </td>
 
                                     <td>
                                         <Badge
-                                            label={formatLabel(service.status)}
+                                            label={dashboardText(dashboardLocale, formatLabel(service.status))}
                                             active={service.status === "active"}
                                         />
                                     </td>
@@ -850,8 +845,8 @@ export default function OwnerServices() {
                                             <button
                                                 type="button"
                                                 className="management-action-btn"
-                                                title="View Service"
-                                                aria-label="View Service"
+                                                title={dashboardText(dashboardLocale, "View Service")}
+                                                aria-label={dashboardText(dashboardLocale, "View Service")}
                                                 disabled={actionBusy}
                                                 onClick={() => openService(service, "view")}
                                             >
@@ -861,8 +856,8 @@ export default function OwnerServices() {
                                             <button
                                                 type="button"
                                                 className="management-action-btn"
-                                                title="Edit Service"
-                                                aria-label="Edit Service"
+                                                title={dashboardText(dashboardLocale, "Edit Service")}
+                                                aria-label={dashboardText(dashboardLocale, "Edit Service")}
                                                 disabled={actionBusy || !canManageCatalog(service.business)}
                                                 onClick={() => openService(service, "edit")}
                                             >
@@ -872,8 +867,8 @@ export default function OwnerServices() {
                                             <button
                                                 type="button"
                                                 className="management-action-btn danger"
-                                                title="Delete Service"
-                                                aria-label="Delete Service"
+                                                title={dashboardText(dashboardLocale, "Delete Service")}
+                                                aria-label={dashboardText(dashboardLocale, "Delete Service")}
                                                 disabled={actionBusy || !canManageCatalog(service.business)}
                                                 onClick={() => removeService(service)}
                                             >
@@ -884,20 +879,18 @@ export default function OwnerServices() {
                                 </tr>
                             ))}
                         </tbody>
-                    </table>
+                    </CompactDashboardTable>
                 </div>
 
                 <div className="management-pagination">
-                    <span>
-                        Showing {pagination?.from ?? 0}–{pagination?.to ?? 0}
-                        {" "}of {pagination?.total ?? 0} services
-                    </span>
+                    <span>{dashboardText(dashboardLocale, "Showing")}{pagination?.from ?? 0}–{pagination?.to ?? 0}
+                        {" "}{dashboardText(dashboardLocale, "of")}{pagination?.total ?? 0}{dashboardText(dashboardLocale, "services")}</span>
 
                     <div className="d-flex align-items-center gap-2">
                         <button
                             type="button"
                             className="management-secondary-btn"
-                            aria-label="Previous page"
+                            aria-label={dashboardText(dashboardLocale, "Previous page")}
                             disabled={loading || Boolean(error || filterError) || page <= 1}
                             onClick={() => changePage(page - 1)}
                         >
@@ -911,7 +904,7 @@ export default function OwnerServices() {
                         <button
                             type="button"
                             className="management-secondary-btn"
-                            aria-label="Next page"
+                            aria-label={dashboardText(dashboardLocale, "Next page")}
                             disabled={loading || Boolean(error || filterError)
                                 || page >= (pagination?.last_page ?? 1)}
                             onClick={() => changePage(page + 1)}

@@ -148,6 +148,10 @@ class PlannerWorkflowTest extends TestCase
         $this->actingAs($customer,'web');
         $this->postJson($url,array_merge($v,['budget'=>19]))->assertStatus(422)
             ->assertJsonPath('reason','budget')->assertJsonPath('minimum_group_fils',20000);
+        $this->postJson($url,array_merge($v,['budget'=>22,'transport_budget'=>3]))
+            ->assertStatus(422)->assertJsonPath('reason','budget')->assertJsonPath('minimum_group_fils',23000);
+        $this->postJson($url,array_merge($v,['budget'=>20,'transport_budget'=>21]))
+            ->assertStatus(422)->assertJsonValidationErrors('transport_budget');
         $this->postJson($url,array_merge($v,['participants_count'=>5,'budget'=>100]))
             ->assertStatus(422)->assertJsonPath('reason','eligibility');
         $day=now()->addDays(3)->setTimezone('Asia/Amman')->startOfDay();
@@ -165,6 +169,14 @@ class PlannerWorkflowTest extends TestCase
         \Illuminate\Support\Facades\Http::fake(['https://generativelanguage.googleapis.com/*'=>\Illuminate\Support\Facades\Http::response(['candidates'=>[['content'=>['parts'=>[['text'=>json_encode(['slot_ids'=>[$slot->id]])]]]]]])]);
         $id=$this->postJson($url,$v)->assertCreated()->assertJsonPath('data.preferences_snapshot.engine','gemini_v1')->assertJsonPath('data.estimated_total','20.000')->assertJsonPath('data.primary_items.0.service_id',$s->id)->json('data.id');
         \Illuminate\Support\Facades\Http::assertSentCount(1);
+        config(['planner_ai.key'=>null]);
+        $travelPlan = $this->postJson($url,array_merge($v,['budget'=>25,'transport_budget'=>3]))
+            ->assertCreated()->assertJsonPath('data.estimated_total','23.000')
+            ->assertJsonPath('data.preferences_snapshot.transport_budget_fils',3000)
+            ->assertJsonPath('data.primary_items.0.estimated_cost','20.000')->json('data.id');
+        $this->getJson($url.'/'.$travelPlan)->assertOk()->assertJsonPath('data.estimated_total','23.000');
+        $this->deleteJson($url.'/'.$travelPlan)->assertOk();
+
         $this->patchJson($url.'/'.$id.'/save',['is_saved'=>true])->assertOk()->assertJsonPath('data.is_saved',true);
         $this->app['auth']->forgetGuards(); $this->actingAs($other,'web');
         $this->getJson($url.'/'.$id)->assertNotFound();

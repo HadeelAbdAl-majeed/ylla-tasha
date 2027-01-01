@@ -1,3 +1,4 @@
+import CompactDashboardTable from "../../components/management/CompactDashboardTable";
 import useAdminCatalogLanguage from "../../hooks/useAdminCatalogLanguage";
 import { catalogPageSize, catalogPageSizes } from "../../utils/adminCatalogRules.mjs";
 import { monetizationText, monetizationName, monetizationParams, subscriptionPeriods } from "../../utils/adminMonetizationPresentation.mjs";
@@ -51,7 +52,7 @@ function StatusBadge({ status, language }) {
 }
 
 export default function AdminSubscriptions() {
-    const {language,toggleLanguage}=useAdminCatalogLanguage();
+    const { language }=useAdminCatalogLanguage();
     const t=text=>monetizationText(language,text);
     const formatLabel=value=>t(rawLabel(value));
     const [perPage,setPerPage]=useState(10);
@@ -198,7 +199,7 @@ export default function AdminSubscriptions() {
                         {t("Manage subscription pricing and monitor business subscription records.")}
                     </p>
                 </div>
-                <button type="button" className="management-secondary-btn" onClick={toggleLanguage}>{language==="ar"?"English":"العربية"}</button>
+                
             </header>
 
             <p className="text-muted small">{t("Platform totals (not affected by filters)")}</p>
@@ -495,7 +496,7 @@ export default function AdminSubscriptions() {
                 )}
 
                 <div className="table-responsive">
-                    <table className="table management-table align-middle">
+                    <CompactDashboardTable primaryColumns={[1, 2, 3, 7, 8]} className="table management-table align-middle">
                         <thead>
                             <tr>
                                 <th>{t("ID")}</th>
@@ -569,7 +570,7 @@ export default function AdminSubscriptions() {
                                 );
                             })}
                         </tbody>
-                    </table>
+                    </CompactDashboardTable>
                 </div>
 
                 {!blocked && (

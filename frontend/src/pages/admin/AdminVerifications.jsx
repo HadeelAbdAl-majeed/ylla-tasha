@@ -1,3 +1,4 @@
+import CompactDashboardTable from "../../components/management/CompactDashboardTable";
 import { useEffect, useState } from "react";
 
 import {
@@ -299,7 +300,7 @@ function VerificationDetails({
                         </h6>
 
                         {isPending(verification) && !canApprove(verification) && (
-                            <div className="alert alert-warning" role="status">{t("All supporting documents must be available before approval.")}</div>
+                            <div className="alert alert-warning" role="status">{t(verification.type === "owner" ? "Owner verification requires identity and business registration. All files must be available." : "All supporting documents must be available before approval.")}</div>
                         )}
                         {!documents.length ? (
                             <p className="text-muted">
@@ -376,7 +377,7 @@ function VerificationDetails({
 }
 
 export default function AdminVerifications() {
-    const { language, toggleLanguage } = useAdminCatalogLanguage();
+    const { language } = useAdminCatalogLanguage();
     const t = text => verificationText(language, text);
     const [filters, setFilters] = useState(emptyFilters);
     const [page, setPage] = useState(1);
@@ -520,7 +521,7 @@ export default function AdminVerifications() {
                         {t("Review owner and business verification requests.")}
                     </p>
                 </div>
-                <button type="button" className="management-secondary-btn" onClick={toggleLanguage} disabled={detailsLoading}>{language === "ar" ? "English" : "العربية"}</button>
+                
             </header>
 
             <div className="dashboard-statistics">
@@ -639,7 +640,7 @@ export default function AdminVerifications() {
                 )}
 
                 <div className="table-responsive">
-                    <table className="table management-table">
+                    <CompactDashboardTable primaryColumns={[1, 3, 5, 6]} className="table management-table">
                         <thead>
                             <tr>
                                 {[
@@ -736,7 +737,7 @@ export default function AdminVerifications() {
                                 </tr>
                             ))}
                         </tbody>
-                    </table>
+                    </CompactDashboardTable>
                 </div>
 
                 <ManagementPagination pagination={pagination} loading={loading || Boolean(error)} onChange={changePage} language={language} entity="requests" />

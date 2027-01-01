@@ -1,0 +1,31 @@
+.yt-public .lg-hero .yt-group-hero-photo { object-position:center 52%; }
+.yt-public .lg-nav { background:white; border:1px solid var(--yt-ds-border); border-radius:16px; padding:10px; display:flex; gap:8px; flex-wrap:wrap; box-shadow:0 10px 30px #163c2d13; }
+.yt-public .lg-nav a { flex:1; min-width:120px; text-align:center; padding:15px 12px; border-radius:10px; font-weight:650; color:var(--yt-ds-deep); }
+.yt-public .lg-nav a.active,.yt-public .lg-nav a:hover { background:var(--yt-ds-soft); color:var(--yt-ds-primary); }
+.yt-public .lg-trust { display:flex; flex-wrap:wrap; gap:16px; justify-content:space-between; margin:20px 0; color:var(--yt-ds-primary); font-size:13px; font-weight:600; }
+.yt-public .lg-trust span { display:flex; gap:7px; align-items:center; }
+.yt-public .lg-card { display:flex; flex-direction:column; gap:14px; padding:22px; background:white; border:1px solid var(--yt-ds-border); border-radius:15px; min-width:0; box-shadow:0 8px 25px #173a2d0e; transition:transform .2s,box-shadow .2s; }
+.yt-public .lg-card-head { display:flex; gap:10px; align-items:center; }
+.yt-public .lg-card h2,.yt-public .lg-card h3 { margin:0; overflow-wrap:anywhere; }
+.yt-public .lg-card h2 { font-size:22px; }
+.yt-public .lg-card h3 { font-size:16px; }
+.yt-public .lg-bio { color:var(--yt-ds-muted); white-space:pre-wrap; overflow-wrap:anywhere; margin:0; font-size:14px; }
+.yt-public .lg-card .yt-trip-foot { margin-top:auto; }
+.yt-public .lg-profile,.yt-public .lg-workspace>.yt-trip-panel { margin-top:22px; }
+.yt-public .lg-profile .yt-trip-button { margin-top:15px; }
+.yt-public .lg-request-form { border-top:1px solid var(--yt-ds-border); padding-top:12px; }
+.yt-public .lg-request-form form { display:grid; gap:12px; }
+.yt-public .lg-request-row { padding:16px 0; border-block-end:1px solid var(--yt-ds-border); display:flex; flex-wrap:wrap; gap:12px; align-items:center; justify-content:space-between; }
+.yt-public .lg-request-row h3 { margin:0 0 5px; }
+.yt-public .lg-request-row p { overflow-wrap:anywhere; }
+@media(hover:hover) and (pointer:fine) {.yt-public .lg-card:hover { transform:translateY(-3px); box-shadow:0 15px 30px #173a2d20; }}
+@media(max-width:760px) {.yt-public .lg-nav a {font-size:13px;padding:10px 6px;min-width:90px;} .yt-public .lg-card{padding:16px;} }
+@media(prefers-reduced-motion:reduce){.yt-public .lg-card{transition:none;transform:none;}}
+/* YLLA_LOCAL_GUIDE_HERO_V1 */
+.yt-public .lg-hero .yt-group-hero-photo { object-position: center 47%; }
+@media(max-width: 680px) {
+    .yt-public .lg-hero .yt-group-hero-photo,
+    .yt-public[dir="rtl"] .lg-hero .yt-group-hero-photo {
+        object-position: 75% center;
+    }
+}

@@ -24,7 +24,10 @@ export function canApprove(verification) {
     return isPending(verification) &&
         Array.isArray(verification.documents) &&
         verification.documents.length > 0 &&
-        verification.documents.every(document => document?.file_available === true);
+        verification.documents.every(document => document?.file_available === true) &&
+        (verification.type !== "owner" || ["identity", "business_registration"].every(
+            type => verification.documents.some(document => document.document_type === type)
+        ));
 }
 
 export function canReject(verification) {

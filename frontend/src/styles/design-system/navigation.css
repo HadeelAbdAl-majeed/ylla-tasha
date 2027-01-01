@@ -4,9 +4,29 @@
 .yt-public .yt-mega-nav a[data-active] { color:var(--yt-ds-accent); }
 .yt-public .yt-mega-nav .yt-new-account[open] .yt-new-account-panel { display:grid; }
 .yt-public .yt-mega-nav .yt-new-account:not([open]) .yt-new-account-panel { display:none; }
-.yt-public .yt-mega-nav .yt-new-account-panel { width:min(280px,calc(100vw - 32px)); min-width:0; overflow-wrap:anywhere; }
+/* Compact account menu, scoped to the dropdown (not the navbar or sidebar). */
+.yt-public .yt-mega-nav .yt-new-account-panel {
+    width:min(230px,calc(100vw - 32px)); min-width:0; overflow-wrap:anywhere;
+    padding:9px 11px; gap:2px; border-radius:10px;
+    max-height:calc(100vh - 90px); max-height:calc(100dvh - 90px);
+    overflow-y:auto; overscroll-behavior:contain;
+}
+.yt-public .yt-mega-nav .yt-new-account-panel .yt-profile-menu-identity {
+    gap:9px; padding:3px 5px 8px; border-bottom:1px solid var(--yt-ds-border);
+}
+.yt-public .yt-mega-nav .yt-new-account-panel .yt-profile-menu-identity strong { font-size:13px; line-height:1.35; }
+.yt-public .yt-mega-nav .yt-new-account-panel .yt-profile-avatar--menu { width:34px; height:34px; }
 .yt-public .yt-mega-nav .yt-new-account-panel a,
-.yt-public .yt-mega-nav .yt-new-account-panel button { min-height:44px; display:flex; align-items:center; padding:10px 0; border-bottom:1px solid var(--yt-ds-border); }
+.yt-public .yt-mega-nav .yt-new-account-panel button {
+    min-height:36px; display:flex; align-items:center; padding:6px 8px;
+    font-size:13px; font-weight:600; line-height:1.35;
+    border-bottom:0; border-radius:6px; color:var(--yt-ds-deep);
+}
+.yt-public .yt-mega-nav .yt-new-account-panel :is(a,button):hover { background:var(--yt-ds-soft); color:var(--yt-ds-primary); }
+.yt-public .yt-mega-nav .yt-new-account-panel > button:last-of-type { border-top:1px solid var(--yt-ds-border); border-radius:0 0 6px 6px; }
+@media(pointer:coarse) {
+    .yt-public .yt-mega-nav .yt-new-account-panel :is(a,button) { min-height:44px; }
+}
 .yt-public .yt-mega-nav .yt-new-account-panel :focus-visible { outline-color:var(--yt-ds-primary); }
 .yt-public .yt-mega-nav .yt-new-nav-inner { gap:clamp(12px,2vw,32px); }
 .yt-public .yt-mega-nav .yt-new-nav-actions { gap:clamp(10px,1.25vw,20px); }
@@ -28,7 +48,8 @@
 @media(max-width:680px) {
     .yt-public .yt-mega-nav .yt-new-navigation { padding-inline:18px; max-height:calc(100vh - 70px); max-height:calc(100dvh - 70px); }
     .yt-public .yt-mega-nav .yt-mega-account-label { display:none; }
-    .yt-public .yt-mega-nav .yt-new-account-panel { inset-inline-end:0; width:min(230px,calc(100vw - 96px)); }
+    .yt-public .yt-mega-nav .yt-new-account-panel { inset-inline-end:0; width:min(215px,calc(100vw - 96px)); }
+    .yt-public .yt-mega-nav .yt-new-account-panel :is(a,button) { min-height:44px; }
     .yt-public .yt-mega-nav .yt-new-nav-actions { gap:7px; }
 }
 @media(max-width:360px) {

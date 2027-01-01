@@ -1,4 +1,6 @@
+// YLLA_GOVERNORATES_ONLY_V1
 import { useState } from "react";
+import {governorateLocations,governorateLocationId} from "../../../utils/homeThemeRules.mjs";
 import { getJordanDate } from "../../../utils/publicSearchRules.mjs";
 
 import {
@@ -52,7 +54,7 @@ export default function SearchBar({
 
                         <select
                             name="location"
-                            value={filters.location}
+                            value={governorateLocationId(options.locations,filters.location)}
                             onChange={update}
                             disabled={loading || error}
                         >
@@ -60,7 +62,7 @@ export default function SearchBar({
                                 {ar ? "\u0623\u064A \u0645\u0643\u0627\u0646" : "Anywhere in Jordan"}
                             </option>
 
-                            {options.locations.map(item => (
+                            {governorateLocations(options.locations).map(item => (
                                 <option key={item.id} value={item.id}>
                                     {name(item)}
                                 </option>

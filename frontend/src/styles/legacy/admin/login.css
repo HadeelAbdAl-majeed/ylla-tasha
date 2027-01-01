@@ -839,3 +839,19 @@
     }
 
 }
+/* Password visibility icon */
+button:has(> svg.lucide-eye),
+button:has(> svg.lucide-eye-off) {
+    background: transparent !important;
+    background-color: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    color: #000 !important;
+}
+
+button:has(> svg.lucide-eye) svg,
+button:has(> svg.lucide-eye-off) svg {
+    color: #000 !important;
+    stroke: #000 !important;
+    background: transparent !important;
+}

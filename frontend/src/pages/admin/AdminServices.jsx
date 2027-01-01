@@ -1,3 +1,4 @@
+import CompactDashboardTable from "../../components/management/CompactDashboardTable";
 import { useEffect, useState } from "react";
 
 import {
@@ -457,7 +458,7 @@ function ServiceDetails({ service, onClose, language = "en" }) {
 }
 
 export default function AdminServices() {
-    const { language, toggleLanguage } = useAdminCatalogLanguage();
+    const { language } = useAdminCatalogLanguage();
     const t = text => listingText(language, text);
     const [filters, setFilters] = useState(emptyFilters);
     const [page, setPage] = useState(1);
@@ -629,7 +630,7 @@ export default function AdminServices() {
                     <p>{t("Manage services, pricing and booking settings.")}</p>
                 </div>
 
-                <button type="button" className="management-secondary-btn" onClick={toggleLanguage} disabled={actionBusy}>{language === "ar" ? "English" : "العربية"}</button>
+                
                 <button
                     type="button"
                     className="management-primary-btn"
@@ -747,7 +748,7 @@ export default function AdminServices() {
                 )}
 
                 <div className="table-responsive">
-                    <table className="table management-table">
+                    <CompactDashboardTable primaryColumns={[1, 2, 4, 7]} className="table management-table">
                         <thead>
                             <tr>
                                 {[
@@ -856,7 +857,7 @@ export default function AdminServices() {
                                 </tr>
                             ))}
                         </tbody>
-                    </table>
+                    </CompactDashboardTable>
                 </div>
 
                 <ManagementPagination pagination={pagination} loading={loading || Boolean(error || filterError)} onChange={changePage} language={language} entity="services" />

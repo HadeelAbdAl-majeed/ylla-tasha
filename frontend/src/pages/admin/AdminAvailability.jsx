@@ -1,3 +1,4 @@
+import CompactDashboardTable from "../../components/management/CompactDashboardTable";
 import { useEffect, useState } from "react";
 import { CalendarDays, Layers, Eye, RotateCcw } from "lucide-react";
 import DashboardStatCard from "../../components/dashboard/DashboardStatCard";
@@ -30,7 +31,7 @@ function SlotDetails({slot,language,onClose}) {
 }
 
 export default function AdminAvailability() {
-    const {language,toggleLanguage}=useAdminCatalogLanguage();
+    const { language }=useAdminCatalogLanguage();
     const t=text=>bookingText(language,text);
     const [filters,setFilters]=useState(initialFilters);
     const [page,setPage]=useState(1);
@@ -66,7 +67,7 @@ export default function AdminAvailability() {
     return <div className="management-page" lang={language} dir={language==="ar"?"rtl":"ltr"}>
         <header className="management-header">
             <div><h1>{t("Availability Slots")}</h1><p>{t("Monitor scheduled slots and capacity.")}</p></div>
-            <button type="button" className="management-secondary-btn" onClick={toggleLanguage}>{language==="ar"?"English":"العربية"}</button>
+            
         </header>
         <div className="dashboard-statistics">
             <DashboardStatCard label={t("Matching Slots")} value={blocked?0:pagination?.total??0} icon={CalendarDays} color="green" description={t("Matching slots across all pages")}/>
@@ -88,7 +89,7 @@ export default function AdminAvailability() {
                 <button type="button" className="management-secondary-btn" onClick={reset}><RotateCcw size={16}/>{t("Reset")}</button>
             </div>
             {error&&!invalid&&<div className="alert alert-danger" role="alert">{t(error)} <button type="button" className="management-secondary-btn" onClick={refresh}>{t("Retry")}</button></div>}
-            <div className="table-responsive"><table className="table management-table" aria-busy={loading&&!invalid}>
+            <div className="table-responsive"><CompactDashboardTable primaryColumns={[1, 2, 3, 7, 8]} className="table management-table" aria-busy={loading&&!invalid}>
                 <thead><tr>{["ID","Service","Business","Starts At","Ends At","Effective Capacity","Occupied Quantity","Remaining Capacity","Status","Actions"].map(label=><th key={label} scope="col">{t(label)}</th>)}</tr></thead>
                 <tbody>{message?<tr><td colSpan={10} className="text-center py-4" role="status">{t(message)}</td></tr>:rows.map(slot=><tr key={slot.id}>
                     <td>{slot.id}</td><td>{catalogName(slot.service,language)??"—"}</td><td>{catalogName(slot.service?.business,language)??"—"}</td>
@@ -97,7 +98,7 @@ export default function AdminAvailability() {
                     <td><span className={`management-badge ${slot.status==="available"?"success":slot.status==="blocked"?"warning":"neutral"}`}>{t(formatLabel(slot.status))}</span></td>
                     <td><button type="button" className="management-action-btn" title={t("View Slot")} aria-label={`${t("View Slot")} ${slot.id}`} onClick={()=>setSelected(slot)}><Eye size={16}/></button></td>
                 </tr>)}</tbody>
-            </table></div>
+            </CompactDashboardTable></div>
             <p className="text-muted small px-3">{t("Remaining capacity is a capacity snapshot, not a guarantee of bookability.")}</p>
             <ManagementPagination pagination={pagination} loading={blocked} onChange={next=>{setPage(next);refresh();}} language={language} entity="slots"/>
         </section>

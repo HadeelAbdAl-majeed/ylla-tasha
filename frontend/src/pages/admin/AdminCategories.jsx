@@ -1,3 +1,4 @@
+import CompactDashboardTable from "../../components/management/CompactDashboardTable";
 import { useEffect, useState } from "react";
 
 import {
@@ -434,7 +435,7 @@ function CategoryDetails({ category, onClose, language = "en" }) {
 }
 
 export default function AdminCategories() {
-    const { language, toggleLanguage } = useAdminCatalogLanguage();
+    const { language } = useAdminCatalogLanguage();
     const t = text => catalogText(language, text);
     const [perPage, setPerPage] = useState(10);
     const [filters, setFilters] = useState(emptyFilters);
@@ -623,7 +624,7 @@ export default function AdminCategories() {
                 </div>
 
                 <div className="yt-admin-catalog-actions">
-                <button type="button" className="management-btn-secondary" onClick={toggleLanguage} disabled={actionBusy}>{language === "ar" ? "English" : "العربية"}</button>
+                
                 <button
                     type="button"
                     className="management-btn-primary"
@@ -744,7 +745,7 @@ export default function AdminCategories() {
                     </select>
                 </div>
                 <div className="table-responsive">
-                    <table className="table management-table align-middle">
+                    <CompactDashboardTable primaryColumns={[1, 3, 4, 5]} className="table management-table align-middle">
                         <thead>
                             <tr>
                                 {[
@@ -790,7 +791,7 @@ export default function AdminCategories() {
 
                                             <div className="management-user-info">
                                                 <strong>
-                                                    {category.name_en}
+                                                    {catalogName(category, language)}
                                                 </strong>
 
                                                 <small>
@@ -870,7 +871,7 @@ export default function AdminCategories() {
                                 </tr>
                             ))}
                         </tbody>
-                    </table>
+                    </CompactDashboardTable>
                 </div>
 
                 <ManagementPagination pagination={pagination} loading={loading || Boolean(error)} onChange={next => { setLoading(true); setError(""); setPage(next); }} language={language} entity="categories" />

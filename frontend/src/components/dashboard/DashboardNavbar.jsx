@@ -25,7 +25,7 @@ export default function DashboardNavbar({
     const dropdownRef = useRef(null);
 
     const isAdmin = portal === "admin";
-    const { ar: ownerArabic, setLanguage } = useOwnerLanguage();
+    const { ar: ownerArabic, setLanguage, languageBusy, languageError } = useOwnerLanguage();
     const { language: adminLanguage, toggleLanguage: toggleAdminLanguage } = useAdminCatalogLanguage();
     const { pathname } = useLocation();
     const ar = isAdmin ? adminLanguage === "ar" : ownerArabic;
@@ -92,8 +92,9 @@ export default function DashboardNavbar({
             </div>
 
             <div className="navbar-right">
-                <button type="button" className="management-secondary-btn" onClick={isAdmin ? toggleAdminLanguage : () => setLanguage(ar ? "en" : "ar")} lang={ar ? "en" : "ar"}>{ar ? "EN" : "العربية"}</button>
+                <button type="button" className="yt-dashboard-language" disabled={!isAdmin && languageBusy} onClick={isAdmin ? toggleAdminLanguage : () => setLanguage(ar ? "en" : "ar")} lang={ar ? "en" : "ar"}>{ar ? "English" : "العربية"}</button>
 
+                {!isAdmin && languageError && <span role="status" className="small text-danger">{ar ? "تغيرت اللغة محلياً، تعذر حفظ التفضيل." : "Language changed locally; preference could not be saved."}</span>}
                 <div className="navbar-separator" />
 
                 <div className="dropdown" ref={dropdownRef}>

@@ -1,3 +1,4 @@
+import DestinationJourney from "../../components/public/destinations/DestinationJourney";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useOutletContext } from "react-router-dom";
 import { ArrowRight, ChevronLeft, ChevronRight, Pause, Play, MapPin } from "lucide-react";
@@ -138,7 +139,14 @@ function DestinationShowcase({items,ar}) {
 export default function PlacesPage() {
     const {language}=useOutletContext(),ar=language==="ar";
     const result=useDestinations();
-    if(result.status==="ready"&&result.items.length) return <DestinationShowcase items={result.items} ar={ar}/>;
+    if(result.status==="ready"&&result.items.length) return (
+        <>
+            <DestinationShowcase items={result.items} ar={ar}/>
+            <div className="yt-destination-journey-wrap">
+                <DestinationJourney language={language} locations={result.items.map(item => item.location)} />
+            </div>
+        </>
+    );
     return <div className="yt-places yt-destinations yt-governorate-destinations">
         <nav className="yt-place-breadcrumb" aria-label={tr(ar,"Breadcrumb","مسار التنقل")}><Link to="/">{tr(ar,"Home","الرئيسية")}</Link><ChevronRight size={14} aria-hidden="true"/><span aria-current="page">{tr(ar,"Destinations","الوجهات")}</span></nav>
         <header className="yt-place-intro"><div><h1>{tr(ar,"Discover Jordan","اكتشف الأردن")}</h1><p>{tr(ar,"Choose a governorate to find activities and book your next outing.","اختر المحافظة واستكشف الطلعات واحجز تجربتك القادمة.")}</p></div><Link className="yt-place-secondary" to="/explore">{tr(ar,"Explore all","استكشف الكل")}<ArrowRight size={16} aria-hidden="true"/></Link></header>

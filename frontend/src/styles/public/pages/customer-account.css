@@ -10,12 +10,16 @@
 .yt-public .yt-account-crumb [aria-current] { font-weight: 700; color: var(--yt-ds-deep); }
 .yt-public .yt-account-layout { display: grid; grid-template-columns: 240px minmax(0,1fr); align-items: start; gap: 28px; }
 .yt-public .yt-account-content { min-width: 0; }
-.yt-public .yt-account-side { padding: 13px; background: var(--yt-ds-surface); border: 1px solid var(--yt-ds-border); border-radius: var(--yt-ds-radius-panel); position: sticky; top: 24px; min-width: 0; }
-.yt-public .yt-account-profile { display: flex; gap: 10px; align-items: center; padding: 9px 7px 18px; margin-bottom: 10px; border-bottom: 1px solid var(--yt-ds-border); }
-.yt-public .yt-account-profile b { overflow-wrap: anywhere; }
+.yt-public .yt-account-side { padding: 10px; background: var(--yt-ds-surface); border: 1px solid var(--yt-ds-border); border-radius: var(--yt-ds-radius-panel); position: sticky; top: 24px; min-width: 0; }
+.yt-public .yt-account-profile { display: flex; gap: 9px; align-items: center; padding: 5px 6px 12px; margin-bottom: 7px; border-bottom: 1px solid var(--yt-ds-border); }
+.yt-public .yt-account-profile b { overflow-wrap: anywhere; font-size: 14px; line-height: 1.3; }
+.yt-public .yt-account-profile .yt-profile-avatar--sidebar { width: 40px; height: 40px; border-radius: 10px; }
 .yt-public .yt-account-profile small, .yt-public .yt-account-count small { display: block; color: var(--yt-ds-muted); font-size: 12px; }
-.yt-public .yt-account-side nav { display: grid; gap: 4px; }
-.yt-public .yt-account-side nav a { display: flex; align-items: center; gap: 11px; padding: 12px; border-radius: 9px; min-height: 44px; font-size: 14px; color: var(--yt-ds-muted); font-weight: 700; }
+.yt-public .yt-account-side nav { display: grid; gap: 2px; }
+.yt-public .yt-account-side nav a { display: flex; align-items: center; gap: 9px; padding: 7px 10px; border-radius: 7px; min-height: 38px; font-size: 13px; line-height: 1.4; color: var(--yt-ds-muted); font-weight: 650; }
+.yt-public .yt-account-side nav a svg { width: 17px; height: 17px; flex: none; }
+.yt-public .yt-account-side nav a:focus-visible { outline: 2px solid var(--yt-ds-primary); outline-offset: 2px; }
+@media (pointer: coarse) { .yt-public .yt-account-side nav a { min-height: 44px; } }
 .yt-public .yt-account-side nav a:is(.active,:hover) { background: var(--yt-ds-soft); color: var(--yt-ds-primary); }
 .yt-public .yt-account-icon { width: 44px; height: 44px; display: grid; place-items: center; flex: none; border-radius: 11px; background: var(--yt-ds-soft); color: var(--yt-ds-primary); }
 .yt-public .yt-account-welcome { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 23px; }
@@ -92,11 +96,11 @@
     .yt-public .yt-account { width: calc(100% - 32px); padding-block: 17px 40px; }
     .yt-public .yt-account-crumb { margin-bottom: 14px; }
     .yt-public .yt-account-layout { grid-template-columns: minmax(0,1fr); gap: 20px; }
-    .yt-public .yt-account-side { position: static; padding: 10px; }
+    .yt-public .yt-account-side { position: static; padding: 8px; }
     .yt-public .yt-account-profile { display: none; }
-    .yt-public .yt-account-side nav { display: flex; flex-wrap: wrap; gap: 6px; }
-    .yt-public .yt-account-side nav a { flex: 1; justify-content: center; padding: 9px; font-size: 13px; }
-    .yt-public .yt-account-side nav a svg { width: 17px; height: 17px; }
+    .yt-public .yt-account-side nav { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 3px; }
+    .yt-public .yt-account-side nav a { justify-content: flex-start; padding: 7px 8px; min-height: 44px; font-size: 12px; gap: 7px; }
+    .yt-public .yt-account-side nav a svg { width: 16px; height: 16px; }
     .yt-public .yt-account-welcome { align-items: start; flex-wrap: wrap; margin-bottom: 17px; }
     .yt-public .yt-account-welcome .yt-account-button { min-height: 44px; font-size: 13px; }
     .yt-public .yt-account-counts { gap: 8px; margin-bottom: 17px; }

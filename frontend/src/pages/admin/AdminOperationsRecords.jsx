@@ -1,3 +1,6 @@
+import useDashboardLanguage from "../../hooks/useDashboardLanguage";
+import { dashboardText } from "../../utils/dashboardText.mjs";
+import CompactDashboardTable from "../../components/management/CompactDashboardTable";
 import AdminLedger from "./AdminLedger";
 import { useEffect, useState } from "react";
 import AdminAvailability from "./AdminAvailability";
@@ -75,6 +78,7 @@ export default function AdminOperationsRecords({ kind }) {
 }
 
 function RecordsPage({ kind }) {
+    const dashboardLocale = useDashboardLanguage();
     const config = modules[kind];
 
     const [filters, setFilters] = useState({});
@@ -163,31 +167,29 @@ function RecordsPage({ kind }) {
         <div className="management-page">
             <header className="dashboard-header">
                 <div className="dashboard-header-content">
-                    <span className="dashboard-welcome">
-                        YLLA-TASHA ADMIN PORTAL
-                    </span>
+                    <span className="dashboard-welcome">{dashboardText(dashboardLocale, "YLLA-TASHA ADMIN PORTAL")}</span>
 
-                    <h1>{config.title}</h1>
-                    <p>{config.description}</p>
+                    <h1>{dashboardText(dashboardLocale, config.title)}</h1>
+                    <p>{dashboardText(dashboardLocale, config.description)}</p>
                 </div>
             </header>
 
             {!blocked && (
                 <div className="dashboard-statistics mb-4">
                     <DashboardStatCard
-                        label="Matching Records"
+                        label={dashboardText(dashboardLocale, "Matching Records")}
                         value={pagination?.total ?? 0}
                         icon={Layers}
                         color="green"
-                        description="Across all matching pages"
+                        description={dashboardText(dashboardLocale, "Across all matching pages")}
                     />
 
                     <DashboardStatCard
-                        label="Current Page Records"
+                        label={dashboardText(dashboardLocale, "Current Page Records")}
                         value={records.length}
                         icon={Layers}
                         color="gold"
-                        description="Records on this page"
+                        description={dashboardText(dashboardLocale, "Records on this page")}
                     />
                 </div>
             )}
@@ -199,7 +201,7 @@ function RecordsPage({ kind }) {
             )}
 
             <section className="dashboard-card mb-4">
-                <h5 className="mb-3">Record Filters</h5>
+                <h5 className="mb-3">{dashboardText(dashboardLocale, "Record Filters")}</h5>
 
                 <div className="row g-3">
                     {config.statuses.length > 0 && (
@@ -207,9 +209,7 @@ function RecordsPage({ kind }) {
                             <label
                                 htmlFor="record-status"
                                 className="form-label"
-                            >
-                                Status
-                            </label>
+                            >{dashboardText(dashboardLocale, "Status")}</label>
 
                             <select
                                 id="record-status"
@@ -218,11 +218,11 @@ function RecordsPage({ kind }) {
                                 onChange={event =>
                                     changeFilter("status", event.target.value)}
                             >
-                                <option value="">All Statuses</option>
+                                <option value="">{dashboardText(dashboardLocale, "All Statuses")}</option>
 
                                 {config.statuses.map(status => (
                                     <option key={status} value={status}>
-                                        {label(status)}
+                                        {dashboardText(dashboardLocale,label(status))}
                                     </option>
                                 ))}
                             </select>
@@ -267,7 +267,7 @@ function RecordsPage({ kind }) {
                                     onChange={event =>
                                         changeFilter(key, event.target.value)}
                                 >
-                                    <option value="">All</option>
+                                    <option value="">{dashboardText(dashboardLocale, "All")}</option>
 
                                     {values.map(value => (
                                         <option key={value} value={value}>
@@ -284,23 +284,18 @@ function RecordsPage({ kind }) {
                             className="management-btn-secondary"
                             onClick={reset}
                         >
-                            <RotateCcw size={16} /> Reset
-                        </button>
+                            <RotateCcw size={16} />{dashboardText(dashboardLocale, "Reset")}</button>
 
                         <button
                             className="management-btn-secondary"
                             disabled={invalidFilter}
                             onClick={refresh}
-                        >
-                            Refresh
-                        </button>
+                        >{dashboardText(dashboardLocale, "Refresh")}</button>
                     </div>
                 </div>
 
                 {invalidFilter && (
-                    <div className="text-danger mt-3" role="alert">
-                        Enter a valid positive record ID.
-                    </div>
+                    <div className="text-danger mt-3" role="alert">{dashboardText(dashboardLocale, "Enter a valid positive record ID.")}</div>
                 )}
             </section>
 
@@ -314,14 +309,14 @@ function RecordsPage({ kind }) {
                 )}
 
                 <div className="table-responsive">
-                    <table className="table management-table align-middle">
+                    <CompactDashboardTable className="table management-table align-middle">
                         <thead>
                             <tr>
                                 {config.columns.map(([field, heading]) => (
-                                    <th key={field}>{heading}</th>
+                                    <th key={field}>{dashboardText(dashboardLocale,heading)}</th>
                                 ))}
 
-                                <th>Actions</th>
+                                <th>{dashboardText(dashboardLocale, "Actions")}</th>
                             </tr>
                         </thead>
 
@@ -333,12 +328,12 @@ function RecordsPage({ kind }) {
                                         className="text-center py-5"
                                     >
                                         {invalidFilter
-                                            ? "Correct the filters."
+                                            ? dashboardText(dashboardLocale, "Correct the filters.")
                                             : loading
-                                                ? "Loading records..."
+                                                ? dashboardText(dashboardLocale, "Loading records...")
                                                 : error
-                                                    ? "Unable to load records."
-                                                    : "No records found."}
+                                                    ? dashboardText(dashboardLocale, "Unable to load records.")
+                                                    : dashboardText(dashboardLocale, "No records found.")}
                                     </td>
                                 </tr>
                             ) : records.map(record => (
@@ -386,7 +381,7 @@ function RecordsPage({ kind }) {
                                 </tr>
                             ))}
                         </tbody>
-                    </table>
+                    </CompactDashboardTable>
                 </div>
 
                 {!blocked && (
@@ -440,9 +435,7 @@ function RecordsPage({ kind }) {
                         <button
                             className="management-btn-secondary"
                             onClick={() => setSelected(null)}
-                        >
-                            Close
-                        </button>
+                        >{dashboardText(dashboardLocale, "Close")}</button>
 
                         {actionOptions(kind, selected).length > 0 && (
                             <button
@@ -451,9 +444,7 @@ function RecordsPage({ kind }) {
                                     setAction(selected);
                                     setSelected(null);
                                 }}
-                            >
-                                Manage Status
-                            </button>
+                            >{dashboardText(dashboardLocale, "Manage Status")}</button>
                         )}
                     </div>
                 </ManagementModal>
@@ -469,7 +460,7 @@ function RecordsPage({ kind }) {
                     }}
                     onSuccess={() => {
                         setAction(null);
-                        setSuccess("Administrative decision saved successfully.");
+                        setSuccess(dashboardText(dashboardLocale, "Administrative decision saved successfully."));
                         refresh();
                     }}
                 />

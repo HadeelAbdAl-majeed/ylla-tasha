@@ -1,3 +1,4 @@
+import CompactDashboardTable from "../../components/management/CompactDashboardTable";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { useOwnerLanguage } from "../../hooks/useOwnerLanguage";
@@ -377,7 +378,7 @@ export default function OwnerDashboard() {
         </div>
 
         <div className="table-responsive">
-          <table className="table dashboard-table align-middle">
+          <CompactDashboardTable primaryColumns={[2, 3, 4, 5, 6]} className="table dashboard-table align-middle">
 
             <thead>
               <tr>
@@ -438,7 +439,7 @@ export default function OwnerDashboard() {
               )}
             </tbody>
 
-          </table>
+          </CompactDashboardTable>
         </div>
 
       </section>

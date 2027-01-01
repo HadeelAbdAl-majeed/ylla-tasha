@@ -67,11 +67,18 @@ class CommunityController extends Controller
         return DB::transaction(function()use($r,$type,$id){ $u=$this->actor($r); Favorite::where('user_id',$u->id)->where('favoritable_type',$type)->where('favoritable_id',$id)->delete(); return $this->result(null); },3);
     }
     public function reviews(Request $r) {
-        $input=$r->validate(['view'=>'sometimes|in:ready,submitted','page'=>'sometimes|integer|min:1|max:10000']);
+        $input=$r->validate(['view'=>'sometimes|in:ready,submitted','page'=>'sometimes|integer|min:1|max:10000','service_id'=>'sometimes|integer|min:1']);
         $userId=$r->user()->id;
         // Any prior review (including hidden or removed) consumes the booking's eligibility.
         $ready=Booking::where('user_id',$userId)->where('status','completed')->whereDoesntHave('reviews');
         $submitted=Review::where('user_id',$userId);
+        // Scope review history to the requested experience. Booking ownership and
+        // completed/unreviewed eligibility remain enforced by the original query.
+        if (isset($input['service_id'])) {
+            $serviceId = (int) $input['service_id'];
+            $ready->whereHas('availabilitySlot', fn($query) => $query->where('service_id', $serviceId));
+            $submitted->where('service_id', $serviceId);
+        }
         $view=$input['view']??'submitted';
         if ($view==='ready') {
             $page=(clone $ready)->select('id','booking_number','availability_slot_id','status','completed_at')->with([

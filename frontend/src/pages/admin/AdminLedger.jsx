@@ -1,3 +1,4 @@
+import CompactDashboardTable from "../../components/management/CompactDashboardTable";
 import { useEffect, useState } from "react";
 import { Eye, Layers } from "lucide-react";
 import DashboardStatCard from "../../components/dashboard/DashboardStatCard";
@@ -37,7 +38,7 @@ function LedgerDetail({record,language,onClose}) {
 }
 
 export default function AdminLedger() {
-    const {language,toggleLanguage}=useAdminCatalogLanguage();
+    const { language }=useAdminCatalogLanguage();
     const t=text=>ledgerText(language,text);
     const [draft,setDraft]=useState({});
     const [filters,setFilters]=useState({});
@@ -76,7 +77,7 @@ export default function AdminLedger() {
     return <div className="management-page" lang={language} dir={language==="ar"?"rtl":"ltr"}>
         <header className="dashboard-header">
             <div className="dashboard-header-content"><span className="dashboard-welcome">{t("YLLA-TASHA ADMIN PORTAL")}</span><h1>{t("Financial Ledger")}</h1><p>{t("Inspect recorded financial entries without modifying balances.")}</p></div>
-            <button type="button" className="management-btn-secondary" onClick={toggleLanguage}>{language==="ar"?"English":"العربية"}</button>
+            
         </header>
         <p className="alert alert-warning">{t("Ledger entries are read-only. Amounts are recorded values, not verified bank balances or withdrawable funds.")}</p>
         {ready&&<div className="dashboard-statistics mb-4">
@@ -115,7 +116,7 @@ export default function AdminLedger() {
         <section className="dashboard-card">
             <h5>{t("Financial Ledger")}</h5>
             {error&&<div role="alert" className="alert alert-danger">{t(error)}</div>}
-            <div className="table-responsive"><table className="table management-table align-middle">
+            <div className="table-responsive"><CompactDashboardTable className="table management-table align-middle">
                 <thead><tr>{heads.map(h=><th key={h}>{t(h)}</th>)}</tr></thead>
                 <tbody>{ready&&records.map(row=><tr key={row.id}>
                     <td>#{row.id}</td><td>{businessName(row,language)}</td><td>{t(ledgerLabel(ledgerScope(row)))}</td><td>{t(ledgerLabel(row.transaction_type))}</td><td>{t(ledgerLabel(row.direction))}</td>
@@ -123,7 +124,7 @@ export default function AdminLedger() {
                     <td><button type="button" className="management-btn-secondary" aria-label={`${t("View details")} #${row.id}`} onClick={()=>setSelected(row)}><Eye size={16}/></button></td>
                 </tr>)}
                 {(!ready||!records.length)&&<tr><td colSpan={heads.length} className="text-center py-5">{t(loading?"Loading records...":error?"Unable to load records.":"No records found.")}</td></tr>}</tbody>
-            </table></div>
+            </CompactDashboardTable></div>
             {ready&&<ManagementPagination pagination={result} language={language} loading={loading} onChange={next=>{setPage(next);refresh();}}/>}
         </section>
         {selected&&<LedgerDetail record={selected} language={language} onClose={()=>setSelected(null)}/>}

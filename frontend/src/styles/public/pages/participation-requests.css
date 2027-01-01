@@ -1,0 +1,23 @@
+/* Shared participation request controls: both features keep their own data. */
+.yt-public .yr-head {display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap;margin-bottom:18px}
+.yt-public .yr-head h2 {margin:0 0 5px}
+.yt-public .yr-head p,.yt-public .yr-hint {font-size:14px;color:var(--yt-ds-muted);margin:0}
+.yt-public .yr-tabs {display:flex;gap:6px;padding:5px;border-radius:12px;background:var(--yt-ds-soft);margin-bottom:16px}
+.yt-public .yr-tabs button {flex:1;min-height:44px;border:1px solid transparent;border-radius:8px;color:var(--yt-ds-deep);background:transparent;font:inherit;font-weight:650;cursor:pointer}
+.yt-public .yr-tabs button[aria-pressed="true"] {background:white;border-color:var(--yt-ds-border);box-shadow:0 3px 8px #173a2d12;color:var(--yt-ds-primary)}
+.yt-public .yr-tabs button:focus-visible {outline:2px solid var(--yt-ds-primary)}
+.yt-public .yr-filter {display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:16px;color:var(--yt-ds-muted)}
+.yt-public .yr-filter label {display:flex;align-items:center;gap:10px}
+.yt-public .yr-filter select {min-height:44px;border:1px solid var(--yt-ds-border);border-radius:8px;background:white;padding:8px;color:var(--yt-ds-deep)}
+.yt-public .yr-list {display:grid;gap:12px}
+.yt-public .yr-card {display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap;background:white;border:1px solid var(--yt-ds-border);border-radius:12px;padding:20px;box-shadow:0 4px 12px #173a2d08}
+.yt-public .yr-details {flex:1;min-width:0;overflow-wrap:anywhere}
+.yt-public .yr-card-top {display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-bottom:8px}
+.yt-public .yr-card-top h3 {margin:0;font-size:18px}
+.yt-public .yr-person {margin:0 0 10px;font-weight:600;color:var(--yt-ds-muted)}
+.yt-public .yr-message {white-space:pre-wrap;padding:12px;background:var(--yt-ds-soft);border-radius:8px;font-size:14px}
+.yt-public .yr-meeting {display:flex;align-items:center;gap:7px;font-size:14px}
+.yt-public .yr-hint {margin-top:10px}
+.yt-public .yr-decline:not(:disabled) {color:#9b3434;border-color:#e3b8b8}
+.yt-public .yr-decline:not(:disabled):hover {background:#9b3434;color:white}
+@media(max-width:600px){.yt-public .yr-card{padding:14px;display:grid;gap:14px}.yt-public .yr-actions{width:100%}.yt-public .yr-actions button{flex:1}.yt-public .yr-tabs button{font-size:13px}}

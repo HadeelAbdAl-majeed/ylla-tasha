@@ -1,3 +1,4 @@
+import CompactDashboardTable from "../../components/management/CompactDashboardTable";
 import { actionText, actionParams } from "../../utils/adminFinanceActionPresentation.mjs";
 import useAdminCatalogLanguage from "../../hooks/useAdminCatalogLanguage";
 import { catalogPageSize, catalogPageSizes } from "../../utils/adminCatalogRules.mjs";
@@ -264,7 +265,7 @@ function RefundForm({ payment, sandbox, onClose, onSuccess, language = "en" }) {
 }
 
 export default function AdminRefunds() {
-    const {language,toggleLanguage}=useAdminCatalogLanguage();
+    const { language }=useAdminCatalogLanguage();
     const [perPage,setPerPage]=useState(10);
     const t=text=>actionText(language,text);
     const [mode, setMode] = useState("history");
@@ -381,7 +382,7 @@ export default function AdminRefunds() {
 
                     <p>{t("Review refund history and manage eligible booking refunds.")}</p>
                 </div>
-                <button type="button" className="management-btn-secondary" onClick={toggleLanguage}>{language==="ar"?"English":"العربية"}</button>
+                
             </header>
 
             {history && (
@@ -541,7 +542,7 @@ export default function AdminRefunds() {
                 )}
 
                 <div className="table-responsive">
-                    <table className="table management-table align-middle">
+                    <CompactDashboardTable primaryColumns={[2, 3, 4, 6]} className="table management-table align-middle">
                         <thead>
                             <tr>
                                 <th>{history ? "Refund ID" : "Payment ID"}</th>
@@ -628,7 +629,7 @@ export default function AdminRefunds() {
                                 );
                             })}
                         </tbody>
-                    </table>
+                    </CompactDashboardTable>
                 </div>
 
                 {!blocked && (

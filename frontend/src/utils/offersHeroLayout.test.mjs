@@ -1,3 +1,4 @@
+// YLLA_GOVERNORATES_ONLY_V1
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -17,7 +18,8 @@ test("offers headline, percentage watermark, filters and booking links stay in p
     assert.match(page, /More outings\. Less spending\./);
     assert.match(page, /LOCAL OFFERS/);
     assert.match(css, /content:'%'/);
-    assert.match(page, /offerQuery\(params\)/);
+    assert.match(page, /offerQuery\(requestParams\)/);
+    assert.match(page, /governorateLocationId/);
     assert.match(page, /visibleDeal\(d,now\)/);
     assert.match(page, /<Terms deal=\{selected\}/);
     assert.match(page, /"\/experiences\/"\+deal\.experience\.id/);

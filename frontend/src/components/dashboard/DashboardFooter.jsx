@@ -1,15 +1,18 @@
-﻿export default function DashboardFooter({ portal = "admin" }) {
+﻿import useDashboardLanguage from "../../hooks/useDashboardLanguage";
+
+export default function DashboardFooter({ portal = "admin" }) {
+    const ar = useDashboardLanguage() === "ar";
     return (
         <footer className="admin-footer">
             <span>
                 © {new Date().getFullYear()} Ylla-Tasha.
-                All rights reserved.
+                {ar ? "جميع الحقوق محفوظة." : "All rights reserved."}
             </span>
 
             <span>
                 {portal === "admin"
-                    ? "Administration Portal"
-                    : "Business Owner Portal"}
+                    ? (ar ? "بوابة الإدارة" : "Administration Portal")
+                    : (ar ? "بوابة مالك المنشأة" : "Business Owner Portal")}
             </span>
         </footer>
     );

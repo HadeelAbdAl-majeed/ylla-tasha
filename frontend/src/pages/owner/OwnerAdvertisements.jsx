@@ -1,3 +1,4 @@
+import CompactDashboardTable from "../../components/management/CompactDashboardTable";
 import { useEffect, useRef, useState } from "react";
 import { useOwnerLanguage } from "../../hooks/useOwnerLanguage";
 import { adText, adName, adPlacement } from "../../utils/ownerAdvertisementPresentation";
@@ -940,7 +941,7 @@ export default function OwnerAdvertisements() {
                 </div>
 
                 <div className="table-responsive">
-                    <table className="table management-table">
+                    <CompactDashboardTable primaryColumns={[1, 3, 4, 8, 9]} className="table management-table">
                         <thead>
                             <tr>
                                 {[
@@ -1040,7 +1041,7 @@ export default function OwnerAdvertisements() {
                                 </tr>
                             ))}
                         </tbody>
-                    </table>
+                    </CompactDashboardTable>
                 </div>
 
                 {!loading && !error && (

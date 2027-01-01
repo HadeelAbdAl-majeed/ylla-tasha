@@ -1,0 +1,48 @@
+/* Explore uses the same full-width hero as Go With Me, Tasha and Planner. */
+.yt-public:has(.yt-explore-hero) {
+    position: relative;
+    background: var(--yt-ds-canvas);
+}
+.yt-public:has(.yt-explore-hero) > header.yt-new-nav {
+    position: absolute;
+    inset: 0 0 auto;
+    z-index: 31;
+    background: linear-gradient(180deg, rgba(6,29,23,.54), transparent);
+    border: 0;
+    box-shadow: none;
+}
+@media (min-width: 1241px) {
+    .yt-public:has(.yt-explore-hero) > header.yt-new-nav .yt-mega-desktop-links::before {
+        background: linear-gradient(180deg, rgba(255,255,255,.10), rgba(20,55,43,.57));
+        backdrop-filter: blur(15px);
+        -webkit-backdrop-filter: blur(15px);
+    }
+}
+.yt-public:has(.yt-explore-hero) > header.yt-new-nav .yt-new-navigation.is-open {
+    background: var(--yt-ds-deep);
+    border-radius: 0 0 16px 16px;
+}
+.yt-public .yt-explore-hero .yt-group-hero-photo { object-position: center 55%; }
+.yt-public .yt-unified-explore.yt-explore-catalog {
+    position: relative;
+    margin-block-start: -32px;
+    padding-block-start: 0;
+    scroll-margin-block-start: 24px;
+}
+.yt-public .yt-explore-catalog .yt-unified-category-bar {
+    margin-block: 0 30px;
+    background: var(--yt-ds-surface);
+    border: 1px solid var(--yt-ds-border);
+    border-radius: 16px;
+    padding: 10px 14px;
+    box-shadow: 0 10px 30px #163c2d13;
+}
+@media (max-width: 680px) {
+    .yt-public .yt-explore-hero .yt-group-hero-photo,
+    .yt-public[dir="rtl"] .yt-explore-hero .yt-group-hero-photo { object-position: 75% center; }
+    .yt-public .yt-unified-explore.yt-explore-catalog { margin-block-start: -24px; }
+    .yt-public .yt-explore-catalog .yt-unified-category-bar {
+        margin-block-end: 22px;
+        padding: 6px 8px;
+    }
+}

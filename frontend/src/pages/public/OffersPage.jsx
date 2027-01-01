@@ -1,3 +1,4 @@
+// YLLA_GOVERNORATES_ONLY_V1
 import {useEffect,useRef,useState} from "react";
 import {Link,useSearchParams,useOutletContext} from "react-router-dom";
 import {Tag} from "lucide-react";
@@ -5,7 +6,7 @@ import SponsoredPlacements from "../../components/public/SponsoredPlacements";
 import { offerAdPlacement } from "../../utils/sponsoredPlacements.mjs";
 import api from "../../services/api";
 import useTripData from "../../hooks/useTripData";
-import {homeLocationLabels} from "../../utils/homeThemeRules.mjs";
+import {homeLocationLabels,governorateLocations,governorateLocationId} from "../../utils/homeThemeRules.mjs";
 import {offerQuery,visibleDeal} from "../../utils/promotions.mjs";
 import "../../styles/public/pages/offers.css";
 
@@ -25,9 +26,14 @@ function Terms({deal,ar,close}){
 }
 export default function OffersPage(){
     const {language}=useOutletContext(),ar=language==="ar",t=(en,a)=>ar?a:en;
-    const [params,setParams]=useSearchParams(),key=offerQuery(params);
+    const [params,setParams]=useSearchParams();
     const options=useTripData("options"),locations=options.data?.locations||[],categories=options.data?.categories||[];
-    const labels=homeLocationLabels(locations,language);
+    const governorates=governorateLocations(locations);
+    const labels=homeLocationLabels(governorates,language);
+    const selectedGovernorate=governorateLocationId(locations,params.get("location_id")||"");
+    const requestParams=new URLSearchParams(params);
+    if(options.status==="ready"&&params.has("location_id")){if(selectedGovernorate)requestParams.set("location_id",selectedGovernorate);else requestParams.delete("location_id");}
+    const key=offerQuery(requestParams);
     const [result,setResult]=useState(null),[selected,select]=useState(null),[version,retry]=useState(0);
     const [now,tick]=useState(()=>Date.now());
     useEffect(()=>{
@@ -60,8 +66,8 @@ export default function OffersPage(){
         <h2>{t("Find your next deal","اكتشف عرضك القادم")}</h2>
         <div className="filters">
         <input type="search" aria-label={t("Search offers","ابحث عن عرض")} maxLength={100} placeholder={t("Search offers","ابحث عن عرض")} value={params.get("q")||""} onChange={e=>update("q",e.target.value)}/>
-        <select aria-label={t("Location","المنطقة")} value={params.get("location_id")||""} onChange={e=>update("location_id",e.target.value)}><option value="">{t("All locations","كل المناطق")}</option>
-        {locations.map(x=><option key={x.id} value={x.id}>{labels.get(String(x.id))||name(x)}</option>)}</select>
+        <select aria-label={t("Location","المنطقة")} value={selectedGovernorate} onChange={e=>update("location_id",e.target.value)}><option value="">{t("All locations","كل المناطق")}</option>
+        {governorates.map(x=><option key={x.id} value={x.id}>{labels.get(String(x.id))||name(x)}</option>)}</select>
         <select aria-label={t("Sort","الترتيب")} value={params.get("sort")||""} onChange={e=>update("sort",e.target.value)}><option value="">{t("Ending soon","الأقرب انتهاءً")}</option><option value="price_asc">{t("Lowest price","الأقل سعراً")}</option><option value="discount">{t("Highest discount","أعلى نسبة خصم")}</option></select></div>
         <div className="tabs"><button aria-pressed={!params.has("category_id")&&!params.has("offer_id")} onClick={()=>setParams({})}>{t("All offers","كل العروض")}</button>
         {categories.filter(x=>!x.parent_id).map(x=><button key={x.id} aria-pressed={params.get("category_id")===String(x.id)} onClick={()=>update("category_id",x.id)}>{name(x)}</button>)}</div>

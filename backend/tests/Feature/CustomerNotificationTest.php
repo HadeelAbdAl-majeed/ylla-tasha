@@ -106,6 +106,11 @@ class CustomerNotificationTest extends TestCase
             'verification_request_id' => $a, 'document_type' => 'identity',
             'file_path' => 'verification/test.pdf', 'created_at' => $now, 'updated_at' => $now,
         ]);
+        Storage::disk('local')->put('verification/registration.pdf', 'Synthetic registration document');
+        DB::table('verification_documents')->insert([
+            'verification_request_id' => $a, 'document_type' => 'business_registration',
+            'file_path' => 'verification/registration.pdf', 'created_at' => $now, 'updated_at' => $now,
+        ]);
         $url = '/api/customer/notifications';
         $this->getJson($url)->assertUnauthorized();
         $this->actingAs($admin, 'web')->getJson($url)->assertForbidden();

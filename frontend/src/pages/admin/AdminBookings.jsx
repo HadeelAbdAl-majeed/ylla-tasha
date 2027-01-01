@@ -1,3 +1,4 @@
+import CompactDashboardTable from "../../components/management/CompactDashboardTable";
 import { useEffect, useState } from "react";
 
 import {
@@ -187,7 +188,7 @@ function BookingDetails({ bookingId, onClose, language }) {
 }
 
 export default function AdminBookings() {
-    const { language, toggleLanguage } = useAdminCatalogLanguage();
+    const { language } = useAdminCatalogLanguage();
     const t = text => bookingText(language, text);
     const [filters, setFilters] = useState(
         emptyBookingFilters
@@ -360,7 +361,7 @@ export default function AdminBookings() {
                         {t("Monitor and manage platform reservations.")}
                     </p>
                 </div>
-                <button type="button" className="management-secondary-btn" onClick={toggleLanguage}>{language === "ar" ? "English" : "العربية"}</button>
+                
             </div>
 
             <div className="dashboard-statistics">
@@ -532,7 +533,7 @@ export default function AdminBookings() {
                 )}
 
                 <div className="table-responsive">
-                    <table
+                    <CompactDashboardTable
                         className="table management-table"
                         aria-busy={loading}
                     >
@@ -645,7 +646,7 @@ export default function AdminBookings() {
                                 );
                             })}
                         </tbody>
-                    </table>
+                    </CompactDashboardTable>
                 </div>
 
                 <ManagementPagination pagination={pagination} loading={blocked} onChange={changePage} language={language} entity="bookings" />

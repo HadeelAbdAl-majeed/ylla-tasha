@@ -10,8 +10,10 @@ function menuFrom(source, portal) {
 test("public labels differ across languages but use the same real targets", () => {
     const en = publicNavigation("en"), ar = publicNavigation("ar");
     assert.deepEqual(en.map(x => x.to), ar.map(x => x.to));
-    assert.deepEqual(en.map(x => x.to), ["/", "/explore", "/destinations", "/outings", "/offers", "/planner"]);
+    assert.deepEqual(en.map(x => x.to), ["/", "/explore", "/destinations", "/go-with-me", "/outings", "/planner"]);
     assert.ok(en.every((x,i) => x.label !== ar[i].label));
+    assert.equal(en.find(x => x.key === "trips").label, "Tasha");
+    assert.equal(ar.find(x => x.key === "trips").label, "طشة");
 });
 test("active navigation tracks the path and fragment without claiming detail pages as explore", () => {
     assert.deepEqual(publicLinkState("/explore","/explore"),{active:true,current:"page"});
@@ -25,7 +27,7 @@ test("active navigation tracks the path and fragment without claiming detail pag
     assert.equal(portalLinkActive("/admin/dashboard","/admin"),true);
     assert.equal(portalLinkActive("/owner/bookings","/owner/services"),false);
 });
-for (const [portal,file,count] of [["admin","../components/dashboard/DashboardSidebar.jsx",23],["owner","../layouts/OwnerLayout.jsx",14]]) {
+for (const [portal,file,count] of [["admin","../components/dashboard/DashboardSidebar.jsx",24],["owner","../layouts/OwnerLayout.jsx",14]]) {
     test(`${portal}: all ${count} current modules are retained exactly once`, () => {
         const menu = menuFrom(read(file),portal);
         assert.equal(menu.length,count);

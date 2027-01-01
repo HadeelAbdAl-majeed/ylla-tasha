@@ -6,9 +6,10 @@ import CustomerReviews, { BookingReviewPanel } from "../../components/public/rev
 import { reviewView, reviewPage } from "../../utils/customerReviewRules.mjs";
 import OwnerApplication from "./OwnerApplication";
 import CustomerSettings from "./CustomerSettings";
+import ProfileAvatar from "../../components/public/layout/ProfileAvatar";
 import { useEffect, useRef, useState } from "react";
 import { Link, NavLink, Navigate, useLocation, useOutletContext, useParams, useSearchParams } from "react-router-dom";
-import { ArrowRight, CalendarDays, Check, Clock, Compass, Heart, Star, Flag, Wallet, Bell, Users, UserRound } from "lucide-react";
+import { ArrowRight, CalendarDays, Check, Clock, Compass, Heart, Star, Flag, Wallet, Bell, Users, CalendarRange, Handshake, Settings } from "lucide-react";
 import MyOutings from "../../components/public/trips/MyOutings";
 import SavedItems from "../../components/public/favorites/SavedItems";
 import { favoriteType, favoritePage } from "../../utils/favoriteRules.mjs";
@@ -277,19 +278,19 @@ export default function CustomerAccountPage() {
             <Link to="/account">{ar ? "حسابي" : "My account"}</Link><span>›</span>
             <span aria-current="page">{ownerApplication ? ar ? "طلب الانضمام" : "Owner application" : settings ? ar ? "الإعدادات" : "Settings" : overview ? ar ? "نظرة عامة" : "Overview" : outings ? ar ? "طلعاتي" : "My outings" : payments ? ar ? "مدفوعاتي" : "My payments" : notifications ? ar ? "الإشعارات" : "Notifications" : reports ? ar ? "بلاغاتي" : "My reports" : reviews ? ar ? "تقييماتي" : "My reviews" : saved ? ar ? "المفضلة" : "Saved items" : ar ? "حجوزاتي" : "My bookings"}</span></nav>
         <div className="yt-account-layout">
-            <aside className="yt-account-side"><div className="yt-account-profile"><span className="yt-account-icon"><UserRound size={24} aria-hidden="true" /></span>
+            <aside className="yt-account-side"><div className="yt-account-profile"><ProfileAvatar user={user} variant="sidebar"/>
                 <div><b>{name || (ar ? "حسابي" : "My account")}</b><small>{ar ? "عميل" : "Customer"}</small></div></div>
                 <nav aria-label={ar ? "أقسام الحساب" : "Account sections"}>
                     <NavLink end to="/account"><Compass size={19} aria-hidden="true" />{ar ? "نظرة عامة" : "Overview"}</NavLink>
                     <NavLink to="/account/bookings"><CalendarDays size={19} aria-hidden="true" />{ar ? "حجوزاتي" : "My bookings"}</NavLink>
                     <NavLink to="/account/notifications"><Bell size={19} aria-hidden="true" />{ar ? "الإشعارات" : "Notifications"}</NavLink>
                     <NavLink to="/account/payments"><Wallet size={19} aria-hidden="true" />{ar ? "مدفوعاتي" : "My payments"}</NavLink>
-                    <NavLink to="/planner#plans">{ar ? "خططي" : "My plans"}</NavLink>
+                    <NavLink to="/planner#plans"><CalendarRange size={19} aria-hidden="true" />{ar ? "خططي" : "My plans"}</NavLink>
                     <NavLink to="/account/outings"><Users size={19} aria-hidden="true" />{ar ? "طلعاتي" : "My outings"}</NavLink>
                     <NavLink to="/account/reviews"><Star size={19} aria-hidden="true" />{ar ? "تقييماتي" : "My reviews"}</NavLink>
                     <NavLink to="/account/reports"><Flag size={19} aria-hidden="true" />{ar ? "بلاغاتي" : "My reports"}</NavLink>
-                    <NavLink to="/account/owner-application">{ar ? "انضم كشريك" : "Become a partner"}</NavLink>
-                    <NavLink to="/account/settings">{ar ? "إعدادات الحساب" : "Account settings"}</NavLink>
+                    <NavLink to="/account/owner-application"><Handshake size={19} aria-hidden="true" />{ar ? "انضم كشريك" : "Become a partner"}</NavLink>
+                    <NavLink to="/account/settings"><Settings size={19} aria-hidden="true" />{ar ? "إعدادات الحساب" : "Account settings"}</NavLink>
                     <NavLink to="/account/saved"><Heart size={19} aria-hidden="true" />{ar ? "المفضلة" : "Saved items"}</NavLink>
                 </nav></aside>
             <div className="yt-account-content" key={user.id}>

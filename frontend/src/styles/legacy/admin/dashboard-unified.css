@@ -1,0 +1,77 @@
+/* Shared admin/owner presentation only. API and permission rules are untouched. */
+.admin-wrapper .admin-navbar .yt-dashboard-language {
+    min-height: 40px; min-width: 76px; padding: 8px 16px;
+    border: 1px solid #dce3dc; border-radius: 10px;
+    background: #fff; color: #103b30; font-size: 13px; font-weight: 700;
+}
+.admin-wrapper .yt-dashboard-language:hover {background:#edf4ec}
+.admin-wrapper .yt-dashboard-language:focus-visible {outline:2px solid #197653;outline-offset:2px}
+.admin-wrapper :is(.management-header,.dashboard-header) {
+    display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center;
+    gap:16px; padding:18px 0 14px; min-height:0; background:transparent;
+    border:0; border-radius:0; overflow:visible;
+}
+.admin-wrapper :is(.management-header,.dashboard-header) h1 {
+    font-family: "Playfair Display", Georgia, serif; font-size:clamp(26px,3vw,36px);
+    font-weight:700; line-height:1.18; color:#0b392d; margin:0 0 8px;
+}
+.admin-wrapper :is(.management-header,.dashboard-header) p {
+    color:#65766e; font-size:14px; line-height:1.6; margin:0;
+}
+.admin-wrapper .dashboard-header .dashboard-welcome {display:none}
+.admin-wrapper[dir="rtl"] {font-family:"IBM Plex Sans Arabic",Arial,sans-serif}
+.admin-wrapper[dir="rtl"] :is(.management-header,.dashboard-header) h1 {font-family:inherit}
+.admin-wrapper[dir="rtl"] .admin-main {margin-left:0;margin-right:var(--sidebar-width)}
+.admin-wrapper[dir="rtl"] .admin-sidebar {left:auto;right:0}
+.admin-wrapper[dir="rtl"] .admin-breadcrumb [data-lucide="chevron-right"] {transform:scaleX(-1)}
+.admin-wrapper[dir="rtl"] .admin-profile {text-align:start}
+.admin-wrapper[dir="rtl"] .admin-navbar .dropdown-menu {right:auto!important;left:0!important;text-align:start}
+.admin-wrapper[dir="rtl"] .table {text-align:start}
+.admin-wrapper .table-responsive {max-width:100%;overflow-x:auto}
+.admin-wrapper :is(.management-table,.dashboard-table) {font-size:13px; margin-bottom:0}
+.admin-wrapper .yt-compact-dashboard-table {width:100%; min-width:0; table-layout:auto}
+.admin-wrapper .yt-compact-dashboard-table th {
+    background:#f1f5ee;color:#36564a;font-weight:700;white-space:normal;
+    padding:11px 12px; border-bottom:1px solid #dde5db; vertical-align:middle;
+}
+.admin-wrapper .yt-compact-dashboard-table td {
+    padding:11px 12px; vertical-align:middle; white-space:normal;
+    overflow-wrap:anywhere; border-bottom:1px solid #e8ede7;
+}
+.admin-wrapper .yt-compact-dashboard-table tr:hover td {background:#fafcf9}
+.admin-wrapper .yt-compact-action-cell {width:1%;white-space:nowrap}
+.admin-wrapper :is(.yt-compact-actions,.management-actions) {
+    display:flex; align-items:center; gap:5px; flex-wrap:nowrap; white-space:nowrap;
+}
+.admin-wrapper .yt-compact-actions :is(.management-actions,.d-flex) {gap:5px!important;flex-wrap:nowrap!important;align-items:center}
+.admin-wrapper :is(.management-action,.management-action-btn,.yt-compact-eye) {
+    display:inline-grid; place-items:center; flex:0 0 32px; width:32px;height:32px;
+    min-height:32px;min-width:32px;padding:0; border:1px solid #dce6dc; border-radius:8px;
+    background:#fff; color:#176b43; line-height:1;
+}
+.admin-wrapper :is(.management-action,.management-action-btn):is(.danger,.delete) {color:#b64136}
+.admin-wrapper :is(.management-action,.management-action-btn):hover:not(:disabled) {background:#eaf2e8}
+.admin-wrapper :is(.management-action,.management-action-btn):focus-visible {outline:2px solid #197653;outline-offset:2px}
+.admin-wrapper .yt-compact-actions small {max-width:100px;white-space:normal;font-size:10px}
+.yt-dashboard-detail-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:0}
+.yt-dashboard-detail-grid>div {padding:12px;border:1px solid #e2e9df;border-radius:10px;min-width:0;background:#fafbf8}
+.yt-dashboard-detail-grid dt {color:#52675c;font-size:12px;font-weight:600}
+.yt-dashboard-detail-grid dd {margin:5px 0 0;font-size:14px;color:#103b30;overflow-wrap:anywhere}
+@media(max-width:991px) {
+    .admin-wrapper[dir="rtl"] .admin-main {margin-right:0}
+    .admin-wrapper[dir="rtl"] .admin-sidebar {transform:translateX(100%)}
+    .admin-wrapper[dir="rtl"] .admin-sidebar.is-open {transform:translateX(0)}
+}
+@media(max-width:600px) {
+    .admin-wrapper .yt-compact-dashboard-table {min-width:520px}
+    .admin-wrapper .admin-navbar .yt-dashboard-language {min-width:58px;padding:7px 9px}
+    .yt-dashboard-detail-grid {grid-template-columns:1fr}
+}
+.admin-wrapper :is(#businessesManagement,#servicesManagement,#verificationsManagement,#bookingsManagement) .yt-compact-dashboard-table:not(:root) {
+    width:100%;font-size:13px;white-space:normal;
+}
+.admin-wrapper :is(#businessesManagement,#servicesManagement,#verificationsManagement,#bookingsManagement) .yt-compact-dashboard-table :is(th,td) {
+    padding:11px 12px;white-space:normal;
+}
+.admin-wrapper .yt-compact-dashboard-table .management-user {min-width:0}
+.admin-wrapper .yt-compact-dashboard-table .management-user-info {min-width:0;overflow-wrap:anywhere}

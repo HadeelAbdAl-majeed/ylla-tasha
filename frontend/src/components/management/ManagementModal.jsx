@@ -1,5 +1,6 @@
 import { useEffect, useId } from "react";
 import { createPortal } from "react-dom";
+import useDashboardLanguage from "../../hooks/useDashboardLanguage";
 
 export default function ManagementModal({
   title,
@@ -7,8 +8,10 @@ export default function ManagementModal({
   onClose,
   large = false,
   busy = false,
-  language,
+  language: requestedLanguage,
 }) {
+  const portalLanguage = useDashboardLanguage();
+  const language = requestedLanguage ?? portalLanguage;
   const titleId = useId();
   const modalId = useId();
 

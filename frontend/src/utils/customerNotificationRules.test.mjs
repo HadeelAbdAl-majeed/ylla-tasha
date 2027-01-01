@@ -27,3 +27,13 @@ test("only approved internal account paths are constructed", () => {
     assert.equal(safeCustomerReturn("/account/notifications?filter=unread"), "/account/notifications?filter=unread");
     assert.equal(safeCustomerReturn("//evil.invalid/account/notifications"), "/explore");
 });
+
+test("guide request notifications route to the correct inbox, and outing decisions to sent requests", () => {
+    for (const event of ["guide_request","guide_withdrawn"]) {
+        assert.equal(notificationPresentation({...item,event},false).to, "/go-with-me?view=requests&direction=incoming");
+    }
+    for (const event of ["guide_accepted","guide_rejected"]) {
+        assert.equal(notificationPresentation({...item,event},true).to, "/go-with-me?view=requests&direction=outgoing");
+    }
+    assert.equal(notificationPresentation({...item,event:"outing_accepted"},false).to,"/account/outings?tab=joined");
+});

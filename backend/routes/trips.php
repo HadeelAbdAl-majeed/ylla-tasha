@@ -22,3 +22,5 @@ Route::prefix('admin')->middleware(['auth:sanctum','admin','throttle:30,1,trip-a
     Route::get('trips',[T::class,'adminIndex']);
     Route::patch('trips/{trip}/cancel',[T::class,'adminCancel'])->whereNumber('trip');
 });
+
+require __DIR__ . "/local_guides.php";

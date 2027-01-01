@@ -1,1 +1,95 @@
-.yt-owner-application{display:grid;gap:1rem;min-width:0;color:#0b392d}.yt-owner-application header{background:#0b392d;color:white;padding:clamp(1.25rem,4vw,2.5rem);border-radius:20px}.yt-owner-application header h1{color:white;font-size:clamp(1.5rem,3vw,2.5rem)}.yt-owner-application header small{color:#f4c344}.yt-owner-steps{display:flex;justify-content:space-between;gap:1rem;padding:1rem 2rem;background:#e9f1e7;border-radius:12px;flex-wrap:wrap}.yt-owner-form{background:white;border:1px solid #dce5db;border-radius:16px;padding:clamp(1rem,3vw,2rem);overflow-wrap:anywhere}.yt-owner-form form,.yt-owner-form label{display:grid;gap:.75rem}.yt-owner-form input,.yt-owner-form textarea{width:100%;min-width:0;border:1px solid #b4c6b7;border-radius:8px;padding:.75rem;font:inherit}.yt-owner-application button{background:#176b3a;color:white;border:0;border-radius:8px;padding:.8rem 1rem;justify-self:start;font:inherit}.yt-owner-application button:disabled{opacity:.6}.yt-owner-application :focus-visible{outline:3px solid #b7791f;outline-offset:3px}
+/* Owner application uses the same account heading, palette and controls as other account pages. */
+.yt-public .yt-owner-application {
+    display:grid; gap:18px; min-width:0; color:var(--yt-ds-ink);
+}
+.yt-public .yt-owner-application > .yt-account-welcome { margin-bottom:0; }
+.yt-owner-progress-panel, .yt-owner-form {
+    min-width:0; padding:clamp(16px,2.4vw,26px);
+    border:1px solid var(--yt-ds-border); border-radius:var(--yt-ds-radius-panel);
+    background:var(--yt-ds-surface); overflow-wrap:anywhere;
+}
+.yt-owner-panel-heading { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; flex-wrap:wrap; }
+.yt-public .yt-owner-panel-heading h2 { font-size:clamp(19px,2.1vw,23px); font-weight:750; }
+.yt-owner-panel-heading p { margin-top:5px; color:var(--yt-ds-muted); font-size:14px; }
+.yt-owner-status-actions { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+.yt-owner-status, .yt-owner-required-count {
+    display:inline-flex; align-items:center; padding:5px 10px; border-radius:999px; font-size:12px; font-weight:700;
+    background:var(--yt-ds-neutral-bg); color:var(--yt-ds-muted);
+}
+.yt-owner-status.is-pending { background:var(--yt-ds-warning-bg); color:var(--yt-ds-warning); }
+.yt-owner-status.is-approved { background:var(--yt-ds-soft); color:var(--yt-ds-primary); }
+.yt-owner-status:is(.is-rejected,.is-suspended) { background:var(--yt-ds-danger-bg); color:var(--yt-ds-danger); }
+.yt-public .yt-owner-refresh {
+    display:inline-flex; align-items:center; gap:6px; font-size:12px; font-weight:700;
+    color:var(--yt-ds-primary); background:var(--yt-ds-surface); border:1px solid var(--yt-ds-border);
+    padding:7px 11px; border-radius:8px; min-height:36px;
+}
+.yt-public .yt-owner-refresh:disabled { opacity:.55; }
+.yt-owner-steps { list-style:none; margin:20px 0 0; padding:0; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; }
+.yt-owner-step {
+    min-width:0; display:flex; align-items:flex-start; gap:10px; padding:13px 11px;
+    border:1px solid var(--yt-ds-border); border-radius:12px; background:var(--yt-ds-surface);
+}
+.yt-owner-step.is-current, .yt-owner-step.is-ready { background:var(--yt-ds-soft); border-color:var(--yt-ds-primary); }
+.yt-owner-step.is-attention { background:var(--yt-ds-danger-bg); border-color:var(--yt-ds-danger); }
+.yt-owner-step-circle {
+    display:grid; place-items:center; flex:none; width:34px; height:34px; border-radius:50%;
+    font-size:14px; font-weight:750; background:var(--yt-ds-neutral-bg); color:var(--yt-ds-muted);
+}
+.yt-owner-step:is(.is-current,.is-ready,.is-complete) .yt-owner-step-circle { background:var(--yt-ds-primary); color:white; }
+.yt-owner-step.is-attention .yt-owner-step-circle { background:var(--yt-ds-danger); color:white; }
+.yt-owner-step-copy { min-width:0; display:grid; gap:4px; }
+.yt-owner-step-copy strong { color:var(--yt-ds-deep); font-size:14px; line-height:1.4; }
+.yt-owner-step-copy small { color:var(--yt-ds-muted); font-size:12px; line-height:1.45; }
+.yt-owner-step-state { font-size:11px; font-weight:700; color:var(--yt-ds-muted); }
+.yt-owner-step:is(.is-current,.is-ready,.is-complete) .yt-owner-step-state { color:var(--yt-ds-primary); }
+.yt-owner-step.is-attention .yt-owner-step-state { color:var(--yt-ds-danger); }
+.yt-owner-form form { display:grid; gap:19px; margin-top:20px; }
+.yt-owner-documents { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:13px; }
+.yt-owner-document { min-width:0; display:grid; gap:12px; align-content:start; padding:15px; border:1px solid var(--yt-ds-border); border-radius:13px; background:var(--yt-ds-surface); }
+.yt-owner-document.is-selected { border-color:var(--yt-ds-primary); background:var(--yt-ds-soft); }
+.yt-owner-document.is-invalid { border-color:var(--yt-ds-danger); }
+.yt-owner-document-title { display:flex; align-items:flex-start; gap:10px; }
+.yt-owner-document-title > div { min-width:0; }
+.yt-owner-document-title label { display:block; font-size:14px; font-weight:750; line-height:1.45; color:var(--yt-ds-deep); }
+.yt-owner-document-title p { font-size:12px; line-height:1.45; color:var(--yt-ds-muted); margin-top:3px; }
+.yt-owner-document-icon { display:grid; place-items:center; flex:none; width:38px; height:38px; border-radius:10px; background:var(--yt-ds-soft); color:var(--yt-ds-primary); }
+.yt-owner-upload {
+    position:relative; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:8px;
+    min-height:45px; padding:9px 12px; border:1px dashed var(--yt-ds-control-border); border-radius:9px;
+    background:var(--yt-ds-surface); color:var(--yt-ds-primary); font-size:13px; font-weight:700;
+}
+.yt-owner-upload:hover { border-color:var(--yt-ds-primary); }
+.yt-owner-upload input { position:absolute; inset:0; width:100%; height:100%; opacity:0; cursor:pointer; }
+.yt-owner-upload:focus-within { outline:2px solid var(--yt-ds-primary); outline-offset:3px; }
+.yt-owner-upload:has(input:disabled) { opacity:.6; cursor:default; }
+.yt-owner-file-info { display:grid; gap:3px; min-width:0; }
+.yt-owner-file-info small { color:var(--yt-ds-muted); font-size:11px; }
+.yt-owner-file-name { color:var(--yt-ds-deep); font-size:12px; font-weight:650; overflow-wrap:anywhere; }
+.yt-owner-field-error { color:var(--yt-ds-danger); font-size:12px; }
+.yt-owner-notes { display:grid; gap:8px; font-size:14px; font-weight:700; color:var(--yt-ds-deep); }
+.yt-owner-notes textarea { width:100%; min-width:0; border:1px solid var(--yt-ds-control-border); border-radius:10px; padding:12px; resize:vertical; font:inherit; font-weight:400; background:var(--yt-ds-surface); color:var(--yt-ds-ink); }
+.yt-owner-submit-footer { border-top:1px solid var(--yt-ds-border); padding-top:16px; display:flex; gap:14px; align-items:center; justify-content:space-between; flex-wrap:wrap; }
+.yt-owner-submit-footer p { display:flex; align-items:center; gap:7px; color:var(--yt-ds-muted); font-size:12px; }
+.yt-owner-submit-footer p svg { flex:none; color:var(--yt-ds-primary); }
+.yt-owner-alert, .yt-owner-status-message { display:flex; align-items:flex-start; gap:11px; border-radius:11px; padding:14px; }
+.yt-owner-alert { color:var(--yt-ds-danger); background:var(--yt-ds-danger-bg); font-size:14px; margin-top:12px; }
+.yt-owner-status-message { margin:18px 0 14px; background:var(--yt-ds-warning-bg); color:var(--yt-ds-warning); }
+.yt-owner-status-message.is-approved { background:var(--yt-ds-soft); color:var(--yt-ds-primary); }
+.yt-owner-alert svg, .yt-owner-status-message svg { flex:none; }
+.yt-owner-status-message strong { font-size:15px; }
+.yt-owner-status-message p, .yt-owner-alert p { font-size:13px; line-height:1.55; margin-top:3px; }
+.yt-owner-received { display:grid; gap:8px; list-style:none; padding:0; margin:16px 0 0; }
+.yt-owner-received li { display:flex; align-items:center; gap:8px; padding:11px; border:1px solid var(--yt-ds-border); border-radius:9px; font-size:13px; color:var(--yt-ds-deep); }
+.yt-owner-received li svg { flex:none; }
+.yt-owner-received li small { color:var(--yt-ds-muted); margin-inline-start:auto; }
+.yt-owner-loading { padding:20px; color:var(--yt-ds-muted); }
+.yt-owner-back { justify-self:start; color:var(--yt-ds-primary); font-size:13px; font-weight:700; text-decoration:underline; }
+.yt-owner-application :focus-visible { outline:2px solid var(--yt-ds-primary); outline-offset:3px; }
+@media(max-width:1000px) { .yt-owner-step { flex-direction:column; } }
+@media(max-width:700px) {
+    .yt-owner-steps, .yt-owner-documents { grid-template-columns:minmax(0,1fr); }
+    .yt-owner-step { flex-direction:row; }
+    .yt-owner-submit-footer .yt-account-button { width:100%; }
+}
+@media(prefers-reduced-motion:reduce) { .yt-owner-application * { transition:none !important; } }

@@ -1,3 +1,4 @@
+import CompactDashboardTable from "../../components/management/CompactDashboardTable";
 import { actionText, actionParams } from "../../utils/adminFinanceActionPresentation.mjs";
 import useAdminCatalogLanguage from "../../hooks/useAdminCatalogLanguage";
 import { catalogPageSize, catalogPageSizes } from "../../utils/adminCatalogRules.mjs";
@@ -216,7 +217,7 @@ function SettlementModal({
 }
 
 export default function AdminSettlements() {
-    const {language,toggleLanguage}=useAdminCatalogLanguage();
+    const { language }=useAdminCatalogLanguage();
     const [perPage,setPerPage]=useState(10);
     const t=text=>actionText(language,text);
     const [mode, setMode] = useState("eligible");
@@ -308,7 +309,7 @@ export default function AdminSettlements() {
 
                     <p>{t("Manage booking revenue, platform commissions and owner wallet settlements.")}</p>
                 </div>
-                <button type="button" className="management-btn-secondary" onClick={toggleLanguage}>{language==="ar"?"English":"العربية"}</button>
+                
             </header>
 
             <div className="dashboard-statistics mb-4">
@@ -409,7 +410,7 @@ export default function AdminSettlements() {
                 )}
 
                 <div className="table-responsive">
-                    <table className="table management-table align-middle">
+                    <CompactDashboardTable primaryColumns={[1, 3, 5, 6]} className="table management-table align-middle">
                         <thead>
                             <tr>
                                 <th>{t("Booking")}</th>
@@ -501,7 +502,7 @@ export default function AdminSettlements() {
                                 );
                             })}
                         </tbody>
-                    </table>
+                    </CompactDashboardTable>
                 </div>
 
                 {!blocked && (

@@ -26,8 +26,9 @@ class GoogleAuthController extends Controller
 
     private function eligible(User $user): bool
     {
-        return $user->role === 'customer' && $user->status === 'active'
-            && $user->owner_status === 'not_applied' && !$user->trashed();
+        // All active customers share one identity; owner access is separately
+        // authorized by the owner middleware and never granted by Google sign-in.
+        return $user->role === 'customer' && $user->status === 'active' && !$user->trashed();
     }
 
     private function beginSession(Request $request, User $user): void

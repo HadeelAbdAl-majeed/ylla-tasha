@@ -1,3 +1,4 @@
+import CompactDashboardTable from "../../components/management/CompactDashboardTable";
 import useAdminCatalogLanguage from "../../hooks/useAdminCatalogLanguage";
 import { catalogPageSize, catalogPageSizes } from "../../utils/adminCatalogRules.mjs";
 import { monetizationText, monetizationName, monetizationParams } from "../../utils/adminMonetizationPresentation.mjs";
@@ -43,7 +44,7 @@ import {
 import { getApiError } from "../../utils/management";
 
 export default function AdminAdvertisements() {
-    const {language,toggleLanguage}=useAdminCatalogLanguage();
+    const { language }=useAdminCatalogLanguage();
     const t=text=>monetizationText(language,text);
     const formatLabel=value=>t(rawLabel(value));
     const [perPage,setPerPage]=useState(10);
@@ -158,7 +159,7 @@ export default function AdminAdvertisements() {
                         {t("Review advertising requests and monitor campaign activity across the platform.")}
                     </p>
                 </div>
-                <button type="button" className="management-secondary-btn" onClick={toggleLanguage}>{language==="ar"?"English":"العربية"}</button>
+                
             </header>
 
             <p className="text-muted small">{t("Platform totals (not affected by filters)")}</p>
@@ -325,7 +326,7 @@ export default function AdminAdvertisements() {
                 )}
 
                 <div className="table-responsive">
-                    <table className="table management-table align-middle">
+                    <CompactDashboardTable primaryColumns={[1, 2, 4, 5, 6]} className="table management-table align-middle">
                         <thead>
                             <tr>
                                 <th>{t("ID")}</th>
@@ -439,7 +440,7 @@ export default function AdminAdvertisements() {
                                 );
                             })}
                         </tbody>
-                    </table>
+                    </CompactDashboardTable>
                 </div>
 
                 {!blocked && (

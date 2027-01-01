@@ -27,6 +27,10 @@ class Trip extends Model
         'ends_at',
         'max_participants',
         'estimated_cost',
+        'audience',
+        'min_age',
+        'max_age',
+        'cost_basis',
     ];
 
     protected function casts(): array
@@ -35,6 +39,8 @@ class Trip extends Model
             'starts_at' => 'datetime',
             'ends_at' => 'datetime',
             'max_participants' => 'integer',
+            'min_age' => 'integer',
+            'max_age' => 'integer',
             'estimated_cost' => 'decimal:3',
         ];
     }

@@ -309,6 +309,13 @@ class CommunityWorkflowTest extends TestCase
             ->assertJsonPath('data.total',1)->assertJsonPath('summary.ready',1)
             ->assertJsonPath('data.data.0.id',$booking)
             ->assertJsonPath('data.data.0.availability_slot.service.name_en','Review Tour');
+        // Experience-specific reviews remain private.
+        $scoped = '/api/customer/reviews?service_id='.$service->id;
+        $this->getJson($scoped.'&view=ready')->assertOk()
+            ->assertJsonPath('data.total',1)->assertJsonPath('data.data.0.id',$booking);
+        $this->getJson('/api/customer/reviews?view=ready&service_id='.($service->id+1000000))
+            ->assertOk()->assertJsonPath('summary.ready',0)->assertJsonPath('summary.submitted',0);
+        $this->getJson('/api/customer/reviews?service_id=0')->assertUnprocessable();
         $this->getJson('/api/customer/reviews?view=ready&page=2')->assertOk()->assertJsonPath('data.data',[])->assertJsonPath('summary.ready',1);
         $this->postJson($url.'/review',['rating'=>0])->assertUnprocessable();
         $this->postJson($url.'/review',['rating'=>5,'comment'=>str_repeat('a',3001)])->assertUnprocessable();
@@ -319,6 +326,10 @@ class CommunityWorkflowTest extends TestCase
             ->assertJsonPath('summary.submitted',1)->assertJsonPath('data.data.0.id',$review)
             ->assertJsonPath('data.data.0.service.name_en','Review Tour')
             ->assertJsonPath('data.data.0.business.location.name_en','Jordan');
+        $this->getJson($scoped.'&view=ready')->assertOk()->assertJsonPath('summary.ready',0)->assertJsonPath('summary.submitted',1);
+        $this->getJson($scoped.'&view=submitted')->assertOk()->assertJsonPath('data.data.0.id',$review);
+        $this->getJson('/api/customer/reviews?view=submitted&service_id='.($service->id+1000000))
+            ->assertOk()->assertJsonPath('data.total',0);
         $this->app['auth']->forgetGuards(); $this->actingAs($owner,'web');
         $this->putJson('/api/owner/reviews/'.$review.'/reply',['reply'=>'Thank you'])->assertOk();
         $this->app['auth']->forgetGuards(); $this->actingAs($customer,'web');

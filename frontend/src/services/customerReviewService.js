@@ -1,11 +1,18 @@
 import api from "./api";
 import { isReview, reviewId, reviewPayload, reviewView, reviewPage, validateReviewPage } from "../utils/customerReviewRules.mjs";
 
-export async function getCustomerReviews(view, page, signal) {
+export async function getCustomerReviews(view, page, signal, serviceId) {
+    if (serviceId != null && !reviewId(serviceId)) throw new Error("Invalid experience");
     const response = await api.get("/api/customer/reviews", {
-        params: { view: reviewView(view), page: reviewPage(page) }, signal
+        params: { view: reviewView(view), page: reviewPage(page),
+            ...(serviceId != null ? { service_id: Number(serviceId) } : {}) }, signal
     });
-    return validateReviewPage(response.data, reviewView(view));
+    const result = validateReviewPage(response.data, reviewView(view));
+    if (serviceId != null && !result.items.every(item => String(reviewView(view) === "ready"
+        ? item.availability_slot?.service_id : item.service_id) === String(serviceId))) {
+        throw new Error("Review response contains a different experience");
+    }
+    return result;
 }
 export async function saveCustomerReview(mode, id, rating, comment) {
     const payload = reviewPayload(rating, comment);

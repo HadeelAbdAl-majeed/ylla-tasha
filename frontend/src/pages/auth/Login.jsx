@@ -149,7 +149,7 @@ export default function Login({ portal = "admin" }) {
                     <div className="login-brand">
 
                         <img
-                            src="/images/brand/login-reference-logo.png"
+                            src={portal === "admin" ? "/images/brand/admin-login-logo-green.webp" : "/images/brand/login-reference-logo.png"}
                             alt="Ylla-Tasha"
                             className="login-reference-logo"
                         />

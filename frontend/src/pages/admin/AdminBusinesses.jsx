@@ -1,3 +1,6 @@
+// YLLA_GOVERNORATES_ONLY_V1
+import {governorateLocations, governorateLocationId} from "../../utils/homeThemeRules.mjs";
+import CompactDashboardTable from "../../components/management/CompactDashboardTable";
 import { useEffect, useState } from "react";
 
 import {
@@ -327,10 +330,11 @@ function BusinessForm({
                                 )}
 
                                 {select("location_id", t("Location"),
-                                    locations.map(item => ({
+                                    governorateLocations(locations).map(item => ({
                                         id: item.id,
-                                        label: `${catalogName(item, language)} — ${t(formatLabel(item.type))}`
+                                        label: catalogName(item, language)
                                     })), {
+                                        value: governorateLocationId(locations, form.location_id),
                                         placeholder: t("Select Location"),
                                         required: true
                                     }
@@ -480,7 +484,7 @@ function BusinessDetails({ business, onClose, language = "en" }) {
 }
 
 export default function AdminBusinesses() {
-    const { language, toggleLanguage } = useAdminCatalogLanguage();
+    const { language } = useAdminCatalogLanguage();
     const t = text => listingText(language, text);
     const [filters, setFilters] = useState(emptyFilters);
     const [page, setPage] = useState(1);
@@ -630,7 +634,7 @@ export default function AdminBusinesses() {
         ["status", t("All Statuses"), businessStatuses],
         ["verification_status", t("All Verification Statuses"), verificationStatuses],
         ["category_id", t("All Categories"), categories],
-        ["location_id", t("All Locations"), locations]
+        ["location_id", t("All Locations"), governorateLocations(locations)]
     ];
 
     return (
@@ -641,7 +645,7 @@ export default function AdminBusinesses() {
                     <p>{t("Manage businesses, public places and their information.")}</p>
                 </div>
 
-                <button type="button" className="management-secondary-btn" onClick={toggleLanguage} disabled={actionBusy}>{language === "ar" ? "English" : "العربية"}</button>
+                
                 <button
                     type="button"
                     className="management-primary-btn"
@@ -742,7 +746,7 @@ export default function AdminBusinesses() {
                 )}
 
                 <div className="table-responsive">
-                    <table className="table management-table">
+                    <CompactDashboardTable primaryColumns={[1, 2, 4, 8]} className="table management-table">
                         <thead>
                             <tr>
                                 {[
@@ -827,7 +831,7 @@ export default function AdminBusinesses() {
                                 </tr>
                             ))}
                         </tbody>
-                    </table>
+                    </CompactDashboardTable>
                 </div>
 
                 <ManagementPagination pagination={pagination} loading={loading || Boolean(error)} onChange={changePage} language={language} entity="businesses" />

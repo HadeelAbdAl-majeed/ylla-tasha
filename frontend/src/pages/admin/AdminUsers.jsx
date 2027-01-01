@@ -1,3 +1,4 @@
+import CompactDashboardTable from "../../components/management/CompactDashboardTable";
 import { useEffect, useState } from "react";
 import {
   Users,
@@ -60,7 +61,7 @@ const filterOptions = [
 ];
 
 export default function AdminUsers() {
-  const { language, toggleLanguage } = useAdminCatalogLanguage();
+  const { language } = useAdminCatalogLanguage();
   const ar = language === "ar";
   const t = (en, arabic) => ar ? arabic : en;
   const [perPage, setPerPage] = useState(10);
@@ -236,7 +237,7 @@ export default function AdminUsers() {
         </div>
 
         <div className="yt-admin-users-actions">
-          <button type="button" className="management-btn-secondary" disabled={actionBusy} onClick={toggleLanguage}>{ar ? "English" : "العربية"}</button>
+          
         <button
           type="button"
           className="management-btn-primary"
@@ -375,7 +376,7 @@ export default function AdminUsers() {
         </div>
 
         <div className="table-responsive">
-          <table className="table management-table align-middle">
+          <CompactDashboardTable primaryColumns={[1, 3, 4, 5]} className="table management-table align-middle">
 
             <thead>
               <tr>
@@ -480,7 +481,7 @@ export default function AdminUsers() {
               )}
             </tbody>
 
-          </table>
+          </CompactDashboardTable>
         </div>
 
         <ManagementPagination

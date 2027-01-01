@@ -1,3 +1,8 @@
+// YLLA_GOVERNORATES_ONLY_V1
+import {governorateLocations, governorateLocationId} from "../../utils/homeThemeRules.mjs";
+import useDashboardLanguage from "../../hooks/useDashboardLanguage";
+import { dashboardText } from "../../utils/dashboardText.mjs";
+import CompactDashboardTable from "../../components/management/CompactDashboardTable";
 import { useEffect, useState } from "react";
 import { useOwnerLanguage } from "../../hooks/useOwnerLanguage";
 
@@ -40,28 +45,29 @@ function getError(error) {
         : data?.message ?? "Something went wrong. Please try again.";
 }
 
-function showError(error) {
+function showError(error, language) {
     return Swal.fire({
         icon: "error",
-        title: "Error",
-        text: getError(error),
+        title: dashboardText(language,"Error"),
+        text: dashboardText(language,getError(error)),
         confirmButtonColor: "#197653"
     });
 }
 
-function showSuccess(message) {
+function showSuccess(message, language) {
     return Swal.fire({
         icon: "success",
-        title: "Success",
-        text: message,
+        title: dashboardText(language,"Success"),
+        text: dashboardText(language,message),
         confirmButtonColor: "#197653"
     });
 }
 
 function Badge({ value }) {
+    const dashboardLocale = useDashboardLanguage();
     return (
         <span className={`management-badge ${badgeColor(value)}`}>
-            {formatLabel(value)}
+            {dashboardText(dashboardLocale, formatLabel(value))}
         </span>
     );
 }
@@ -70,6 +76,7 @@ function SelectField({
     name, label, value, onChange, options,
     placeholder, required = false, disabled = false
 }) {
+    const dashboardLocale = useDashboardLanguage();
     return (
         <div className="col-md-6">
             <label className="form-label" htmlFor={`business-${name}`}>
@@ -93,7 +100,7 @@ function SelectField({
                         value={typeof option === "string" ? option : option.id}
                     >
                         {typeof option === "string"
-                            ? formatLabel(option)
+                            ? dashboardText(dashboardLocale, formatLabel(option))
                             : option.label}
                     </option>
                 ))}
@@ -146,6 +153,7 @@ function TextField({
 function BusinessForm({
     business, categories, locations, onClose, onSaved
 }) {
+    const dashboardLocale = useDashboardLanguage();
     const { ar } = useOwnerLanguage();
     const editing = Boolean(business);
     const locked = identityLocked(business);
@@ -191,7 +199,7 @@ function BusinessForm({
 
         setError("");
         if (!locked && (String(form.latitude ?? "").trim() === "") !== (String(form.longitude ?? "").trim() === "")) {
-            setError(ar ? "أدخل خط العرض والطول معاً أو اتركهما فارغين." : "Enter both coordinates or leave both blank.");
+            setError(ar ? "أدخل خط العرض والطول معاً أو اتركهما فارغين." : dashboardText(dashboardLocale, "Enter both coordinates or leave both blank."));
             return;
         }
         setBusy(true);
@@ -200,12 +208,12 @@ function BusinessForm({
             if (editing) {
                 const confirmation = await Swal.fire({
                     target: document.querySelector(".modal.show") ?? document.body,
-                    title: "Save changes?",
-                    text: "Are you sure you want to update this business?",
+                    title: dashboardText(dashboardLocale, "Save changes?"),
+                    text: dashboardText(dashboardLocale, "Are you sure you want to update this business?"),
                     icon: "question",
                     showCancelButton: true,
-                    confirmButtonText: "Yes, Save Changes",
-                    cancelButtonText: "Cancel",
+                    confirmButtonText: dashboardText(dashboardLocale, "Yes, Save Changes"),
+                    cancelButtonText: dashboardText(dashboardLocale, "Cancel"),
                     confirmButtonColor: "#197653",
                     cancelButtonColor: "#6c757d",
                     reverseButtons: true,
@@ -222,7 +230,7 @@ function BusinessForm({
                 : await createBusiness(payload);
 
             onSaved(editing);
-            void showSuccess(response.message);
+            void showSuccess(response.message,dashboardLocale);
         } catch (requestError) {
             setError(getError(requestError));
         } finally {
@@ -232,7 +240,7 @@ function BusinessForm({
 
     return (
         <ManagementModal
-            title={editing ? "Edit Business" : "Add Business"}
+            title={editing ? dashboardText(dashboardLocale, "Edit Business") : dashboardText(dashboardLocale, "Add Business")}
             onClose={onClose}
             busy={busy}
             large
@@ -248,16 +256,16 @@ function BusinessForm({
 
                         <fieldset disabled={busy}>
                             <div className="alert alert-info" role="status">
-                                {locked ? (ar ? "الهوية والموقع موثقان. تعديلهما يتطلب مراجعة الإدارة." : "Verified identity and location require admin review to change.") : (ar ? "تبدأ المنشأة الجديدة كمسودة قبل التحقق والنشر." : "New businesses start as drafts before verification and publication.")}
+                                {locked ? (ar ? "الهوية والموقع موثقان. تعديلهما يتطلب مراجعة الإدارة." : dashboardText(dashboardLocale, "Verified identity and location require admin review to change.")) : (ar ? "تبدأ المنشأة الجديدة كمسودة قبل التحقق والنشر." : dashboardText(dashboardLocale, "New businesses start as drafts before verification and publication."))}
                             </div>
-                            <h6 className="fw-bold mb-3">Basic Information</h6>
+                            <h6 className="fw-bold mb-3">{dashboardText(dashboardLocale, "Basic Information")}</h6>
 
                             <div className="row g-3">
-                                {text("name_en", "English Name", {
+                                {text("name_en", dashboardText(dashboardLocale, "English Name"), {
                                     required: true, maxLength: 200, disabled: locked
                                 })}
 
-                                {text("name_ar", "Arabic Name", {
+                                {text("name_ar", dashboardText(dashboardLocale, "Arabic Name"), {
                                     maxLength: 200, rtl: true, disabled: locked
                                 })}
 
@@ -267,70 +275,69 @@ function BusinessForm({
 
 
 
-                                {select("category_id", "Category",
+                                {select("category_id", dashboardText(dashboardLocale, "Category"),
                                     categories.map(item => ({
-                                        id: item.id, label: item.name_en
+                                        id: item.id, label: ar ? item.name_ar || item.name_en : item.name_en
                                     })), {
-                                        placeholder: "Select Category", disabled: locked,
+                                        placeholder: dashboardText(dashboardLocale, "Select Category"), disabled: locked,
                                         required: true
                                     }
                                 )}
 
-                                {select("location_id", "Location",
-                                    locations.map(item => ({
+                                {select("location_id", dashboardText(dashboardLocale, "Governorate"),
+                                    governorateLocations(locations).map(item => ({
                                         id: item.id,
-                                        label: `${item.name_en} — ${formatLabel(item.type)}`
+                                        label: ar ? item.name_ar || item.name_en : item.name_en
                                     })), {
-                                        placeholder: "Select Location", disabled: locked,
+                                        value: governorateLocationId(locations, form.location_id),
+                                        placeholder: dashboardText(dashboardLocale, "Select Governorate"), disabled: locked,
                                         required: true
                                     }
                                 )}
 
 
 
-                                {text("description_en", "English Description", {
+                                {text("description_en", dashboardText(dashboardLocale, "English Description"), {
                                     rows: 3, maxLength: 5000
                                 })}
 
-                                {text("description_ar", "Arabic Description", {
+                                {text("description_ar", dashboardText(dashboardLocale, "Arabic Description"), {
                                     rows: 3, maxLength: 5000, rtl: true
                                 })}
                             </div>
 
                             <hr className="my-4" />
 
-                            <h6 className="fw-bold mb-3">Contact Information</h6>
+                            <h6 className="fw-bold mb-3">{dashboardText(dashboardLocale, "Contact Information")}</h6>
 
                             <div className="row g-3">
-                                {text("phone", "Phone", {
+                                {text("phone", dashboardText(dashboardLocale, "Phone"), {
                                     type: "tel", maxLength: 20
                                 })}
 
-                                {text("email", "Email", {
+                                {text("email", dashboardText(dashboardLocale, "Email"), {
                                     type: "email", maxLength: 255
                                 })}
 
-                                {text("address_en", "English Address", {
+                                {text("address_en", dashboardText(dashboardLocale, "English Address"), {
                                     rows: 2, maxLength: 1000, disabled: locked
                                 })}
 
-                                {text("address_ar", "Arabic Address", {
+                                {text("address_ar", dashboardText(dashboardLocale, "Arabic Address"), {
                                     rows: 2, maxLength: 1000, disabled: locked, rtl: true
                                 })}
                             </div>
 
                             <hr className="my-4" />
 
-                            <h6 className="fw-bold mb-3">
-                                Geographic Coordinates
-                            </h6>
+                            <h6 className="fw-bold mb-3">{dashboardText(dashboardLocale, "Geographic Coordinates")}</h6>
 
                             <div className="row g-3">
-                                {text("latitude", "Latitude", {
+                                {text("latitude", dashboardText(dashboardLocale, "Latitude"), {
                                     type: "number", min: -90, max: 90, disabled: locked
                                 })}
 
-                                {text("longitude", "Longitude", {
+                                {text("longitude", dashboardText(dashboardLocale, "Longitude"), {
                                     type: "number", min: -180, max: 180, disabled: locked
                                 })}
                             </div>
@@ -343,9 +350,7 @@ function BusinessForm({
                             className="management-secondary-btn"
                             disabled={busy}
                             onClick={close}
-                        >
-                            Cancel
-                        </button>
+                        >{dashboardText(dashboardLocale, "Cancel")}</button>
 
                         <button
                             type="submit"
@@ -354,7 +359,7 @@ function BusinessForm({
                         >
                             <Save size={17} />
                             {busy ? "Saving..." : editing
-                                ? "Save Changes" : "Save Business"}
+                                ? dashboardText(dashboardLocale, "Save Changes") : dashboardText(dashboardLocale, "Save Business")}
                         </button>
                     </div>
                 </form>
@@ -364,37 +369,38 @@ function BusinessForm({
 }
 
 function BusinessDetails({ business, onClose }) {
+    const dashboardLocale = useDashboardLanguage();
     const details = [
-        ["ID", business.id],
-        ["English Name", business.name_en],
-        ["Arabic Name", business.name_ar],
-        ["Slug", business.slug],
-        ["Type", formatLabel(business.type)],
+        [dashboardText(dashboardLocale, "ID"), business.id],
+        [dashboardText(dashboardLocale, "English Name"), business.name_en],
+        [dashboardText(dashboardLocale, "Arabic Name"), business.name_ar],
+        [dashboardText(dashboardLocale, "Slug"), business.slug],
+        [dashboardText(dashboardLocale, "Type"), dashboardText(dashboardLocale, formatLabel(business.type))],
 
 
 
-        ["Category", business.category?.name_en],
-        ["Location", business.location?.name_en],
-        ["Status", formatLabel(business.status)],
-        ["Verification", formatLabel(business.verification_status)],
-        ["Services", business.services_count],
+        [dashboardText(dashboardLocale, "Category"), business.category?.name_en],
+        [dashboardText(dashboardLocale, "Location"), business.location?.name_en],
+        [dashboardText(dashboardLocale, "Status"), dashboardText(dashboardLocale, formatLabel(business.status))],
+        [dashboardText(dashboardLocale, "Verification"), dashboardText(dashboardLocale, formatLabel(business.verification_status))],
+        [dashboardText(dashboardLocale, "Services"), business.services_count],
 
 
 
-        ["Phone", business.phone],
-        ["Email", business.email],
-        ["English Address", business.address_en],
-        ["Arabic Address", business.address_ar],
-        ["Latitude", business.latitude],
-        ["Longitude", business.longitude],
-        ["English Description", business.description_en],
-        ["Arabic Description", business.description_ar],
-        ["Created At", formatDate(business.created_at)],
-        ["Updated At", formatDate(business.updated_at)]
+        [dashboardText(dashboardLocale, "Phone"), business.phone],
+        [dashboardText(dashboardLocale, "Email"), business.email],
+        [dashboardText(dashboardLocale, "English Address"), business.address_en],
+        [dashboardText(dashboardLocale, "Arabic Address"), business.address_ar],
+        [dashboardText(dashboardLocale, "Latitude"), business.latitude],
+        [dashboardText(dashboardLocale, "Longitude"), business.longitude],
+        [dashboardText(dashboardLocale, "English Description"), business.description_en],
+        [dashboardText(dashboardLocale, "Arabic Description"), business.description_ar],
+        [dashboardText(dashboardLocale, "Created At"), formatDate(business.created_at)],
+        [dashboardText(dashboardLocale, "Updated At"), formatDate(business.updated_at)]
     ];
 
     return (
-        <ManagementModal title="Business Details" onClose={onClose} large>
+        <ManagementModal title={dashboardText(dashboardLocale, "Business Details")} onClose={onClose} large>
             {close => (
                 <>
                     <div className="modal-body">
@@ -416,9 +422,7 @@ function BusinessDetails({ business, onClose }) {
                             type="button"
                             className="management-secondary-btn"
                             onClick={close}
-                        >
-                            Close
-                        </button>
+                        >{dashboardText(dashboardLocale, "Close")}</button>
                     </div>
                 </>
             )}
@@ -427,6 +431,7 @@ function BusinessDetails({ business, onClose }) {
 }
 
 export default function OwnerBusinesses() {
+    const dashboardLocale = useDashboardLanguage();
     const { ar } = useOwnerLanguage();
     const [filters, setFilters] = useState(emptyFilters);
     const [page, setPage] = useState(1);
@@ -517,7 +522,7 @@ export default function OwnerBusinesses() {
             const business = await getBusiness(id);
             setModal({ mode, business });
         } catch (requestError) {
-            await showError(requestError);
+            await showError(requestError,dashboardLocale);
         } finally {
             setActionBusy(false);
         }
@@ -530,12 +535,12 @@ export default function OwnerBusinesses() {
 
         try {
             const confirmation = await Swal.fire({
-                title: "Delete Business?",
-                text: "Are you sure you want to delete this business?",
+                title: dashboardText(dashboardLocale, "Delete Business?"),
+                text: dashboardText(dashboardLocale, "Are you sure you want to delete this business?"),
                 icon: "warning",
                 showCancelButton: true,
-                confirmButtonText: "Yes, Delete",
-                cancelButtonText: "Cancel",
+                confirmButtonText: dashboardText(dashboardLocale, "Yes, Delete"),
+                cancelButtonText: dashboardText(dashboardLocale, "Cancel"),
                 confirmButtonColor: "#dc3545",
                 cancelButtonColor: "#6c757d",
                 reverseButtons: true,
@@ -548,9 +553,9 @@ export default function OwnerBusinesses() {
 
             refresh();
 
-            await showSuccess(response.message);
+            await showSuccess(response.message,dashboardLocale);
         } catch (requestError) {
-            await showError(requestError);
+            await showError(requestError,dashboardLocale);
         } finally {
             setActionBusy(false);
         }
@@ -568,12 +573,12 @@ export default function OwnerBusinesses() {
         try {
             const confirmation = await Swal.fire({
                 title: nextStatus === "active"
-                    ? "Activate Business?"
-                    : "Hide Business?",
-                text: "Confirm the business status change.",
+                    ? dashboardText(dashboardLocale, "Activate Business?")
+                    : dashboardText(dashboardLocale, "Hide Business?"),
+                text: dashboardText(dashboardLocale, "Confirm the business status change."),
                 icon: "question",
                 showCancelButton: true,
-                confirmButtonText: "Confirm",
+                confirmButtonText: dashboardText(dashboardLocale, "Confirm"),
                 confirmButtonColor: "#197653",
                 cancelButtonColor: "#6c757d",
                 reverseButtons: true,
@@ -587,9 +592,9 @@ export default function OwnerBusinesses() {
             );
 
             refresh();
-            await showSuccess(response.message);
+            await showSuccess(response.message,dashboardLocale);
         } catch (error) {
-            await showError(error);
+            await showError(error,dashboardLocale);
         } finally {
             setActionBusy(false);
         }
@@ -603,23 +608,23 @@ export default function OwnerBusinesses() {
     const locations = result?.locations ?? [];
 
     const cards = [
-        ["Total Businesses", "total", Building2, "green", "Registered businesses"],
-        ["Active Businesses", "active", CircleCheck, "gold", "Active business listings"],
-        ["Verified Businesses", "verified", ShieldCheck, "green", "Approved verifications"],
-        ["Pending Verification", "pending", Clock, "gold", "Awaiting verification"]
+        [dashboardText(dashboardLocale, "Total Businesses"), "total", Building2, "green", dashboardText(dashboardLocale, "Registered businesses")],
+        [dashboardText(dashboardLocale, "Active Businesses"), "active", CircleCheck, "gold", dashboardText(dashboardLocale, "Active business listings")],
+        [dashboardText(dashboardLocale, "Verified Businesses"), "verified", ShieldCheck, "green", dashboardText(dashboardLocale, "Approved verifications")],
+        [dashboardText(dashboardLocale, "Pending Verification"), "pending", Clock, "gold", dashboardText(dashboardLocale, "Awaiting verification")]
     ];
 
     const filterOptions = [
-        ["status", "All Statuses", businessStatuses],
-        ["verification_status", "All Verification Statuses", verificationStatuses],
+        ["status", dashboardText(dashboardLocale, "All Statuses"), businessStatuses],
+        ["verification_status", dashboardText(dashboardLocale, "All Verification Statuses"), verificationStatuses],
     ];
 
     return (
         <div id="businessesManagement" className="management-page">
             <header className="management-header">
                 <div>
-                    <h1>{ar ? "منشآتي" : "My Businesses"}</h1>
-                    <p>{ar ? "إدارة منشآتك ومعلوماتها وحالة التحقق." : "Manage your businesses, their information and verification status."}</p>
+                    <h1>{ar ? "منشآتي" : dashboardText(dashboardLocale, "My Businesses")}</h1>
+                    <p>{ar ? "إدارة منشآتك ومعلوماتها وحالة التحقق." : dashboardText(dashboardLocale, "Manage your businesses, their information and verification status.")}</p>
                 </div>
 
                 <button
@@ -629,7 +634,7 @@ export default function OwnerBusinesses() {
                     onClick={() => setModal({ mode: "create" })}
                 >
                     <Plus size={18} />
-                    {ar ? "إضافة منشأة" : "Add Business"}
+                    {ar ? "إضافة منشأة" : dashboardText(dashboardLocale, "Add Business")}
                 </button>
             </header>
 
@@ -665,8 +670,8 @@ export default function OwnerBusinesses() {
                         <input
                             type="search"
                             className="form-control"
-                            placeholder={ar ? "ابحث عن منشأة..." : "Search businesses..."}
-                            aria-label={ar ? "البحث عن المنشآت" : "Search businesses"}
+                            placeholder={ar ? "ابحث عن منشأة..." : dashboardText(dashboardLocale, "Search businesses...")}
+                            aria-label={ar ? "البحث عن المنشآت" : dashboardText(dashboardLocale, "Search businesses")}
                             maxLength={200}
                             value={filters.search}
                             onChange={event => changeFilter("search", event.target.value)}
@@ -689,7 +694,7 @@ export default function OwnerBusinesses() {
                                     value={typeof option === "string" ? option : option.id}
                                 >
                                     {typeof option === "string"
-                                        ? formatLabel(option) : option.name_en}
+                                        ? dashboardText(dashboardLocale, formatLabel(option)) : (ar ? option.name_ar || option.name_en : option.name_en)}
                                 </option>
                             ))}
                         </select>
@@ -700,9 +705,7 @@ export default function OwnerBusinesses() {
                         className="management-secondary-btn"
                         onClick={reset}
                     >
-                        <RotateCcw size={16} />
-                        Reset
-                    </button>
+                        <RotateCcw size={16} />{dashboardText(dashboardLocale, "Reset")}</button>
                 </div>
 
                 {error && (
@@ -712,20 +715,18 @@ export default function OwnerBusinesses() {
                             type="button"
                             className="management-secondary-btn ms-3"
                             onClick={refresh}
-                        >
-                            Retry
-                        </button>
+                        >{dashboardText(dashboardLocale, "Retry")}</button>
                     </div>
                 )}
 
                 <div className="table-responsive">
-                    <table className="table management-table">
+                    <CompactDashboardTable primaryColumns={[1, 2, 3, 6, 7]} className="table management-table">
                         <thead>
                             <tr>
                                 {[
-                                    "ID", "Business", "Category",
-                                    "Location", "Type", "Services",
-                                    "Verification", "Status", "Actions"
+                                    dashboardText(dashboardLocale, "ID"), dashboardText(dashboardLocale, "Business"), dashboardText(dashboardLocale, "Category"),
+                                    dashboardText(dashboardLocale, "Location"), dashboardText(dashboardLocale, "Type"), dashboardText(dashboardLocale, "Services"),
+                                    dashboardText(dashboardLocale, "Verification"), dashboardText(dashboardLocale, "Status"), dashboardText(dashboardLocale, "Actions")
                                 ].map(label => (
                                     <th key={label} scope="col">{label}</th>
                                 ))}
@@ -736,9 +737,9 @@ export default function OwnerBusinesses() {
                             {loading || error || !businesses.length ? (
                                 <tr>
                                     <td colSpan={9} className="text-center py-4 text-muted">
-                                        {loading ? "Loading businesses..."
-                                            : error ? "Unable to load businesses."
-                                            : ar ? "لا توجد منشآت مطابقة." : "No businesses found."}
+                                        {loading ? dashboardText(dashboardLocale, "Loading businesses...")
+                                            : error ? dashboardText(dashboardLocale, "Unable to load businesses.")
+                                            : ar ? "لا توجد منشآت مطابقة." : dashboardText(dashboardLocale, "No businesses found.")}
                                     </td>
                                 </tr>
                             ) : businesses.map(business => (
@@ -760,7 +761,7 @@ export default function OwnerBusinesses() {
 
                                     <td>{(ar ? business.category?.name_ar || business.category?.name_en : business.category?.name_en) ?? "—"}</td>
                                     <td>{(ar ? business.location?.name_ar || business.location?.name_en : business.location?.name_en) ?? "—"}</td>
-                                    <td>{formatLabel(business.type)}</td>
+                                    <td>{dashboardText(dashboardLocale, formatLabel(business.type))}</td>
                                     <td>{business.services_count ?? 0}</td>
                                     <td><Badge value={business.verification_status} /></td>
                                     <td><Badge value={business.status} /></td>
@@ -770,8 +771,8 @@ export default function OwnerBusinesses() {
                                             <button
                                                 type="button"
                                                 className="management-action-btn"
-                                                title="View Business"
-                                                aria-label="View Business"
+                                                title={dashboardText(dashboardLocale, "View Business")}
+                                                aria-label={dashboardText(dashboardLocale, "View Business")}
                                                 disabled={actionBusy}
                                                 onClick={() => openBusiness(business.id, "view")}
                                             >
@@ -781,8 +782,8 @@ export default function OwnerBusinesses() {
                                             <button
                                                 type="button"
                                                 className="management-action-btn"
-                                                title="Edit Business"
-                                                aria-label="Edit Business"
+                                                title={dashboardText(dashboardLocale, "Edit Business")}
+                                                aria-label={dashboardText(dashboardLocale, "Edit Business")}
                                                 disabled={actionBusy || !canEditBusiness(business)}
                                                 onClick={() => openBusiness(business.id, "edit")}
                                             >
@@ -792,8 +793,8 @@ export default function OwnerBusinesses() {
                                             <button
                                                 type="button"
                                                 className="management-action-btn danger"
-                                                title="Delete Business"
-                                                aria-label="Delete Business"
+                                                title={dashboardText(dashboardLocale, "Delete Business")}
+                                                aria-label={dashboardText(dashboardLocale, "Delete Business")}
                                                 disabled={actionBusy || !canDeleteBusiness(business)}
                                                 onClick={() => removeBusiness(business)}
                                             >
@@ -804,11 +805,11 @@ export default function OwnerBusinesses() {
                                                 type="button"
                                                 className="management-action-btn"
                                                 title={business.status === "active"
-                                                    ? "Hide Business"
-                                                    : "Activate Business"}
+                                                    ? dashboardText(dashboardLocale, "Hide Business")
+                                                    : dashboardText(dashboardLocale, "Activate Business")}
                                                 aria-label={business.status === "active"
-                                                    ? "Hide Business"
-                                                    : "Activate Business"}
+                                                    ? dashboardText(dashboardLocale, "Hide Business")
+                                                    : dashboardText(dashboardLocale, "Activate Business")}
                                                 disabled={actionBusy || !canChangeStatus(business)}
                                                 onClick={() => changeStatus(business)}
                                             >
@@ -819,20 +820,18 @@ export default function OwnerBusinesses() {
                                 </tr>
                             ))}
                         </tbody>
-                    </table>
+                    </CompactDashboardTable>
                 </div>
 
                 <div className="management-pagination">
-                    <span>
-                        Showing {pagination?.from ?? 0}–{pagination?.to ?? 0}
-                        {" "}of {pagination?.total ?? 0} businesses
-                    </span>
+                    <span>{dashboardText(dashboardLocale, "Showing")}{pagination?.from ?? 0}–{pagination?.to ?? 0}
+                        {" "}{dashboardText(dashboardLocale, "of")}{pagination?.total ?? 0}{dashboardText(dashboardLocale, "businesses")}</span>
 
                     <div className="d-flex align-items-center gap-2">
                         <button
                             type="button"
                             className="management-secondary-btn"
-                            aria-label="Previous page"
+                            aria-label={dashboardText(dashboardLocale, "Previous page")}
                             disabled={loading || Boolean(error) || page <= 1}
                             onClick={() => changePage(page - 1)}
                         >
@@ -844,7 +843,7 @@ export default function OwnerBusinesses() {
                         <button
                             type="button"
                             className="management-secondary-btn"
-                            aria-label="Next page"
+                            aria-label={dashboardText(dashboardLocale, "Next page")}
                             disabled={loading || Boolean(error)
                                 || page >= (pagination?.last_page ?? 1)}
                             onClick={() => changePage(page + 1)}

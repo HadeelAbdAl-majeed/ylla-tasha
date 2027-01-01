@@ -1,3 +1,4 @@
+import CompactDashboardTable from "../../components/management/CompactDashboardTable";
 import { useEffect, useState } from "react";
 
 import {
@@ -430,7 +431,7 @@ function LocationDetails({ location, onClose, language = "en" }) {
 }
 
 export default function AdminLocations() {
-    const { language, toggleLanguage } = useAdminCatalogLanguage();
+    const { language } = useAdminCatalogLanguage();
     const t = text => catalogText(language, text);
     const [perPage, setPerPage] = useState(10);
     const [filters, setFilters] = useState(emptyFilters);
@@ -624,7 +625,7 @@ export default function AdminLocations() {
                 </div>
 
                 <div className="yt-admin-catalog-actions">
-                <button type="button" className="management-btn-secondary" onClick={toggleLanguage} disabled={actionBusy}>{language === "ar" ? "English" : "العربية"}</button>
+                
                 <button
                     type="button"
                     className="management-btn-primary"
@@ -731,7 +732,7 @@ export default function AdminLocations() {
                     </select>
                 </div>
                 <div className="table-responsive">
-                    <table className="table management-table align-middle">
+                    <CompactDashboardTable primaryColumns={[1, 3, 4]} className="table management-table align-middle">
                         <thead>
                             <tr>
                                 {[
@@ -774,7 +775,7 @@ export default function AdminLocations() {
                                                 <MapPin size={18} />
                                             </span>
 
-                                            <strong>{location.name_en}</strong>
+                                            <strong>{catalogName(location, language)}</strong>
                                         </div>
                                     </td>
 
@@ -845,7 +846,7 @@ export default function AdminLocations() {
                                 </tr>
                             ))}
                         </tbody>
-                    </table>
+                    </CompactDashboardTable>
                 </div>
 
                 <ManagementPagination pagination={pagination} loading={loading || Boolean(error)} onChange={changePage} language={language} entity="locations" />

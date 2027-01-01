@@ -7,7 +7,7 @@ import { formatFils, priceInFils, pricingUnit } from "../../../utils/experienceD
 import { resolveMedia } from "../../../utils/discoveryMedia";
 import "../../../styles/public/pages/customer-favorites.css";
 
-const names = { all: ["All","الكل"], service: ["Experiences","التجارب"], business: ["Previously saved providers","مقدمو خدمات محفوظون سابقاً"], trip: ["Group outings","الطلعات الجماعية"] };
+const names = { all: ["All","الكل"], service: ["Experiences","التجارب"], business: ["Previously saved providers","مقدمو خدمات محفوظون سابقاً"], trip: ["Tasha","طشة"] };
 const localName = (item, ar) => ar ? item?.name_ar || item?.name_en : item?.name_en || item?.name_ar;
 function SavedPhoto({ target, type, ar }) {
     const [failed, setFailed] = useState(false);

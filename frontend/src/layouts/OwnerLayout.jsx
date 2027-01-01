@@ -131,7 +131,7 @@ function OwnerShell() {
         try {
             await logout();
 
-            navigate("/owner/login", {
+            navigate("/login?portal=owner", {
                 replace: true,
             });
         } catch {

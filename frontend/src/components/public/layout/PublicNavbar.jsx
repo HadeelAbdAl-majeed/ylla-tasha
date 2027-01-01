@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { Globe, Menu, X, UserRound, ChevronDown } from "lucide-react";
+import ProfileAvatar from "./ProfileAvatar";
 import NotificationBell from "../notifications/NotificationBell";
 import useAuth from "../../../hooks/useAuth";
 import { getUserPortal } from "../../../utils/authRules";
@@ -113,10 +114,10 @@ function PublicNavigation({ language, onLanguageChange, location }) {
                     {loading ? <button className="yt-profile-button" disabled type="button" aria-label={ar ? "جاري تحميل الحساب" : "Loading account"}><UserRound size={20} aria-hidden="true" /></button>
                         : portal ? <details className="yt-new-account" ref={accountRef} onToggle={event => { if (event.currentTarget.open) setMenuOpen(false); }}>
                             <summary className="yt-profile-button" ref={accountTrigger} aria-label={ar ? "قائمة الحساب" : "Account menu"}>
-                                <UserRound size={20} aria-hidden="true" /><span className="yt-mega-account-label">{ar ? "حسابي" : "My account"}</span><ChevronDown size={15} aria-hidden="true" />
+                                <ProfileAvatar user={user} variant="navbar"/><span className="yt-mega-account-label">{ar ? "حسابي" : "My account"}</span><ChevronDown size={15} aria-hidden="true" />
                             </summary>
                             <div className="yt-new-account-panel">
-                                <strong>{user.first_name} {user.last_name}</strong>
+                                <div className="yt-profile-menu-identity"><ProfileAvatar user={user} variant="menu"/><strong>{user.first_name} {user.last_name}</strong></div>
                                 {["customer", "owner"].includes(portal) && <>
                                     <Link to="/account" onClick={closeMenus}>{ar ? "حسابي" : "My account"}</Link>
                                     <Link to="/account/bookings" onClick={closeMenus}>{ar ? "حجوزاتي" : "My bookings"}</Link>

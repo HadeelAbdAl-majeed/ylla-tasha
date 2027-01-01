@@ -2,7 +2,7 @@
 
 namespace App\Services\Customer;
 
-use App\Models\{Booking, Payment, Refund, Trip, TripParticipant, User, Review, Report};
+use App\Models\{Booking, Payment, Refund, Trip, TripParticipant, LocalGuideRequest, User, Review, Report};
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -38,6 +38,20 @@ final class CustomerActivity
                 self::to($p->user_id, 'outing_'.$p->status, $p->trip_id);
             } elseif ($p->status === 'withdrawn') {
                 self::to($p->trip?->organizer_id, 'outing_withdrawn', $p->trip_id);
+            }
+        });
+        // A private guide visit is confirmed only after its guide accepts it.
+        LocalGuideRequest::created(function (LocalGuideRequest $visit) {
+            if ($visit->status === 'pending') {
+                self::to($visit->guide?->user_id, 'guide_request', $visit->id);
+            }
+        });
+        LocalGuideRequest::updated(function (LocalGuideRequest $visit) {
+            if (!$visit->wasChanged('status')) return;
+            if (in_array($visit->status, ['accepted', 'rejected'], true)) {
+                self::to($visit->user_id, 'guide_'.$visit->status, $visit->id);
+            } elseif ($visit->status === 'withdrawn') {
+                self::to($visit->guide?->user_id, 'guide_withdrawn', $visit->id);
             }
         });
         // Closing a trip also rejects pending requests in bulk. Publish one

@@ -106,3 +106,53 @@
 .yt-google-email { display:flex; align-items:center; gap:10px; overflow-wrap:anywhere; margin: 0 0 20px; color: #fff; font-size: 14px; }
 .yt-google-email svg { flex-shrink:0; }
 .yt-google-cancel { display:block; margin: 16px auto 0; padding: 7px 12px; background:transparent; border:0; color:var(--auth-gold); font-weight:600!important; }
+
+
+/* YLLA_UNIFIED_AUTH_V1 — shared customer/owner choice on the existing Petra glass card. */
+.yt-auth-portal { border:0; min-width:0; padding:0; margin:0 0 19px; }
+.yt-auth-portal legend { float:none; width:auto; font-size:12px; font-weight:700; color:var(--auth-cream); margin:0 0 8px; padding:0; }
+.yt-auth-portal-options { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+.yt-auth-portal-option { position:relative; min-width:0; cursor:pointer; display:flex; align-items:center; gap:7px; padding:11px 9px; min-height:53px;
+    border:1px solid rgba(255,245,226,.35); background:rgba(255,255,255,.07); border-radius:10px; color:var(--auth-cream); font-weight:700; font-size:12px; line-height:1.3; }
+.yt-auth-portal-option > svg { flex:none; }
+.yt-auth-portal-option input { position:absolute; inset:0; width:100%; height:100%; opacity:0; cursor:pointer; margin:0; }
+.yt-auth-portal-option:has(input:checked) { color:var(--auth-green); background:var(--auth-cream); border-color:var(--auth-cream); }
+.yt-auth-portal-option:focus-within { outline:2px solid var(--auth-gold); outline-offset:3px; }
+.yt-auth-portal-option:has(input:disabled) { opacity:.65; cursor:default; }
+.yt-auth-portal-option span { min-width:0; overflow-wrap:anywhere; }
+.yt-auth-portal-hint { margin:8px 0 0; font-size:11px; line-height:1.5; color:#e3e8de; }
+.yt-auth-form-help { display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin:0 0 15px; }
+.yt-auth-form-help .yt-auth-remember { margin:0; }
+.yt-auth-form-help .yt-auth-forgot { color:var(--auth-gold); font-size:12px; font-weight:700; }
+.yt-auth-form-help .yt-auth-forgot:hover { text-decoration:underline; }
+@media(max-width:355px) { .yt-auth-portal-option { padding-inline:7px; gap:5px; font-size:11px; } }
+
+/* YLLA_AUTH_REGISTER_RTL_V2 — mirror only the photographic background. */
+.yt-customer-auth[dir="rtl"]::before {
+    transform: scaleX(-1);
+    transform-origin: center;
+}
+
+/* Logical spacing keeps the glass form aligned on both language layouts. */
+@media (min-width: 761px) {
+    .yt-customer-auth[dir="rtl"] .yt-auth-main {
+        padding-inline-start: 0;
+        padding-inline-end: clamp(0px, 1.2vw, 17px);
+    }
+}
+
+/* Dark icon on a light surface remains legible with or without autofill. */
+.yt-customer-auth .yt-auth-eye {
+    color: #111;
+}
+.yt-customer-auth .yt-auth-eye svg {
+    color: #111;
+    background: var(--auth-cream, #fff5e2);
+    border-radius: 5px;
+    padding: 3px;
+    box-sizing: content-box;
+}
+.yt-customer-auth .yt-auth-eye:focus-visible {
+    outline: 2px solid var(--auth-gold, #f0c77e);
+    outline-offset: -3px;
+}

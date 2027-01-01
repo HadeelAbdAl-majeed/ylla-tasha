@@ -1,3 +1,4 @@
+import CompactDashboardTable from "../../components/management/CompactDashboardTable";
 import { useEffect, useState } from "react";
 import { useOwnerLanguage } from "../../hooks/useOwnerLanguage";
 import { Link } from "react-router-dom";
@@ -680,7 +681,7 @@ export default function OwnerAvailability() {
                     </div>
                 )}
                 <div className="table-responsive">
-                    <table className="table management-table" aria-busy={loading}>
+                    <CompactDashboardTable primaryColumns={[1, 2, 3, 4, 5]} className="table management-table" aria-busy={loading}>
                         <thead>
                             <tr>
                                 {[
@@ -773,7 +774,7 @@ export default function OwnerAvailability() {
                                 </tr>
                             ))}
                         </tbody>
-                    </table>
+                    </CompactDashboardTable>
                 </div>
 
                 <div className="management-pagination">

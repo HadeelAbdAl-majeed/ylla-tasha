@@ -210,4 +210,90 @@ class TripWorkflowTest extends TestCase
         $events = $this->getJson('/api/customer/notifications')->assertOk()->assertJsonPath('data.total',2)->json('data.items');
         $this->assertEqualsCanonicalizing(['outing_accepted','outing_cancelled'],array_column($events,'event'));
     }
+    public function test_community_preferences_filters_and_join_confirmation(): void
+    {
+        $organizer = $this->owner();
+        $member = $this->owner();
+        $member->forceFill(['date_of_birth'=>now()->subYears(25)->toDateString()])->save();
+        $p = $this->payload(); unset($p['name_en']);
+        $day = now('Asia/Amman')->addDays(3)->startOfDay();
+        $p += ['title'=>'Forest outing','description'=>'Walk','meeting_point'=>'Visitor centre',
+            'starts_at'=>$day->copy()->addHours(10)->toIso8601String(),
+            'ends_at'=>$day->copy()->addHours(12)->toIso8601String(),
+            'max_participants'=>4,'estimated_cost'=>'10.000','cost_basis'=>'per_person',
+            'audience'=>'women','min_age'=>20,'max_age'=>35];
+        $this->actingAs($organizer,'web');
+        $id = $this->postJson('/api/customer/trips',$p)->assertCreated()->json('data.id');
+        $date = $day->toDateString();
+        $this->getJson('/api/discovery/trips?audience=women&age=25&from='.$date.'&to='.$date)
+            ->assertOk()->assertJsonPath('data.total',1)->assertJsonPath('data.data.0.id',$id)
+            ->assertJsonMissingPath('data.data.0.organizer.last_name');
+        $this->getJson('/api/discovery/trips?age=40')->assertOk()->assertJsonPath('data.total',0);
+        $this->postJson('/api/customer/trips',array_replace($p,['min_age'=>40]))->assertUnprocessable();
+        $this->app['auth']->forgetGuards();
+        $this->actingAs($member,'web');
+        $this->postJson('/api/customer/trips/'.$id.'/join')->assertUnprocessable();
+        $this->postJson('/api/customer/trips/'.$id.'/join',['preferences_confirmed'=>true])->assertCreated();
+    }
+    public function test_organizer_can_decline_without_reserving_a_spot(): void
+    {
+        $organizer=$this->owner(); $visitor=$this->owner();
+        $p=$this->payload(); unset($p['name_en']);
+        $p+=['title'=>'Walk','description'=>'Group walk','meeting_point'=>'Public square','starts_at'=>now()->addDay()->toDateTimeString(),'ends_at'=>now()->addDay()->addHour()->toDateTimeString(),'max_participants'=>1,'estimated_cost'=>5];
+        $this->actingAs($organizer,'web');
+        $id=$this->postJson('/api/customer/trips',$p)->assertCreated()->json('data.id');
+        $url='/api/customer/trips/'.$id;
+        $this->app['auth']->forgetGuards(); $this->actingAs($visitor,'web');
+        $participant=$this->postJson($url.'/join')->assertCreated()->assertJsonPath('data.status','pending')->json('data.id');
+        $this->getJson($url)->assertOk()->assertJsonPath('data.remaining_seats',1);
+        $this->app['auth']->forgetGuards(); $this->actingAs($organizer,'web');
+        $this->getJson($url)->assertOk()->assertJsonPath('data.pending_requests_count',1);
+        $this->getJson('/api/customer/trips')->assertOk()->assertJsonPath('data.data.0.pending_participants_count',1);
+        $this->patchJson($url.'/participants/'.$participant,['status'=>'rejected'])->assertOk();
+        $this->getJson($url)->assertOk()->assertJsonPath('data.pending_requests_count',0)->assertJsonPath('data.remaining_seats',1);
+        $this->app['auth']->forgetGuards(); $this->actingAs($visitor,'web');
+        $this->getJson('/api/customer/trip-participations')->assertOk()->assertJsonPath('data.data.0.status','rejected');
+        $this->getJson('/api/customer/notifications')->assertOk()->assertJsonFragment(['event'=>'outing_rejected']);
+    }
+
+    public function test_local_guide_is_independent_of_group_outings(): void
+    {
+        $guide=$this->owner(); $visitor=$this->owner(); $admin=$this->owner();
+        $admin->forceFill(['role'=>'admin'])->save();
+        $p=$this->payload();
+        DB::table('locations')->where('id',$p['location_id'])->update(['type'=>'governorate']);
+        $this->actingAs($guide,'web');
+        $profile=['location_id'=>$p['location_id'],'title'=>'Local forest walk','bio'=>'Local experience',
+            'languages'=>'Arabic, English','meeting_point'=>'Public visitor centre','duration_minutes'=>90,
+            'max_people'=>4,'price_per_person'=>'12.000'];
+        $id=$this->putJson('/api/customer/local-guides/profile',$profile)->assertOk()->json('data.id');
+        $this->getJson('/api/discovery/local-guides')->assertOk()->assertJsonPath('data.total',0);
+        $this->patchJson('/api/admin/local-guides/'.$id,['status'=>'approved'])->assertForbidden();
+        $this->app['auth']->forgetGuards(); $this->actingAs($admin,'web');
+        $this->patchJson('/api/admin/local-guides/'.$id,['status'=>'approved'])->assertOk();
+        $this->getJson('/api/discovery/local-guides')->assertOk()->assertJsonPath('data.total',1)
+            ->assertJsonMissingPath('data.data.0.meeting_point');
+        $this->app['auth']->forgetGuards(); $this->actingAs($visitor,'web');
+        $payload=['starts_at'=>now()->addDays(3)->toIso8601String(),'people'=>2];
+        $visit=$this->postJson('/api/customer/local-guides/'.$id.'/requests',$payload)->assertCreated()->assertJsonPath('data.status','pending')->json('data.id');
+        $this->getJson('/api/customer/local-guides/requests?direction=outgoing&status=pending')->assertOk()->assertJsonPath('data.total',1)->assertJsonPath('data.data.0.incoming',false);
+        $this->getJson('/api/customer/local-guides/requests?direction=incoming')->assertOk()->assertJsonPath('data.total',0);
+        $this->postJson('/api/customer/local-guides/'.$id.'/requests',$payload)->assertConflict();
+        $this->patchJson('/api/customer/local-guides/requests/'.$visit,['status'=>'accepted'])->assertForbidden();
+        $this->app['auth']->forgetGuards(); $this->actingAs($guide,'web');
+        $this->getJson('/api/customer/local-guides/requests?direction=incoming&status=pending')->assertOk()->assertJsonPath('data.total',1)->assertJsonPath('data.data.0.incoming',true);
+        $this->getJson('/api/customer/notifications')->assertOk()->assertJsonPath('data.items.0.event','guide_request');
+        $this->patchJson('/api/customer/local-guides/requests/'.$visit,['status'=>'accepted'])->assertOk();
+        $this->patchJson('/api/customer/local-guides/requests/'.$visit,['status'=>'rejected'])->assertConflict();
+        $this->app['auth']->forgetGuards(); $this->actingAs($visitor,'web');
+        $this->getJson('/api/customer/notifications')->assertOk()->assertJsonPath('data.items.0.event','guide_accepted');
+        $second=$this->postJson('/api/customer/local-guides/'.$id.'/requests',['starts_at'=>now()->addDays(4)->toIso8601String(),'people'=>1])->assertCreated()->json('data.id');
+        $this->app['auth']->forgetGuards(); $this->actingAs($guide,'web');
+        $this->patchJson('/api/customer/local-guides/requests/'.$second,['status'=>'rejected'])->assertOk();
+        $this->app['auth']->forgetGuards(); $this->actingAs($visitor,'web');
+        $this->getJson('/api/customer/local-guides/requests?direction=outgoing&status=rejected')->assertOk()->assertJsonPath('data.total',1);
+        $this->getJson('/api/customer/notifications')->assertOk()->assertJsonFragment(['event'=>'guide_rejected']);
+        $this->getJson('/api/customer/local-guides/requests?status=accepted')->assertOk()->assertJsonPath('data.data.0.status','accepted');
+        $this->getJson('/api/discovery/trips')->assertOk()->assertJsonPath('data.total',0);
+    }
 }

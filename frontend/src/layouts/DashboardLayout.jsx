@@ -2,12 +2,14 @@ import { useEffect, useState } from "react";
 import { Outlet, useLocation } from "react-router-dom";
 
 import AdminLanguageProvider from "./AdminLanguageProvider";
+import useDashboardLanguage from "../hooks/useDashboardLanguage";
 
 import DashboardSidebar from "../components/dashboard/DashboardSidebar";
 import DashboardNavbar from "../components/dashboard/DashboardNavbar";
 import DashboardFooter from "../components/dashboard/DashboardFooter";
 
 import "../styles/legacy/admin.css";
+import "../styles/legacy/admin/dashboard-unified.css";
 
 export default function DashboardLayout(props) {
     const location = useLocation();
@@ -27,6 +29,7 @@ function DashboardShell({
     children
 }) {
     const [sidebarOpen, setSidebarOpen] = useState(false);
+    const language = useDashboardLanguage();
 
     useEffect(() => {
         document.body.classList.add("admin-body");
@@ -100,7 +103,7 @@ function DashboardShell({
     }
 
     return (
-        <div className="admin-wrapper">
+        <div className="admin-wrapper" lang={language} dir={language === "ar" ? "rtl" : "ltr"}>
 
             <DashboardSidebar
                 portal={portal}

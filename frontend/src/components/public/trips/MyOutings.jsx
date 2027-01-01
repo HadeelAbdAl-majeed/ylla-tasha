@@ -6,6 +6,7 @@ import { mutateTrip } from "../../../services/tripsService";
 import { tripId,tripTab,tripPage,myTripPath } from "../../../utils/tripRules.mjs";
 import { TripBadge,TripDate,TripCapacity,TripLoad,TripPagination } from "./TripUI";
 import "../../../styles/public/pages/group-outings.css";
+import "../../../styles/public/pages/participation-requests.css";
 
 function Lists({ar,tab,page}) {
     const state=useTripData(tab==="organized"?"mine":"joined",{page});
@@ -18,21 +19,22 @@ function Lists({ar,tab,page}) {
             return <article className="yt-trip-my-row" key={item.id}><div><h3>{t?.title||(ar?"طلعة غير متاحة":"Outing unavailable")}</h3>
                 {t&&<p>{t.location?.[ar?"name_ar":"name_en"]||t.location?.name_en||t.location?.name_ar||""} · <TripDate value={t.starts_at} ar={ar}/></p>}
                 <div className="yt-trip-actions">{t&&<TripBadge status={t.status} ar={ar}/>}
-                    {tab==="joined"&&<TripBadge status={item.status} ar={ar}/>}</div></div>
+                    {tab==="joined"&&<TripBadge status={item.status} ar={ar}/>}
+                    {tab==="organized"&&["open","full"].includes(t?.status)&&new Date(t.starts_at)>new Date()&&Number(t?.pending_participants_count)>0&&<span className="yt-trip-badge status-pending">{t.pending_participants_count} {ar?"طلبات بانتظارك":"pending requests"}</span>}</div></div>
                 <div className="yt-trip-actions">{t&&<Link className="yt-trip-button outline compact" to={`/outings/${t.id}`}>{ar?"عرض الطلعة":"View outing"}</Link>}
-                    {t&&tab==="organized"&&<Link className="yt-trip-button compact" to={`/account/outings/${t.id}`}>{ar?"إدارة المشاركين":"Manage participants"}</Link>}</div></article>;
+                    {t&&tab==="organized"&&<Link className="yt-trip-button compact" to={`/account/outings/${t.id}`}>{ar?"إدارة الطلبات":"Manage requests"}</Link>}</div></article>;
         })}</div>:<div className="yt-trip-empty"><h3>{ar?"لا توجد طلعات هنا بعد":"No outings here yet"}</h3><p>{ar?"اكتشف طلعة أو أنشئ واحدة.":"Discover or create an outing to get started."}</p><Link className="yt-trip-button" to="/outings">{ar?"اكتشف الطلعات":"Find outings"}</Link></div>}
         {state.data&&<TripPagination data={state.data} page={page} ar={ar} to={p=>myTripPath(tab,p)}/>}
     </>;
 }
 function Participants({trip,ar,page,busy,change}) {
     const state=useTripData("participants",{id:trip.id,page});
-    return <section className="yt-trip-panel"><h2>{ar?"المشاركون":"Participants"}</h2><TripCapacity trip={trip} ar={ar}/>
+    return <section className="yt-trip-panel"><div className="yr-head"><div><h2>{ar?"طلبات الانضمام":"Join requests"}</h2><p>{ar?"راجع الطلبات الواردة. لا يشغل الطلب مقعداً حتى تقبله.":"Review incoming requests. A spot is reserved only when you accept."}</p></div><button className="yt-trip-button outline compact" disabled={busy} onClick={state.refresh}>{ar?"تحديث":"Refresh"}</button></div><TripCapacity trip={trip} ar={ar}/>
         {!state.data?<TripLoad state={state} ar={ar}/>:state.data.items.length?<div className="yt-trip-requests">{state.data.items.map(item=>{
             const name=[item.user?.first_name,item.user?.last_name].filter(Boolean).join(" ");
             return <article className="yt-trip-request" key={item.id}><div><strong>{name||(ar?"مشارك":"Participant")}</strong>{item.message&&<p>{item.message}</p>}<ReportButton ar={ar} type="user" id={item.user?.id} name={name} label={ar?"الإبلاغ عن المشارك":"Report participant"}/></div>
                 <div className="yt-trip-actions"><TripBadge status={item.status} ar={ar}/>{trip.can_decide&&item.status==="pending"&&<>
-                    <button type="button" className="yt-trip-button outline compact" disabled={busy} onClick={()=>change("decide",{status:"rejected"},item.id)}>{ar?"رفض":"Decline"}</button>
+                    <button type="button" className="yt-trip-button outline compact yr-decline" disabled={busy} onClick={()=>change("decide",{status:"rejected"},item.id)}>{ar?"رفض":"Decline"}</button>
                     <button type="button" className="yt-trip-button compact" disabled={busy||Number(trip.remaining_seats)<=0} onClick={()=>change("decide",{status:"accepted"},item.id)}>{ar?"قبول":"Accept"}</button></>}</div></article>;
         })}</div>:<p>{ar?"لا توجد طلبات انضمام في هذه الصفحة.":"No join requests on this page."}</p>}
         {state.data&&<TripPagination data={state.data} page={page} ar={ar} to={p=>`/account/outings/${trip.id}?page=${p}`}/>}
@@ -44,7 +46,7 @@ function Manage({ar,id,page}) {
     const lock=useRef(false);
     async function change(action,payload={},participantId){
         if(lock.current)return;lock.current=true;setBusy(true);setNotice("");
-        try{await mutateTrip(action,id,payload,participantId);setNotice(ar?"تم تحديث الطلعة.":"Outing updated.");setConfirm("");}
+        try{await mutateTrip(action,id,payload,participantId);setNotice(action==="decide"?(payload.status==="accepted"?(ar?"تم قبول طلب الانضمام.":"Join request accepted."):(ar?"تم رفض طلب الانضمام.":"Join request declined.")):(ar?"تم تحديث الطلعة.":"Outing updated."));setConfirm("");}
         catch{setNotice(ar?"تعذر تأكيد التحديث. راجع الحالة وحاول مجدداً.":"Unable to confirm the update. Review the current status and try again.");}
         finally{lock.current=false;setBusy(false);state.refresh();}
     }

@@ -21,6 +21,8 @@ const SupportPage = lazy(() => import("./pages/public/SupportPage"));
 const PlacesPage = lazy(() => import("./pages/public/PlacesPage"));
 const OffersPage = lazy(() => import("./pages/public/OffersPage"));
 const PlannerPage = lazy(() => import("./pages/public/PlannerPage"));
+const GoWithMePage = lazy(() => import("./pages/public/GoWithMePage"));
+const AdminLocalGuides = lazy(() => import("./pages/admin/AdminLocalGuides"));
 const GroupOutingsPage = lazy(() => import("./pages/public/GroupOutingsPage"));
 const CustomerAccountPage = lazy(() => import("./pages/public/CustomerAccountPage"));
 const PasswordRecoveryPage = lazy(() => import("./pages/auth/PasswordRecoveryPage"));
@@ -173,7 +175,8 @@ const pageTitles = {
     ledger: "Financial Ledger",
     reviews: "Reviews",
     reports: "Reports",
-    trips: "Trips"
+    trips: "Trips",
+    "local-guides": "Local guide applications"
 };
 
 function AdminLayout() {
@@ -250,6 +253,7 @@ export default function App() {
                     <Route path="experiences/:id" element={<ExperienceDetailsPage />} />
                     <Route path="offers" element={<OffersPage />} />
                     <Route path="planner" element={<PlannerPage />} />
+                    <Route path="go-with-me" element={<GoWithMePage />} />
                     <Route path="outings" element={<GroupOutingsPage />} />
                     <Route path="outings/new" element={<GroupOutingsPage mode="create" />} />
                     <Route path="outings/:id" element={<GroupOutingsPage mode="detail" />} />
@@ -280,7 +284,7 @@ export default function App() {
 
                 <Route
                     path="/owner/login"
-                    element={<Login portal="owner" />}
+                    element={<Navigate to="/login?portal=owner" replace />}
                 />
 
                 <Route element={<ProtectedRoute portal="owner" />}>
@@ -407,6 +411,7 @@ export default function App() {
                         <Route path="reviews" element={<AdminOperationsRecords kind="reviews" />} />
                         <Route path="reports" element={<AdminOperationsRecords kind="reports" />} />
                         <Route path="trips" element={<AdminOperationsRecords kind="trips" />} />
+                        <Route path="local-guides" element={<AdminLocalGuides />} />
 
                         <Route
                             path="payments"

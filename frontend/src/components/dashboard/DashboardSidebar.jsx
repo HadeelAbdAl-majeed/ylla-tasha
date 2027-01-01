@@ -57,7 +57,8 @@ const adminMenu = [
     { label: "Financial Ledger", icon: BookOpen, path: "/admin/ledger" },
     { label: "Reviews", icon: MessageSquare, path: "/admin/reviews" },
     { label: "Reports", icon: Flag, path: "/admin/reports" },
-    { label: "Trips", icon: Compass, path: "/admin/trips" }
+    { label: "Trips", icon: Compass, path: "/admin/trips" },
+    { label: "Local Guides", icon: Compass, path: "/admin/local-guides" }
 ];
 
 function PortalItem({ item, portal, onClose }) {

@@ -1,3 +1,4 @@
+import CompactDashboardTable from "../../components/management/CompactDashboardTable";
 import { useEffect, useRef, useState } from "react";
 import { useOwnerLanguage } from "../../hooks/useOwnerLanguage";
 import { subscriptionText, subscriptionName } from "../../utils/ownerSubscriptionPresentation";
@@ -790,7 +791,7 @@ export default function OwnerSubscriptions() {
                 </div>
 
                 <div className="table-responsive">
-                    <table className="table management-table">
+                    <CompactDashboardTable primaryColumns={[1, 2, 5, 6]} className="table management-table">
                         <thead>
                             <tr>
                                 {[
@@ -869,7 +870,7 @@ export default function OwnerSubscriptions() {
                                 </tr>
                             ))}
                         </tbody>
-                    </table>
+                    </CompactDashboardTable>
                 </div>
 
                 {!loading && !historyError && !optionsError && pagination.total > 0 && (

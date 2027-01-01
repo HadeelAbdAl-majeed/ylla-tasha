@@ -9,6 +9,7 @@ import DiscoveryImage from "../../components/public/cards/DiscoveryImage";
 import ExploreResultCard from "../../components/public/explore/ExploreResultCard";
 import CheckoutPage from "./CheckoutPage";
 import ExperienceBooking from "../../components/public/details/ExperienceBooking";
+import ExperienceReviewComposer from "../../components/public/reviews/ExperienceReviewComposer";
 import { getExperience, getExperienceReviews } from "../../services/experienceDetailsService";
 import { searchExploreOutings } from "../../services/discoveryService";
 import { resolveMedia } from "../../utils/discoveryMedia";
@@ -150,7 +151,7 @@ function DetailsInfo({ experience, language }) {
     );
 }
 
-function Reviews({ experience, language }) {
+function Reviews({ experience, language, onReviewSaved }) {
     const ar = language === "ar";
     const [page, setPage] = useState(1);
     const [retry, setRetry] = useState(0);
@@ -182,15 +183,24 @@ function Reviews({ experience, language }) {
         <div className="yt-detail-section-heading">
             <h2>{ar ? "تقييمات الزوار" : "Guest reviews"}</h2>
             {state.total > 0 && Number.isFinite(rating) && rating >= 1 && rating <= 5 &&
-                <span className="yt-detail-rating"><Star size={18} fill="currentColor" /> <b>{rating.toFixed(1)}</b> · {state.total} {ar ? "تقييم" : "reviews"}</span>}
+                <span className="yt-detail-rating"><Star size={18} fill="currentColor" /> <b>{rating.toFixed(1)}</b> · {state.total} {ar ? "تقييم" : state.total === 1 ? "review" : "reviews"}</span>}
         </div>
+        <ExperienceReviewComposer key={experience.id} experienceId={experience.id} ar={ar} onReviewSaved={() => {
+            setState(previous => ({ ...previous, status: "loading" }));
+            setPage(1);
+            setRetry(value => value + 1);
+            onReviewSaved();
+        }}/>
         {state.items.map(item => <article className="yt-detail-review" key={item.id}>
             <div className="yt-detail-review-head"><span className="yt-detail-review-avatar"><Users size={19} aria-hidden="true" /></span>
                 <div><b>{ar ? "تقييم زائر" : "Guest review"}</b><small>{date(item.created_at)}</small></div>
-                <span className="yt-detail-rating"><Star size={15} fill="currentColor" /> {item.rating}/5</span>
+                <span className="yt-detail-review-stars" role="img" aria-label={ar ? `${item.rating} من 5 نجوم` : `${item.rating} out of 5 stars`}>
+                    {[1,2,3,4,5].map(n => <Star key={n} size={15} fill={n <= Number(item.rating) ? "currentColor" : "none"} aria-hidden="true"/>)}
+                    <span aria-hidden="true">{item.rating}/5</span>
+                </span>
             </div>
-            {item.comment && <p>{item.comment}</p>}
-            {item.owner_reply && <div className="yt-detail-review-reply"><b>{ar ? "رد مقدم الخدمة" : "Provider response"}</b><p>{item.owner_reply}</p></div>}
+            {item.comment && <p dir="auto">{item.comment}</p>}
+            {item.owner_reply && <div className="yt-detail-review-reply"><b>{ar ? "رد مقدم الخدمة" : "Provider response"}</b><p dir="auto">{item.owner_reply}</p></div>}
             <ReportButton ar={ar} type="review" id={item.id} />
         </article>)}
         {state.status === "loading" && <p role="status">{ar ? "جاري تحميل التقييمات…" : "Loading reviews…"}</p>}
@@ -278,7 +288,7 @@ function DetailContent({ id, language, searchDate, returnTo, resumeSlot, resumeQ
                 <h1>{name}</h1>
                 <div className="yt-detail-meta">
                     {location && <span><MapPin size={17} aria-hidden="true" />{location}</span>}
-                    {count > 0 && rating >= 1 && rating <= 5 && <a className="yt-detail-rating" href="#experience-reviews"><Star size={17} fill="currentColor" aria-hidden="true" /> <b>{rating.toFixed(1)}</b> ({count} {ar ? "تقييم" : "reviews"})</a>}
+                    {count > 0 && rating >= 1 && rating <= 5 && <a className="yt-detail-rating" href="#experience-reviews"><Star size={17} fill="currentColor" aria-hidden="true" /> <b>{rating.toFixed(1)}</b> ({count} {ar ? "تقييم" : count === 1 ? "review" : "reviews"})</a>}
                     {duration(experience.duration_minutes, ar) && <span><Clock size={17} aria-hidden="true" />{duration(experience.duration_minutes, ar)}</span>}
                 </div>
             </div>
@@ -293,7 +303,7 @@ function DetailContent({ id, language, searchDate, returnTo, resumeSlot, resumeQ
             <div className="yt-detail-content">
                 <Gallery experience={experience} language={language} />
                 <DetailsInfo experience={experience} language={language} />
-                <Reviews experience={experience} language={language} />
+                <Reviews experience={experience} language={language} onReviewSaved={() => setRetry(value => value + 1)} />
             </div>
         </div>
         <Related experience={experience} language={language} />

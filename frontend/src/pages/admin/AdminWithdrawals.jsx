@@ -1,3 +1,4 @@
+import CompactDashboardTable from "../../components/management/CompactDashboardTable";
 import { actionText, actionParams } from "../../utils/adminFinanceActionPresentation.mjs";
 import useAdminCatalogLanguage from "../../hooks/useAdminCatalogLanguage";
 import { catalogPageSize, catalogPageSizes } from "../../utils/adminCatalogRules.mjs";
@@ -41,7 +42,7 @@ import {
 import { getApiError } from "../../utils/management";
 
 export default function AdminWithdrawals() {
-    const {language,toggleLanguage}=useAdminCatalogLanguage();
+    const { language }=useAdminCatalogLanguage();
     const [perPage,setPerPage]=useState(10);
     const t=text=>actionText(language,text);
     const [filters, setFilters] = useState(emptyWithdrawalFilters);
@@ -143,7 +144,7 @@ export default function AdminWithdrawals() {
 
                     <p>{t("Review owner withdrawal requests and manage wallet disbursements.")}</p>
                 </div>
-                <button type="button" className="management-btn-secondary" onClick={toggleLanguage}>{language==="ar"?"English":"العربية"}</button>
+                
             </header>
 
             <div className="dashboard-statistics mb-4">
@@ -306,7 +307,7 @@ export default function AdminWithdrawals() {
                 )}
 
                 <div className="table-responsive">
-                    <table className="table management-table align-middle">
+                    <CompactDashboardTable primaryColumns={[1, 2, 3, 5]} className="table management-table align-middle">
                         <thead>
                             <tr>
                                 <th>{t("ID")}</th>
@@ -392,7 +393,7 @@ export default function AdminWithdrawals() {
                                 </tr>
                             ))}
                         </tbody>
-                    </table>
+                    </CompactDashboardTable>
                 </div>
 
                 {!blocked && (

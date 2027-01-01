@@ -62,6 +62,20 @@ class BusinessController extends Controller
             'location_id',
         ] as $filter) {
             if ($request->filled($filter)) {
+                // YLLA_GOVERNORATES_ONLY_V1: governorate selection includes all descendants.
+                if ($filter === 'location_id') {
+                    $ids = [(int) $request->input($filter)];
+                    $front = $ids;
+                    while ($front) {
+                        $front = array_values(array_diff(
+                            Location::whereIn('parent_id', $front)->pluck('id')->map(fn ($id) => (int) $id)->all(),
+                            $ids
+                        ));
+                        $ids = array_merge($ids, $front);
+                    }
+                    $query->whereIn('location_id', $ids);
+                    continue;
+                }
                 $query->where(
                     $filter,
                     $request->input($filter)

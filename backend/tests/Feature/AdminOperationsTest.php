@@ -339,6 +339,14 @@ class AdminOperationsTest extends TestCase
             ->assertJsonMissingPath('data.documents.0.file_path');
         $response = $this->get($url.'/documents/'.$document)->assertOk()->assertHeader('X-Content-Type-Options','nosniff');
         $this->assertStringContainsString('no-store',$response->baseResponse->headers->get('Cache-Control'));
+        // A present identity alone must not be enough to approve an owner.
+        $this->patchJson($url.'/approve')->assertUnprocessable()->assertJsonValidationErrors('documents');
+        $this->assertDatabaseHas('users',['id'=>$owner->id,'owner_status'=>'pending']);
+        Storage::disk('local')->put('verification/registration.pdf','%PDF-1.4 synthetic registration');
+        DB::table('verification_documents')->insert([
+            'verification_request_id'=>$request,'document_type'=>'business_registration','file_path'=>'verification/registration.pdf',
+            'created_at'=>now(),'updated_at'=>now(),
+        ]);
         $this->patchJson($url.'/approve')->assertOk();
         $this->assertDatabaseHas('verification_requests',['id'=>$request,'status'=>'approved','reviewed_by'=>$admin->id,'notes'=>'Original applicant notes']);
         $this->assertDatabaseHas('users',['id'=>$owner->id,'owner_status'=>'approved']);

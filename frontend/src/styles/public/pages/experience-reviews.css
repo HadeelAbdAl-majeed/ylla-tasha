@@ -1,0 +1,41 @@
+/* Local, shared-design review composer on the experience details page. */
+.yt-public .yt-experience-review-composer {
+    padding: clamp(15px, 1.5vw, 22px);
+    margin-block: 15px 20px;
+    border-radius: 16px;
+    border: 1px solid var(--yt-ds-border);
+    background: var(--yt-ds-soft);
+    display: grid;
+    gap: 14px;
+    min-width: 0;
+}
+.yt-public .yt-experience-review-intro { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.yt-public .yt-experience-review-intro > div { flex: 1 1 185px; min-width: 0; }
+.yt-public .yt-experience-review-icon {
+    flex: none; width: 48px; height: 48px; display: grid; place-items: center;
+    border-radius: 14px; color: var(--yt-ds-primary); background: var(--yt-ds-surface);
+}
+.yt-public .yt-experience-review-intro h3 { color: var(--yt-ds-deep); font-size: 18px; font-weight: 750; margin: 0 0 5px; }
+.yt-public .yt-experience-review-composer p { margin: 0; font-size: 13px; line-height: 1.55; }
+.yt-public .yt-experience-review-verified {
+    display: inline-flex; align-items: center; gap: 6px; color: var(--yt-ds-primary); font-size: 12px; font-weight: 600;
+}
+.yt-public .yt-experience-review-actions, .yt-public .yt-experience-review-booking {
+    display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;
+}
+.yt-public .yt-experience-review-bookings { display: grid; gap: 8px; }
+.yt-public .yt-experience-review-booking {
+    background: var(--yt-ds-surface); border: 1px solid var(--yt-ds-border); border-radius: 12px; padding: 12px;
+}
+.yt-public .yt-experience-review-booking small { display: block; color: var(--yt-ds-muted); margin-block-start: 4px; overflow-wrap: anywhere; }
+.yt-public .yt-experience-review-booking strong { color: var(--yt-ds-deep); font-size: 14px; }
+.yt-public .yt-experience-review-success { display: flex; align-items: center; gap: 8px; color: var(--yt-ds-primary); font-size: 14px; font-weight: 650; }
+.yt-public .yt-experience-review-pages { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 10px; }
+.yt-public .yt-detail-review-stars { display: inline-flex; gap: 3px; color: #ac781b; align-items: center; }
+.yt-public .yt-detail-review-stars > span { margin-inline-start: 4px; color: var(--yt-ds-muted); }
+.yt-public .yt-detail-review-stars svg { flex: none; }
+.yt-public .yt-detail-review p[dir="auto"] { text-align: start; }
+@media (max-width: 600px) {
+    .yt-public .yt-experience-review-booking > button, .yt-public .yt-experience-review-actions > a { width: 100%; }
+    .yt-public .yt-detail-review-head { flex-wrap: wrap; }
+}

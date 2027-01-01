@@ -18,6 +18,7 @@ class AdminRouteCoverageTest extends TestCase
             'PATCH subscription-plans/{plan}', 'GET reviews', 'PATCH reviews/{review}/status',
             'GET reports', 'PATCH reports/{report}', 'GET subscriptions', 'GET advertisements',
             'PATCH advertisements/{ad}', 'GET trips', 'PATCH trips/{trip}/cancel',
+            'GET local-guides', 'PATCH local-guides/{guide}',
             'GET finance/dashboard', 'GET finance/refundable-payments', 'POST finance/bookings/{booking}/refund',
             'GET finance/eligible-settlements', 'GET finance/settlements', 'POST finance/bookings/{booking}/settle',
             'GET finance/withdrawals', 'PATCH finance/withdrawals/{withdrawal}',

@@ -1,3 +1,4 @@
+import CompactDashboardTable from "../../components/management/CompactDashboardTable";
 import useAdminCatalogLanguage from "../../hooks/useAdminCatalogLanguage";
 import { catalogPageSize, catalogPageSizes } from "../../utils/adminCatalogRules.mjs";
 import { financeText, financePaymentParams, recordScopeLabel } from "../../utils/adminFinancePresentation.mjs";
@@ -169,7 +170,7 @@ function FilterSelect({ label, name, value, options, onChange, language }) {
 }
 
 export default function AdminPayments() {
-    const {language,toggleLanguage}=useAdminCatalogLanguage();
+    const { language }=useAdminCatalogLanguage();
     const t=text=>financeText(language,text);
     const formatLabel=value=>t(rawLabel(value));
     const [perPage,setPerPage]=useState(10);
@@ -292,7 +293,7 @@ export default function AdminPayments() {
                         {t("Monitor booking, subscription and advertisement payments.")}
                     </p>
                 </div>
-                <button type="button" className="management-secondary-btn" onClick={toggleLanguage}>{language==="ar"?"English":"العربية"}</button>
+                
             </header>
 
             <p className="text-muted small">{t("Platform totals (not affected by filters)")}</p>
@@ -417,7 +418,7 @@ export default function AdminPayments() {
                 )}
 
                 <div className="table-responsive">
-                    <table className="table management-table align-middle">
+                    <CompactDashboardTable primaryColumns={[1, 2, 4, 7, 9]} className="table management-table align-middle">
                         <thead>
                             <tr>
                                 <th>{t("Payment ID")}</th>
@@ -478,7 +479,7 @@ export default function AdminPayments() {
                                 );
                             })}
                         </tbody>
-                    </table>
+                    </CompactDashboardTable>
                 </div>
 
                 {!blocked && (

@@ -34,7 +34,7 @@ export default function ProtectedRoute({
     if (!canAccessPortal(user, portal)) {
         return (
             <Navigate
-                to={`/${portal}/login`}
+                to={portal === "owner" ? "/login?portal=owner" : `/${portal}/login`}
                 replace
             />
         );

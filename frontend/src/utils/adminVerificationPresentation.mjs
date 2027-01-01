@@ -26,6 +26,8 @@ const labels = {
   "Downloading...": "جارٍ التنزيل...",
   "Download": "تنزيل",
   "Missing file": "ملف مفقود",
+  "Owner verification requires identity and business registration.": "يتطلب توثيق المالك الهوية والسجل التجاري للمنشأة.",
+  "Owner verification requires identity and business registration. All files must be available.": "يتطلب توثيق المالك الهوية والسجل التجاري للمنشأة. يجب توفر جميع الملفات.",
   "All supporting documents must be available before approval.": "يجب توفر جميع المستندات الداعمة قبل الموافقة.",
   "Reject": "رفض",
   "Approve": "موافقة",

@@ -2,8 +2,8 @@ const publicLinks = [
     { key: "home", to: "/", en: "Home", ar: "الرئيسية", group: "discover" },
     { key: "explore", to: "/explore", en: "Explore", ar: "استكشف الطشات", group: "discover" },
     { key: "destinations", to: "/destinations", en: "Destinations", ar: "الوجهات", group: "discover" },
-    { key: "trips", to: "/outings", en: "Group outings", ar: "الطلعات الجماعية", group: "plan" },
-    { key: "offers", to: "/offers", en: "Offers", ar: "العروض", group: "discover" },
+    { key: "guides", to: "/go-with-me", en: "Go With Me", ar: "يلا معي", group: "discover" },
+    { key: "trips", to: "/outings", en: "Tasha", ar: "طشة", group: "plan" },
     { key: "planner", to: "/planner", en: "Plan an outing", ar: "مخطط الطشات", group: "plan" },
 ];
 
@@ -18,7 +18,7 @@ export function publicLinkState(to, pathname, hash = "") {
         return { active, current: active ? "location" : undefined };
     }
     const exact = pathname === to;
-    return { active: exact || (to === "/explore" && /^\/(?:places|activities)(?:\/[^/]+)?\/?$/.test(pathname)) || (to === "/outings" && pathname.startsWith("/outings/")) || (to === "/explore" && /^\/experiences\/[^/]+\/?$/.test(pathname)), current: exact ? "page" : undefined };
+    return { active: exact || (to === "/explore" && /^\/(?:places|activities)(?:\/[^/]+)?\/?$/.test(pathname)) || (to === "/outings" && pathname.startsWith("/outings/")) || (to === "/go-with-me" && pathname.startsWith("/go-with-me/")) || (to === "/explore" && /^\/experiences\/[^/]+\/?$/.test(pathname)), current: exact ? "page" : undefined };
 }
 
 const groups = {
@@ -28,7 +28,7 @@ const groups = {
         ["operations", "Operations", ["bookings", "availability", "operations", "trips", "ai-plans"]],
         ["growth", "Growth", ["offers", "advertisements", "subscriptions"]],
         ["finance", "Finance", ["finance", "payments", "refunds", "settlements", "withdrawals", "ledger"]],
-        ["trust", "Trust & safety", ["reviews", "reports"]],
+        ["trust", "Trust & safety", ["reviews", "reports", "local-guides"]],
     ],
     owner: [
         ["overview", "Overview", ["dashboard"]],

@@ -33,7 +33,7 @@ const metrics = [
 ];
 
 export default function AdminOperationsOverview() {
-    const {language,toggleLanguage}=useAdminCatalogLanguage();
+    const { language }=useAdminCatalogLanguage();
     const t=text=>ledgerText(language,text);
     const [data, setData] = useState(null);
     const [loading, setLoading] = useState(true);
@@ -90,7 +90,7 @@ export default function AdminOperationsOverview() {
                     disabled={loading}
                     onClick={refresh}
                 >{t("Refresh")}</button>
-                <button type="button" className="management-btn-secondary" onClick={toggleLanguage}>{language==="ar"?"English":"العربية"}</button>
+                
             </header>
             <p className="alert alert-warning">{t("Ledger entries are read-only. Amounts are recorded values, not verified bank balances or withdrawable funds.")} <Link to="/admin/ledger">{t("View financial ledger")}</Link></p>
 

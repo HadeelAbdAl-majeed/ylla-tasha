@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useOutletContext, useSearchParams } from "react-router-dom";
-import { ChevronLeft, ChevronRight, Search, SlidersHorizontal, X } from "lucide-react";
+import { ArrowRight, ChevronLeft, ChevronRight, Search, SlidersHorizontal, X } from "lucide-react";
 import SponsoredPlacements from "../../components/public/SponsoredPlacements";
 import { categoryAdPlacement } from "../../utils/sponsoredPlacements.mjs";
 import useExperienceFavorites from "../../hooks/useExperienceFavorites";
@@ -16,7 +16,10 @@ import {
 } from "../../utils/mergedExploreRules.mjs";
 import "../../styles/public/components/discovery.css";
 import "../../styles/public/pages/explore.css";
+import exploreHeroPhoto from "../../assets/explore-jerash-hero.webp";
+import "../../styles/public/pages/group-outings.css";
 import "../../styles/public/pages/explore-unified.css";
+import "../../styles/public/pages/explore-hero.css";
 
 const emptyOptions = { locations: [], categories: [] };
 const tr = (ar, en, arabic) => ar ? arabic : en;
@@ -227,9 +230,21 @@ export default function ExplorePage() {
         if (nextParams.toString() !== params.toString()) setParams(nextParams);
     }
     function clear() { commit(mergedExploreDefaults); }
-    return <div className="yt-container yt-explore yt-mega-explore yt-unified-explore">
-        <nav className="yt-unified-breadcrumb" aria-label={tr(ar, "Breadcrumb", "مسار التنقل")}><Link to="/">{tr(ar, "Home", "الرئيسية")}</Link>{ar ? <ChevronLeft size={15} /> : <ChevronRight size={15} />}<span aria-current="page">{tr(ar, "Explore", "استكشف")}</span></nav>
-        <header className="yt-unified-intro"><h1>{tr(ar, "Explore Jordan", "استكشف الأردن")}</h1><p>{tr(ar, "Discover and book activities from verified providers across Jordan.", "اكتشف واحجز الطلعات من مقدمي خدمات موثقين في الأردن.")}</p></header>
+    return <>
+        <header className="yt-group-hero yt-explore-hero" aria-labelledby="yt-explore-title">
+            <img className="yt-group-hero-photo" src={exploreHeroPhoto} alt="" fetchPriority="high"/>
+            <div className="yt-group-hero-content">
+                <div className="yt-group-hero-copy">
+                    <h1 id="yt-explore-title">{ar ? <>استكشف <span>الأردن.</span></> : <>Explore <span>Jordan.</span></>}</h1>
+                    <p>{tr(ar, "Discover and book activities from verified providers across Jordan.", "اكتشف واحجز الطلعات من مقدمي خدمات موثقين في الأردن.")}</p>
+                    <div className="yt-trip-actions">
+                        <a className="yt-trip-button gold" href="#explore-activities">{tr(ar, "Explore activities", "استكشف الطلعات")}<ArrowRight size={17}/></a>
+                        <Link className="yt-trip-button light" to="/planner">{tr(ar, "Plan an outing", "خطط لطشتك")}</Link>
+                    </div>
+                </div>
+            </div>
+        </header>
+        <div id="explore-activities" className="yt-container yt-explore yt-mega-explore yt-unified-explore yt-explore-catalog" tabIndex={-1}>
         <CategoryStrip categories={options.data.categories} selected={query.category_id} language={language} onChange={category_id => commit(resetExplorePages(query, { category_id }))} />
         {options.status === "loading" && <p className="yt-unified-status" role="status">{tr(ar, "Loading categories and locations…", "جاري تحميل التصنيفات والمواقع…")}</p>}
         {options.status === "error" && <div className="yt-unified-status" role="alert">{tr(ar, "Categories and locations could not be loaded.", "تعذر تحميل التصنيفات والمواقع.")} <button type="button" className="yt-explore-text-button" onClick={options.retry}>{tr(ar, "Try again", "حاول مجدداً")}</button></div>}
@@ -259,5 +274,6 @@ export default function ExplorePage() {
         </>}
         </div>
         </div>
-    </div>;
+        </div>
+    </>;
 }

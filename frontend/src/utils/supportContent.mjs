@@ -47,8 +47,8 @@ export const supportContent = {
         "Open an outing and follow the available join action. Approval and capacity may apply.",
         "افتح الطشة واتبع خيار الانضمام المتاح. قد يتطلب الأمر موافقة وتوفر أماكن.",
         "/outings",
-        "Group outings",
-        "الطلعات الجماعية"
+        "Tasha",
+        "طشة"
       ]
     ]
   ],

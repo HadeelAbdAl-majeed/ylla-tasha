@@ -6,7 +6,7 @@ import "../../../styles/public/pages/support.css";
 const groups = [
     ["Support & policies", "الدعم والسياسات", [["Help Center","مركز المساعدة","/help"],["Contact & support","التواصل والدعم","/contact"],["Privacy Policy","سياسة الخصوصية","/privacy"],["Terms & Conditions","الشروط والأحكام","/terms"],["Cancellation & refunds","الإلغاء والاسترداد","/cancellation-policy"]]],
     ["Explore", "استكشف", [["Activities & bookings","الطلعات والحجوزات","/explore"],["Categories","التصنيفات","/explore#explore-categories"],["Destinations","الوجهات","/destinations"]]],
-    ["Plan", "خطط لطلعتك", [["Group outings","الطلعات الجماعية","/outings"],["Plan an outing","مخطط الطشات","/planner"],["Offers","العروض","/offers"],["Budget challenge","تحدي الميزانية","/planner?mode=budget"]]],
+    ["Plan", "خطط لطلعتك", [["Go With Me","يلا معي","/go-with-me"],["Tasha","طشة","/outings"],["Plan an outing","مخطط الطشات","/planner"],["Offers","العروض","/offers"],["Budget challenge","تحدي الميزانية","/planner?mode=budget"]]],
     ["Ylla Tasha", "يلا طشة", [["Why Ylla Tasha","ليش يلا طشة","/#why-ylla-tasha"],["More ways to explore","طرق للاستكشاف","/#more-ways"],["Community moments","لحظات المجتمع","/#community-moments"]]]
 ];
 

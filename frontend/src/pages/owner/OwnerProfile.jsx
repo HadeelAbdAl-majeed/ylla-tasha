@@ -48,7 +48,7 @@ function SaveButton({ busy, t, label }) {
 
 export default function OwnerProfile() {
     const { user, refreshProfile } = useAuth();
-    const { language, ar, setLanguage } = useOwnerLanguage();
+    const { language, ar } = useOwnerLanguage();
     const t = (en, arabic) => ar ? arabic : en;
     const [profile, setProfile] = useState(null);
     const [loadError, setLoadError] = useState(false);
@@ -80,10 +80,6 @@ export default function OwnerProfile() {
         setVersion(value => value + 1);
     }
 
-    function switchLanguage(next) {
-        setLanguage(next);
-    }
-
     async function submit(event, action) {
         event.preventDefault();
         if (lock.current || busy || !profile || String(profile.id) !== String(ownerId)) return;
@@ -103,7 +99,6 @@ export default function OwnerProfile() {
                 setProfile(updated);
                 setImageFailed(false);
             }
-            if (action === "preferences") switchLanguage(values.preferred_language);
             setFormVersion(value => value + 1);
             setNotice({ ok: true, text: ["Changes saved.", "تم حفظ التغييرات."] });
             try {
@@ -136,8 +131,7 @@ export default function OwnerProfile() {
         <header className="management-header">
             <div><h1>{t("Profile & settings", "الملف الشخصي والإعدادات")}</h1>
                 <p>{t("Manage the account you use for both Ylla Tasha and your businesses.", "أدر حسابك المشترك بين يلا طشة وإدارة منشآتك.")}</p></div>
-            <button type="button" className="management-secondary-btn" disabled={busy}
-                onClick={() => switchLanguage(ar ? "en" : "ar")}>{ar ? "English" : "العربية"}</button>
+            
         </header>
         {loadError ? <div className="alert alert-danger" role="alert">{t("Unable to load your owner profile.", "تعذر تحميل ملف المالك.")}
             <button type="button" className="management-secondary-btn ms-2" onClick={reload}><RotateCcw size={15}/>{t("Retry", "إعادة المحاولة")}</button></div>
@@ -219,12 +213,8 @@ export default function OwnerProfile() {
                 </section>}
                 {section === "preferences" && <section className="management-card p-3 p-md-4">
                     <h2><Globe size={18}/>{t("Preferred language", "اللغة المفضلة")}</h2>
-                    <form className="yt-owner-profile-form" onSubmit={event => submit(event, "preferences")}>
-                        <Field label={t("Account language preference", "تفضيل لغة الحساب")}><select name="preferred_language" className="form-select" defaultValue={profile.preferred_language === "ar" ? "ar" : "en"}>
-                            <option value="en">English</option><option value="ar">العربية</option></select></Field>
-                        <p className="small text-muted mb-0">{t("Saving stores your account preference and changes this page and the public site language on this device.", "يحفظ تفضيل الحساب ويغير لغة هذه الصفحة والموقع العام على هذا الجهاز.")}</p>
-                        <SaveButton busy={busy} t={t}/>
-                    </form>
+                    <p>{t("Change your language from the navigation bar.", "غيّر لغة الواجهة من شريط التنقل.")}</p>
+                    <strong>{ar ? "العربية" : "English"}</strong>
                 </section>}
             </fieldset>
             <section className="management-card p-3 mt-4 yt-owner-profile-links">

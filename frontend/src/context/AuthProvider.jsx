@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import AuthContext from "./AuthContext";
 
 import {
@@ -8,6 +8,7 @@ import {
 } from "../services/authService";
 
 import { getUserPortal } from "../utils/authRules";
+import { mergeProfileAvatar } from "../utils/profileAvatarRules.mjs";
 
 const guestState = {
     user: null,
@@ -103,12 +104,22 @@ export default function AuthProvider({ children }) {
         setAuth({ ...guestState });
     }
 
+    // The saved profile response is authoritative for the photo.
+    // Preserve identity/authorization fields and avoid a second request that could fail.
+    const syncProfileAvatar = useCallback(profile => {
+        setAuth(previous => {
+            const user = mergeProfileAvatar(previous.user, profile);
+            return user === previous.user ? previous : { ...previous, user };
+        });
+    }, []);
+
     return (
         <AuthContext.Provider
             value={{
                 ...auth,
                 login,
                 logout,
+                syncProfileAvatar,
                 refreshProfile: async () => {
                     const user = await restoreSession();
                     setAuth({ ...guestState, user });

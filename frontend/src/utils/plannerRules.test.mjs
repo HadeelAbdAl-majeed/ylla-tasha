@@ -25,3 +25,24 @@ test("safe planner return",()=>{
  for(const path of ["/planner","/planner?mode=budget","/planner#plans"])assert.equal(safeCustomerReturn(path),path);
  assert.equal(safeCustomerReturn("//planner"),"/explore");
 });
+
+test("transport allowance works in both planning modes", async () => {
+    const {budgetPreview,planBreakdown}=await import("./plannerRules.mjs");
+    assert.deepEqual(budgetPreview("50","2","10"),{groupFils:50000,travelFils:10000,activityFils:40000,perPerson:25});
+    assert.equal(budgetPreview("30","2","31"),null);
+    assert.equal(makePlan({...v,travel:"31"},true,"en",now),null);
+    assert.equal(makePlan({...v,travel:"5"},true,"en",now).transport_budget,"5");
+    assert.equal(makePlan({...v,travel:"5"},false,"en",now).transport_budget,"5");
+    assert.equal(makePlan({...v,travel:"31"},false,"en",now),null);
+    assert.equal(makePlan({...v,travel:"-1"},false,"en",now),null);
+    assert.equal(makePlan({...v,travel:"0.0001"},false,"en",now),null);
+    assert.equal(makePlan({...v,budget:"",travel:"5"},false,"en",now).transport_budget,"5");
+    assert.equal(makePlan({...v,budget:"",travel:"5"},false,"en",now).budget,null);
+    assert.equal(makePlan({...v,budget:"0",travel:"0"},false,"en",now).transport_budget,"0");
+    assert.equal(makePlan({...v,budget:"0",travel:"1"},false,"en",now),null);
+    assert.equal(makePlan({...v,travel:""},false,"en",now).transport_budget,undefined);
+    assert.deepEqual(planBreakdown({estimated_total:"45",budget:null,preferences_snapshot:{transport_budget_fils:10000,transport_estimate_provided:true}}),{total:45,activities:35,travel:10,balance:null,percent:null});
+    assert.deepEqual(planBreakdown({estimated_total:"45",budget:"50",preferences_snapshot:{transport_budget_fils:10000,transport_estimate_provided:true}}),{total:45,activities:35,travel:10,balance:5,percent:90});
+    assert.equal(planBreakdown({estimated_total:"0",budget:"0"}).percent,0);
+    assert.equal(planBreakdown({estimated_total:"20",budget:"30"}).travel,null);
+});

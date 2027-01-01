@@ -1,3 +1,4 @@
+import CompactDashboardTable from "./CompactDashboardTable";
 import { useEffect, useState } from "react";
 import { useOwnerLanguage } from "../../hooks/useOwnerLanguage";
 import { financeText, financeName } from "../../utils/ownerFinancePresentation";
@@ -475,7 +476,7 @@ export default function OwnerFinancePage({
                 </div>
 
                 <div className="table-responsive">
-                    <table className="table management-table">
+                    <CompactDashboardTable className="table management-table">
                         <thead>
                             <tr>
                                 {columns.map(column => (
@@ -592,7 +593,7 @@ export default function OwnerFinancePage({
                                 </tr>
                             ))}
                         </tbody>
-                    </table>
+                    </CompactDashboardTable>
                 </div>
 
                 {businessId && !loading && !error && (

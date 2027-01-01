@@ -44,6 +44,10 @@ export async function searchUnifiedOutings(params, signal, fetchBusinesses, fetc
     });
     const combined=booking;
     if (sort==="name") combined.sort((a,b)=>String(a.name_en ?? a.name_ar ?? "").localeCompare(String(b.name_en ?? b.name_ar ?? "")) || a.id-b.id);
+    else if (sort==="price_asc" || sort==="price_desc") {
+        const direction=sort==="price_asc"?1:-1;
+        combined.sort((a,b)=>direction*(Number(a.available_from_price??a.price)-Number(b.available_from_price??b.price))||a.id-b.id);
+    }
     else combined.sort((a,b)=>Number(b.kind==="booking")-Number(a.kind==="booking") || Number(b.id)-Number(a.id));
     const n=Math.max(1,Number(page)||1), size=Math.max(1,Math.min(50,Number(per_page)||6));
     return {data:combined.slice((n-1)*size,n*size), total:combined.length,

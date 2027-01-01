@@ -1,3 +1,5 @@
+import useDashboardLanguage from "../../hooks/useDashboardLanguage";
+import { dashboardText } from "../../utils/dashboardText.mjs";
 import { useRef, useState } from "react";
 import ManagementModal from "./ManagementModal";
 import { moderationText } from "../../utils/adminModerationPresentation.mjs";
@@ -21,6 +23,7 @@ export default function OperationsActionModal({
     onSuccess,
     language = "en"
 }) {
+    const dashboardLocale = useDashboardLanguage();
     const t = text => moderationText(language, text);
     const options = actionOptions(kind, record);
 
@@ -56,7 +59,7 @@ export default function OperationsActionModal({
                 result?.status !== status
             ) {
                 setUncertain(true);
-                setError(t("The result could not be verified. Refresh the records."));
+                setError(t(dashboardText(dashboardLocale, "The result could not be verified. Refresh the records.")));
                 return;
             }
 
@@ -70,7 +73,7 @@ export default function OperationsActionModal({
 
             setError(getApiError(
                 requestError,
-                t("Unable to complete the action.")
+                t(dashboardText(dashboardLocale, "Unable to complete the action."))
             ));
         } finally {
             lock.current = false;
@@ -80,21 +83,21 @@ export default function OperationsActionModal({
 
     return (
         <ManagementModal
-            title={t("Confirm Administrative Action")}
+            title={t(dashboardText(dashboardLocale, "Confirm Administrative Action"))}
             language={language}
             busy={busy}
             onClose={onClose}
         >
             <form onSubmit={submit}>
                 <div className="modal-body">
-                    <p>{t("Record")} #{record.id}</p>
+                    <p>{t(dashboardText(dashboardLocale, "Record"))} #{record.id}</p>
 
                     <p>
-                        {t("Current Status")}: <strong>{t(label(record.status))}</strong>
+                        {t(dashboardText(dashboardLocale, "Current Status"))}: <strong>{t(label(record.status))}</strong>
                     </p>
 
                     <label htmlFor="action-status" className="form-label">
-                        {t("New Status")}
+                        {t(dashboardText(dashboardLocale, "New Status"))}
                     </label>
 
                     <select
@@ -108,7 +111,7 @@ export default function OperationsActionModal({
                             setConfirmed(false);
                         }}
                     >
-                        <option value="">{t("Select an action")}</option>
+                        <option value="">{t(dashboardText(dashboardLocale, "Select an action"))}</option>
 
                         {options.map(option => (
                             <option key={option} value={option}>
@@ -123,7 +126,7 @@ export default function OperationsActionModal({
                                 htmlFor="report-resolution"
                                 className="form-label"
                             >
-                                {t("Resolution")}
+                                {t(dashboardText(dashboardLocale, "Resolution"))}
                             </label>
 
                             <textarea
@@ -144,20 +147,20 @@ export default function OperationsActionModal({
 
                     {status === "removed" && (
                         <div className="alert alert-danger">
-                            {t("Removed reviews cannot be restored through the current moderation workflow.")}
+                            {t(dashboardText(dashboardLocale, "Removed reviews cannot be restored through the current moderation workflow."))}
                         </div>
                     )}
 
                     {kind === "trips" && (
                         <div className="alert alert-warning">
-                            {t("Cancelling a trip closes the trip and rejects pending participation requests.")}
+                            {t(dashboardText(dashboardLocale, "Cancelling a trip closes the trip and rejects pending participation requests."))}
                         </div>
                     )}
 
                     {kind === "reports" &&
                         ["resolved", "dismissed"].includes(status) && (
                             <div className="alert alert-warning">
-                                {t("This closes the report. It does not automatically remove the reported content.")}
+                                {t(dashboardText(dashboardLocale, "This closes the report. It does not automatically remove the reported content."))}
                             </div>
                         )}
 
@@ -176,7 +179,7 @@ export default function OperationsActionModal({
                             htmlFor="confirm-operation"
                             className="form-check-label"
                         >
-                            {t("I confirm this administrative decision.")}
+                            {t(dashboardText(dashboardLocale, "I confirm this administrative decision."))}
                         </label>
                     </div>
 
@@ -194,7 +197,7 @@ export default function OperationsActionModal({
 
                     {uncertain && (
                         <p className="text-danger">
-                            {t("Close this dialog and refresh before retrying.")}
+                            {t(dashboardText(dashboardLocale, "Close this dialog and refresh before retrying."))}
                         </p>
                     )}
                 </div>
@@ -206,7 +209,7 @@ export default function OperationsActionModal({
                         disabled={busy}
                         onClick={onClose}
                     >
-                        {t("Close")}
+                        {t(dashboardText(dashboardLocale, "Close"))}
                     </button>
 
                     <button
@@ -214,7 +217,7 @@ export default function OperationsActionModal({
                         className="btn btn-success"
                         disabled={busy || uncertain || Boolean(validation)}
                     >
-                        {t(busy ? "Processing..." : "Confirm Action")}
+                        {t(busy ? "Processing..." : dashboardText(dashboardLocale, "Confirm Action"))}
                     </button>
                 </div>
             </form>
